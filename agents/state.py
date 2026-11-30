@@ -74,6 +74,7 @@ class ReviewQuickProcess(TypedDict):
 class QuickSelectProcess(TypedDict):
     desired_option: int | None
     list_text: list[str] | None
+    reason: str
 
 class QuickSearchProcess(TypedDict):
     list_text: list[str]
@@ -132,10 +133,15 @@ class SignupProcess(TypedDict):
 
 class ApplyProcess(TypedDict):
     icon: int | None
+    reason: str
 
 class DecidePage(TypedDict):
     action: Literal["apply", "signup", "forms", "cookies", "verification", "exit", "wait"]
     action_reason: Annotated[str, "Maximum 5 words."]
+
+class WaitProcess(TypedDict):
+    action: str
+    reason: str
 
 class MultipleQuestionItem(TypedDict):
     label_text: str | None
@@ -234,6 +240,7 @@ class DropdownProcess(TypedDict):
     action: str
     icon: int | None
     complete: bool | None
+    reopen: bool | None
     arrow_status: bool | None
     current_option: int | None
     desired_option: int | None
@@ -250,11 +257,17 @@ class SearchProcess(TypedDict):
     icon: int | None
     current_option: int | None
     desired_option: int | None
+    current_text: str | None
+    desired_text: str | None
     total_options: int | None
     current_text: str | None
     move_up: bool | None
     typed_search: bool | None
     reason: str
+
+class FindResumeProcess(TypedDict):
+    action: str
+    icon: int
 
 class QuickSearchOptions(TypedDict):
     search_options: list[str]
@@ -262,7 +275,7 @@ class QuickSearchOptions(TypedDict):
 class CheckUsedEnter(TypedDict):
     options_shown: bool
     caused_error: bool
-    boolbackup_searches: bool
+    backup_searches: list[str]
     icon: int
 
 class ReviewMarkdownProcess(TypedDict):
@@ -294,10 +307,16 @@ class ReviewFindTimeProcess(TypedDict):
 
 class TextTimeProcess(TypedDict):
     action: str
-    desired_date: str
-    left_arrow: int
-    image1: bool
-    image2: bool
+    icon: int | None
+    calendar_type: str | None
+    move_left: int | None
+    spaced_out: bool | None
+    date_order: list[str] | None
+    day: int | None
+    month: int | None
+    year: int | None
+    complete: bool | None
+    reason: str
 
 class ReviewTimeProcess(TypedDict):
     text_inputted: bool
@@ -339,6 +358,7 @@ class ApplicationState(TypedDict):
     country: str | None
 
     # ── Work Eligibility ───────────────────────────
+    us_citizen: bool | None
     work_authorized: bool | None
     requires_sponsorship: bool | None
     veteran: bool | None
@@ -370,7 +390,7 @@ class ApplicationState(TypedDict):
     current_page: CurrentPage
     browser: str
     context: str
-    leaving_reason: str
+    leaving_reason: str | None
 
     # ── Date ────────────────────────────────────
     date: str
@@ -429,10 +449,12 @@ class ApplicationState(TypedDict):
     current_click_and_view_count = int
     click_and_view_index: int | None
     click_and_view_elements: list[dict]
+    click_and_view_questions: list | None
     temporary_click_and_view_index: int | None
     temporary_click_and_view_elements: list[dict]
 
     # ── Messages ───────────────────────────────────
+    user_emails: str | None
     messages: Annotated[list[AnyMessage], add_messages]
 
 def convert_to_system(state: ApplicationState):

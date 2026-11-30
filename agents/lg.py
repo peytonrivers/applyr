@@ -23,7 +23,7 @@ import json
 import time
 import base64
 from datetime import datetime
-from agents.state import ApplicationState, MiddlePageDecision, ClickAction, MultipleQuestionItem, MultipleQuestionGrouping, MultipleQuestion, AllElementsItem, AllElementsGrouping, AllElements, CurrentPage, CookiesProcess, DecidePage, ApplyProcess, SignupProcess, FormsAction, PageAction, PageDecision, NewCookiesProcess, AITokens, QuestionProcess, AnswerItem, MarkdownProcess, ReviewMarkdownProcess, CompleteMarkdownProcess, ReviewClickAndViewProcess, FindIcon, ReviewQuestionProcess, SearchProcess, ReviewSearchProcess, CompleteSearchProcess, FindTimeProcess, TextTimeProcess, ReviewTimeProcess, CalendarTimeProcess, ReviewFindTimeProcess, ExtraStepsProcess, SetupSelectProcess, QuickSelectProcess, ReviewQuickProcess, QuickTimeProcess, DropdownProcess, QuickSearchProcess, QuickSearchOptions, CheckUsedEnter
+from agents.state import ApplicationState, MiddlePageDecision, ClickAction, MultipleQuestionItem, MultipleQuestionGrouping, MultipleQuestion, AllElementsItem, AllElementsGrouping, AllElements, CurrentPage, CookiesProcess, DecidePage, ApplyProcess, SignupProcess, FormsAction, PageAction, PageDecision, NewCookiesProcess, AITokens, QuestionProcess, AnswerItem, MarkdownProcess, ReviewMarkdownProcess, CompleteMarkdownProcess, ReviewClickAndViewProcess, FindIcon, ReviewQuestionProcess, SearchProcess, ReviewSearchProcess, CompleteSearchProcess, FindTimeProcess, TextTimeProcess, ReviewTimeProcess, CalendarTimeProcess, ReviewFindTimeProcess, ExtraStepsProcess, SetupSelectProcess, QuickSelectProcess, ReviewQuickProcess, QuickTimeProcess, DropdownProcess, QuickSearchProcess, QuickSearchOptions, CheckUsedEnter, FindResumeProcess, TextTimeProcess, WaitProcess
 import io
 from io import BytesIO
 from PIL import Image, ImageDraw, ImageFont
@@ -36,6 +36,7 @@ import subprocess
 import supervision as sv
 from database.storage import supabase
 from datetime import date
+from bs4 import BeautifulSoup
 
 import pyautogui
 pyautogui.FAILSAFE = False
@@ -67,7 +68,7 @@ structured_llm = llm.with_structured_output(ClickAction, include_raw=True)
 multiple_question_llm = llm.with_structured_output(MultipleQuestion, include_raw=True)
 all_elements_llm = llm.with_structured_output(AllElements, include_raw=True)
 new_cookies_process_llm = llm.with_structured_output(NewCookiesProcess, include_raw=True)
-cookies_process_llm = llm.with_structured_output(CookiesProcess, include_raw=True)
+cookies_process_llm = llm2.with_structured_output(CookiesProcess, include_raw=True)
 decide_page_llm = llm.with_structured_output(DecidePage, include_raw=True)
 apply_process_llm = llm2.with_structured_output(ApplyProcess, include_raw=True)
 signup_process_llm = llm.with_structured_output(SignupProcess, include_raw=True)
@@ -96,6 +97,9 @@ dropdown_process_llm2 = llm2.with_structured_output(DropdownProcess, include_raw
 quick_search_process_llm2 = llm2.with_structured_output(QuickSearchProcess, include_raw=True)
 quick_search_options_llm2 = llm2.with_structured_output(QuickSearchOptions, include_raw=True)
 check_used_enter_llm2 = llm2.with_structured_output(CheckUsedEnter, include_raw=True)
+find_resume_process_llm2 = llm2.with_structured_output(FindResumeProcess, include_raw=True)
+text_time_process_llm2 = llm2.with_structured_output(TextTimeProcess, include_raw=True)
+wait_process_llm2 = llm2.with_structured_output(WaitProcess, include_raw=True)
 
 
 url = "https://www.allstate.jobs/job/23890328/software-engineering-manager-java-/"
@@ -115,6 +119,14 @@ url = "https://job-boards.greenhouse.io/axs/jobs/8566918002?gh_src=xlqafhy22us&u
 url = "https://jobs.smartrecruiters.com/WesternDigital/744000138717897?utm_source=chatgpt.com"
 url = "https://edel.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_2001/job/24670"
 url = "https://testing-kohl-psi.vercel.app/"
+url = "https://apply.appcast.io/jobs/59612638235/applyboard/apply?cs=t87&exch=7t&jg=7aqj&bid=q948nGl57dNhZO5Va2AQmA&sar_id=2bp4qmht&jpos=8&utm_source=chatgpt.com&utm_campaign=chatgpt_jobs&org=true&ccuid=77595988321&_abid=28&ua=4"
+url = "https://job-boards.greenhouse.io/striveworks/jobs/8002825003?utm_source=chatgpt.com"
+url = "https://visa.wd5.myworkdayjobs.com/en-US/Visa/job/Software-Engineer_REF089009W?utm_source=chatgpt.com"
+url = "https://mdtkangaroo.wd108.myworkdayjobs.com/en-US/MiniMedCareers/job/Software-Engineer-II---Mobile-Apps_R-801743?utm_source=chatgpt.com"
+url = "https://job-boards.greenhouse.io/reddit/jobs/8415553?utm_source=chatgpt.com"
+url = "https://jobs.lever.co/ro/0051c5e2-3ce3-48db-a6ca-3f06322d06c5/apply?utm_source=chatgpt.com"
+url = "https://jobs.ashbyhq.com/actcareers/40514b9d-01c4-4a7c-9ab4-5f465866536b?utm_source=chatgpt.com"
+url = "https://jobs.smartrecruiters.com/WesternDigital/744000138717897?utm_source=chatgpt.com"
 
 print(url.title)
 model_ratios = [["gpt-5.4-nano", 0.20 / 1000000, 1.25 / 1000000, 0.02 / 1000000], ["gpt-5.6-luna", 0.20 / 1000000, 1.20 / 1000000, 0.02 / 1000000], ["gpt-6-luna", 0.10 / 1000000, 0.50 / 1000000, 0.01 / 1000000]]
@@ -266,6 +278,9 @@ def coordinates_process(coordinates: list, full_page_width, full_page_height):
     return page_x, page_y
 
 def cropped_coordinates_process(full_page_height1: int, full_page_height2: int, min_cut_off_height: int, desired_bbox: list[float]):
+    if min_cut_off_height is None:
+        return desired_bbox
+    
     x1, y1, x2, y2 = desired_bbox
 
     y1_pixel = (y1 * full_page_height2) + min_cut_off_height
@@ -304,10 +319,11 @@ def get_active_element(state: ApplicationState):
     try:
         focused = page.locator(":focus")
 
-        if focused.count() > 0:
-            playwright_element = focused.first.evaluate(
+        if focused.count() == 1:
+            playwright_element = focused.evaluate(
                 "(el) => el.outerHTML"
             )
+
             if playwright_element is not None:
                 return playwright_element
 
@@ -316,9 +332,18 @@ def get_active_element(state: ApplicationState):
 
     # Method 2: JavaScript document.activeElement
     try:
-        javascript_element = page.evaluate(
-            "() => document.activeElement?.outerHTML ?? null"
-        )
+        javascript_element = page.evaluate("""
+            () => {
+                let element = document.activeElement;
+
+                while (element && element.shadowRoot &&
+                       element.shadowRoot.activeElement) {
+                    element = element.shadowRoot.activeElement;
+                }
+
+                return element ? element.outerHTML : null;
+            }
+        """)
 
         if javascript_element is not None:
             return javascript_element
@@ -618,7 +643,10 @@ def omniparser_process(state: ApplicationState, viewport=False, encoded_bytes=No
         response.raise_for_status()
 
         response_data = response.json()
-        chunk_boxes_details = response_data["boxes_details"]
+        if len(response_data) > 0:
+            chunk_boxes_details = response_data["boxes_details"]
+        else:
+            chunk_boxes_details = []
 
         # STEP 3: Convert chunk coordinates to full-image coordinates.
         for box in chunk_boxes_details:
@@ -715,6 +743,8 @@ def omniparser_process(state: ApplicationState, viewport=False, encoded_bytes=No
 
 def boxes_only_process(encoded_bytes: str, boxes_details: list[dict]):
     coordinates = []
+    if len(boxes_details) == 0:
+        return encoded_bytes
     for i in range(len(boxes_details)):
         current_box = boxes_details[i]
         coordinates.append(current_box["bbox"])
@@ -751,24 +781,13 @@ def decide_page(state: ApplicationState):
     page = state["current_page"]["page"]
     context = state["context"]
     # encoded_bytes, full_page_width, full_page_height = screenshot_process(state=state)
-    encoded_bytes, boxes_details, full_page_width, full_page_height = omniparser_process(state=state, viewport=True)
-    encoded_bytes = boxes_only_process(encoded_bytes=encoded_bytes, boxes_details=boxes_details)
+    encoded_bytes, full_page_width, full_page_height = screenshot_process(state=state, viewport=True)
     decoded_bytes = base64.b64decode(encoded_bytes.encode("utf-8"))
     buffer = io.BytesIO(decoded_bytes)
     image = Image.open(buffer)
     # image.show()
-    page_elements = []
-    for i in range(len(boxes_details)):
-        current_box = boxes_details[i]
-        icon = current_box["icon"]
-        bbox = current_box["bbox"]
-        coordinates = [round(bbox[0], 4), round(bbox[1], 4), round(bbox[2], 4), round(bbox[3], 4)]
-        box_type = current_box["type"]
-        content = current_box["content"]
-        page_elements.append([icon, box_type, coordinates, content])
 
     body_text = page.locator("body").inner_text() or ""
-    token_usage = state.get("token_usage")
     prompt = f"""Your an AI Application Helper and your job is to decide what page this is.
     Look at the Image, the page elements, and the body text to determine what page this is.
 
@@ -776,8 +795,6 @@ def decide_page(state: ApplicationState):
 
     Page Elements Format:
     [icon, type, coordinates, content]
-
-    Page Elements: {page_elements}
 
     You have to determine what type of page we are looking at.
 
@@ -789,9 +806,6 @@ def decide_page(state: ApplicationState):
     6. wait - if the page is blank and has nothing forms, steps, or content on the page then choose the wait process. 
     7. complete - If the application is the complete and fully submitted please mark this as complete so we can tell the user that his application is fully submitted.
 
-    Current Cost: ${state["token_usage"]["total_cost"]}
-
-    IF ${state["token_usage"]["total_cost"]} > $0.10, choose exit!!!
     If cookies are present always choose the cookies option.
     """
     start_time = time.perf_counter()
@@ -884,6 +898,8 @@ def signup_routing(state: ApplicationState):
         return "different_page"
     elif signup_action == "new_form":
         return "new_form"
+    elif signup_action == "complete":
+        return "complete"
     else:
         return "decide_page"
 
@@ -891,25 +907,52 @@ def wait_process(state: ApplicationState):
     page = state["current_page"]["page"]
     print(f"page: {page}")
     print("we are in the wait process")
-    time.sleep(3)
-    body_text = page.locator("body").inner_text()
-    if len(body_text) > 20:
-        state["wait_action"] = "continue"
-        return state
     time.sleep(30)
-    if len(body_text) > 20:
-        state["wait_action"] = "continue"
-    else:
+    encoded_bytes, full_page_width, full_page_height = screenshot_process(state=state)
+    prompt = f"""
+You're an AI Applicant Helper in the Wait Process.
+
+We have just waited 30 seconds to wait for the page loaded.
+
+IF you see error or pretty much just a blank page with little to no content or there is an error code
+
+return {{action: exit, reason: whatever your reason}}
+
+If you see that the there is content loaded on the page then return something like this
+
+return {{action: continue, reason: whatever your reason}}
+"""
+    response = wait_process_llm2.invoke([
+        {
+            "role": "user",
+            "content": [
+                {"type": "text", "text": prompt},
+                {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{encoded_bytes}"}}
+            ]
+        }
+    ])
+    state["total_ai_calls"] += 1
+    details = response["raw"]
+    new_tokens, model_name = details_process(details=details)
+    state = ai_token_tracker(new_tokens=new_tokens, model_name=model_name, state=state)
+    answer = response["parsed"]
+    print(f"wait process answer: {answer}")
+    action = answer.get("action")
+    reason = answer.get("reason")
+    if action == "exit":
         state["wait_action"] = "exit"
-        state["leaving_reason"] = "The page would not load"
+        state["leaving_reason"] = reason or "The page would not load"
+    else:
+        state["wait_action"] = "continue"
+    time.sleep(1)
     return state
 
 def wait_routing(state: ApplicationState):
     wait_action = state.get("wait_action")
-    if wait_action == "continue":
-        return "continue"
-    else:
+    if wait_action == "exit":
         return "exit"
+    else:
+        return "continue"
 def cookies_process(state: ApplicationState):
     page = state["current_page"]["page"]
     encoded_bytes, boxes_details, full_page_width, full_page_height = omniparser_process(state=state)
@@ -989,12 +1032,15 @@ Return:
 
 icon: <integer icon number>
 
-Example:
-
+Example 1:
+{{
 icon: 37
+}}
 
 Example if no cookies are present:
+{{
 icon: None
+}}
 """
 
     ai_response = cookies_process_llm.invoke([
@@ -1058,6 +1104,10 @@ def apply_process(state: ApplicationState):
     page = state["current_page"]["page"]
     encoded_bytes, boxes_details, full_page_width, full_page_height = omniparser_process(state, viewport=True)
     encoded_bytes = boxes_only_process(encoded_bytes=encoded_bytes, boxes_details=boxes_details)
+    decoded_bytes = base64.b64decode(encoded_bytes.encode("utf-8"))
+    buffer = io.BytesIO(decoded_bytes)
+    image = Image.open(buffer)
+    # image.show()
     body_text = page.locator("body") or ""
     page_elements = []
     for i in range(len(boxes_details)):
@@ -1065,9 +1115,8 @@ def apply_process(state: ApplicationState):
         icon = current_box["icon"]
         bbox = current_box["bbox"]
         coordinates = [round(bbox[0], 4), round(bbox[1], 4), round(bbox[2], 4), round(bbox[3], 4)]
-        box_type = current_box["type"]
         content = current_box["content"]
-        page_elements.append([icon, box_type, coordinates, content])
+        page_elements.append([icon, coordinates, content])
     prompt = f"""
 You are an AI Applicant Helper.
 
@@ -1075,13 +1124,12 @@ Your goal is to start or continue the job application process.
 
 You will receive:
 1. A screenshot of the webpage.
-2. The body text
-3. The detected interface elements in Page Elements.
+2. The detected interface elements in Page Elements.
 
-Use the screenshot, body text, and Page Elements to determine which icon should be clicked.
+Use the screenshot, and Page Elements to determine which icon should be clicked.
 
 Page Elements Format:
-[icon, type, coordinates, content]
+[icon, coordinates, content]
 
 PAGE ELEMENTS
 {page_elements}
@@ -1091,7 +1139,6 @@ INSTRUCTIONS
 - Find the single best icon that advances the user into the application.
 - Always prefer applying directly on the employer's website.
 - Always choose "apply manually" or something that you have to manually input your application.
-- If an application has already been started, prefer buttons that continue the existing application.
 
 Highest priority button text includes:
 - Apply Manually
@@ -1105,37 +1152,18 @@ Highest priority button text includes:
 - Begin Application
 - Start
 
-Ignore buttons or links such as:
-- Sign In
-- Log In
-- Register
-- Learn More
-- Save Job
-- Share
-- Follow
-- Company Page
-- View Similar Jobs
-- Back
-- Cancel
-- Close
-- Report Job
-- Contact
-- Help
+Example Output 1:
+{{
+icon: 17,
+reason: whatever your reason
+}}
 
-Do not click advertisements, navigation menus, social media links, or unrelated page controls.
 
-Use the screenshot as additional context whenever the detected text is incomplete.
-
-OUTPUT
-
-Return:
-icon: <icon number>
-
-Example:
-icon: 17
-
-Example for no application button found:
-icon: None
+Example Output 2:
+{{
+icon: None,
+reason: whatever your reason
+}}
 """
     response = apply_process_llm.invoke([
         {
@@ -1147,7 +1175,8 @@ icon: None
     state["total_ai_calls"] += 1
     print(f"total ai calls: {state['total_ai_calls']}")
     details = response["raw"]
-    decision = response["parsed"]
+    answer = response["parsed"]
+    print(f"applyr process answer: {answer}")
     new_tokens, model_name = details_process(details=details)
     print(f"new tokens: {new_tokens}")
     state = ai_token_tracker(new_tokens=new_tokens, model_name=model_name, state=state)
@@ -1155,10 +1184,9 @@ icon: None
     if total_cost > 0.10:
         state["action"] = "exit"
         state["leaving_reason"] = f"The cost extended above $0.10 at the apply page process with the total being ${total_cost}"
-    icon = decision.get("icon")
+    icon = answer.get("icon")
     if not icon:
         return state
-    print(f"apply icon: {icon}")
     state = apply_action(icon=icon, boxes_details=boxes_details, full_page_width=full_page_width, full_page_height=full_page_height, state=state)
     return state
     
@@ -1254,16 +1282,19 @@ upload_resume: Resume upload field. Requires icon.
 upload_cover_letter: Cover-letter upload field. Requires icon.
 extra_steps: we use this for time questions, dropdown questions, or when we need to search to answer the question. Requires icon + Current Question with guidance between (search, dropdown, time).
 click_and_view: Click only when it reveals additional fields/questions that must be completed. Requires icon + question.
-submit: Finalize or advance the completed page/section. Requires icon.
+submit: Finalize or advance the completed page/section or submit application (you should always have except in rare situations like there is not submit/advance/continue icon on the page). Requires icon.
 
 IMPORTANT
 - Use click for visible choices such as radio buttons and checkboxes.
 - Use markdown for dropdown/select-style controls.
 - Use click_and_view only when clicking reveals additional information that must be handled.
-- Submit only after required visible questions are correctly handled.
+- Always Have the submit action.
 - Do not list any elements you skip.
 - Use delete or delete and fill if one of the inputted answers is incorrect.
 - You need to look at the images to think logically on how to answer the questions and deal with errors.
+
+Look at Previous answers to help with error handling and to not keep making the same mistakes in answering the same questions the same way multiple times (more than 2).
+[{previous_answers}]
 
 Page Elements format
 [icon, coordinates, content]
@@ -1294,7 +1325,7 @@ extra_steps: [action, icon, current_question, reason]
 
 click_and_view: [action, icon, current_question, reason]
 
-submit: [action, icon, submit_text, reason]
+submit: [action, icon, reason]
 
 ACTIONS
 
@@ -1304,9 +1335,6 @@ items: [["skip"], ["fill", 28, {state["email"]}], ["delete", 5] ["delete_and_fil
 error: yes there was an error on checking a box and I handled it by clicking a box to fix it.
 
 Current Attempt on Page: {attempt}
-
-PREVIOUS ANSWERS TO HELP WITH ERROR HANDLING
-[{previous_answers}]
 
 USER PROFILE
 Account:
@@ -1328,6 +1356,7 @@ country={state["country"]}
 date={state["date"]}
 
 Eligibility:
+U.S. Citizen={state["us_citizen"]}
 work_authorized={state["work_authorized"]}
 requires_sponsorship={state["requires_sponsorship"]}
 
@@ -1340,11 +1369,144 @@ linkedin={state["linkedin_url"]}
 github={state["github_url"]}
 portfolio={state["portfolio_url"]}
 
+
 Work Experience:
 {state["work_experience"]}
 
 Education:
 {state["education"]}
+
+
+Resume:
+{state["resume_text"]}
+
+Cover Letter:
+{state["cover_letter_text"]}
+
+If asked how the job was found, prefer "Other", "Job Board", "Website", or the closest equivalent.
+"""
+        if attempt == 4:
+            prompt = f"""
+You are completing a job application form using the user's profile and the visible page.
+You need to look at the images to think logically on how to answer the questions and deal with errors.
+Just think of your self as a master in filling out applications and do the things that would make you the best auto applier for the user.
+
+Context: 
+- You are aon the very last attempt of the Answer Question Process, and if you don't get it right that means we will have to exit the application.
+- Look at the body text, previous answers, images, and everything you can to make sure you answer the question correctly, this is very important, look at every part of the page make sure you didn't mis some question, or needed to click some box or anything.
+
+GOAL
+- Correctly answer every required question.
+- Fix visible validation errors.
+- If a question is answered leave unchanged unl
+- Use the user's profile first and reasonable inference when necessary.
+- Return an action for every relevant visible question.
+- Use the input/option icon, not the question-label icon, when possible.
+
+ACTIONS
+skip: No change needed or question should be skipped.
+fill: Fill an empty input. Requires action_text + icon. (don't use fill for time questions)
+delete: Clear incorrect/unwanted text. Requires icon.
+delete_and_fill: Delete text and fill it in with new text.
+click: Select/unselect an immediately answerable option. Requires icon.
+upload_resume: Resume upload field. Requires icon.
+upload_cover_letter: Cover-letter upload field. Requires icon.
+extra_steps: we use this for time questions, dropdown questions, or when we need to search to answer the question. Requires icon + Current Question with guidance between (search, dropdown, time).
+click_and_view: Click only when it reveals additional fields/questions that must be completed. Requires icon + question.
+submit: Finalize or advance the completed page/section or submit application (you should always have except in rare situations like there is not submit/advance/continue icon on the page). Requires icon.
+
+IMPORTANT
+- Use click for visible choices such as radio buttons and checkboxes.
+- Use markdown for dropdown/select-style controls.
+- Use click_and_view only when clicking reveals additional information that must be handled.
+- Always Have the submit action.
+- Do not list any elements you skip.
+- Use delete or delete and fill if one of the inputted answers is incorrect.
+- You need to look at the images to think logically on how to answer the questions and deal with errors.
+
+Look at Previous answers to help with error handling and to not keep making the same mistakes in answering the same questions the same way multiple times (more than 2).
+[{previous_answers}]
+
+Page Elements format
+[icon, coordinates, content]
+
+PAGE ELEMENTS
+{page_elements}
+
+Body Text:
+{body_text}
+
+ITEMS ELEMENTS
+
+skip: [action, reason]
+
+fill: [action, icon, action_text, reason]
+
+delete: [action, icon, reason]
+
+delete_and_fill: [action, icon, action_text, reason]
+
+click: [action, icon, reason]
+
+upload_resume: [action, icon, reason]
+
+upload_cover_letter: [action, icon, reason]
+
+extra_steps: [action, icon, current_question, reason]
+
+click_and_view: [action, icon, current_question, reason]
+
+submit: [action, icon, reason]
+
+ACTIONS
+
+Example:
+
+items: [["skip"], ["fill", 28, {state["email"]}], ["delete", 5] ["delete_and_fill", 75, "{state["country"]}], ["click", 32], ["upload_resume", 50], ["upload_cover_letter", 52], ["extra_steps", 20, "What skills do you have"] ["click_and_view", 22, "Add More Work Experience"], ["submit", 30]]
+error: yes there was an error on checking a box and I handled it by clicking a box to fix it.
+
+Current Attempt on Page: {attempt}
+
+USER PROFILE
+Account:
+email={state["email"]}
+password={state["password"]}
+
+Personal:
+first_name={state["first_name"]}
+last_name={state["last_name"]}
+phone={state["phone_number"]}
+
+Address:
+address1={state["address_line1"]}
+address2={state["address_line2"]}
+city={state["city"]}
+state={state["user_state"]}
+zip={state["zip_code"]}
+country={state["country"]}
+date={state["date"]}
+
+Eligibility:
+U.S. Citizen={state["us_citizen"]}
+work_authorized={state["work_authorized"]}
+requires_sponsorship={state["requires_sponsorship"]}
+
+Self-ID:
+veteran={state["veteran"]}
+disability={state["disability"]}
+
+Professional:
+linkedin={state["linkedin_url"]}
+github={state["github_url"]}
+portfolio={state["portfolio_url"]}
+
+
+Work Experience:
+{state["work_experience"]}
+
+Education:
+{state["education"]}
+
 
 Resume:
 {state["resume_text"]}
@@ -1406,25 +1568,16 @@ If asked how the job was found, prefer "Other", "Job Board", "Website", or the c
 
 def review_answer_question_process(state: ApplicationState, all_text: list[str], all_reasons: list[str]):
     page = state["current_page"]["page"]
-    encoded_bytes, boxes_details, full_page_width, full_page_height = omniparser_process(state=state)
+    encoded_bytes, full_page_width, full_page_height = screenshot_process(state=state)
     decoded_bytes = base64.b64decode(encoded_bytes.encode("utf-8"))
     buffer = io.BytesIO(decoded_bytes)
     image = Image.open(buffer)
-    # image.show()
+    image.show()
     total_cost = state["token_usage"]["total_cost"]
     if total_cost >= 0.10:
         state["leaving_reason"] = "Total cost greater than $0.10"
         return state, "total_cost"
     full_text = page.locator("body").inner_text()
-
-    page_elements = []
-    for i in range(len(boxes_details)):
-        current_box = boxes_details[i]
-        icon = current_box["icon"]
-        bbox = current_box["bbox"]
-        coordinates = [round(bbox[0], 4), round(bbox[1], 4), round(bbox[2], 4), round(bbox[3], 4)]
-        content = current_box["content"]
-        page_elements.append([icon, coordinates, content])
 
     body_text = " ".join(full_text.split()[:100])
     all_text.append(body_text)
@@ -1446,11 +1599,14 @@ All reasons for choosing a type of form/page so far: {all_reasons}
 Ex 1:
 {{decision: same_form, reason: your reason}}
 
-Page Elements Format:
-[icon, coordinates, content]
+You need to also to look at the user's email's text.
+If we have a email from the current job application that indicates we have completed the job application then we should exit.
+Make sure we only complete if we have the completition from the company from the company OR if the image/text indicates that the job application is completed.
 
-Sometimes all we need to do is click one icon to help complete the form
 
+User's Emails: {state["user_emails"]}
+
+Ex 1:
 {{decision: same_form, action: click, icon: 12, reason: your reason}}
 
 Ex 2:
@@ -1486,20 +1642,15 @@ Ex 4:
     print(f"Review Answers: {answers}")
     decision = answers.get("decision")
     reason = answers.get("reason")
-    action = answers.get("action")
-    icon = answers.get("icon")
-    if action == "click" and icon is not None:
-        current_box = boxes_details[icon]
-        current_answer = [action, icon]
-        context = state.get("context")
-        page_count = len(context.pages)
-        state = execute_action(current_answer=current_answer, current_box=current_box, full_page_width=full_page_width, full_page_height=full_page_height, page_count=page_count, state=state)
+    if decision == "complete":
+        state["signup_action"] = "complete"
+        state["leaving_reason"] = reason
 
     all_reasons.append(reason)
     return state, decision, all_reasons
 
 def action_process(ai_answers: list[list], boxes_details: list[dict], state: ApplicationState, full_page_width: int, full_page_height: int, process=None, page_count=None):
-    ai_answers.sort(key=lambda x: {"skip": 0, "fill": 1, "delete": 2, "click": 3, "extra_steps": 4, "upload_resume": 5, "upload_cover_letter": 6, "click_and_view": 7, "add_more": 8, "submit": 9}.get(x[0].lower(), 999))
+    ai_answers.sort(key=lambda x: {"skip": 0, "fill": 1, 2: "delete_and_fill", "delete": 3, "click": 4, "extra_steps": 5, "upload_resume": 6, "upload_cover_letter": 7, "click_and_view": 8, "add_more": 9, "submit": 10}.get(x[0].lower(), 999))
     click_and_view_count = 0
     print(f"ai answers: {ai_answers}")
     for l in range(len(ai_answers)):
@@ -1523,6 +1674,321 @@ def action_process(ai_answers: list[list], boxes_details: list[dict], state: App
         else:
             current_box = -1
         state = execute_action(current_answer=current_answer, current_box=current_box, state=state, full_page_width=full_page_width, full_page_height=full_page_height, process=process, click_and_view_count=click_and_view_count, page_count=page_count)
+    return state
+
+def check_file_popup(state: ApplicationState) -> bool:
+    page = state["current_page"]["page"]
+
+    time.sleep(5)
+
+    detected = False
+
+    for frame in page.frames:
+        file_popup = frame.evaluate("""
+            () => {
+                const checks = window.filePopupChecks || {};
+
+                const detected = (
+                    checks.direct_click === true ||
+                    checks.programmatic_click === true ||
+                    checks.show_picker === true ||
+                    checks.show_open_file_picker === true
+                );
+
+                // Reset checks for the next upload
+                for (const key in checks) {
+                    checks[key] = false;
+                }
+
+                return detected;
+            }
+        """)
+
+        if file_popup:
+            detected = True
+
+    return detected
+
+def find_resume_process(current_answer: list, state: ApplicationState):
+    page = state["current_page"]
+
+    encoded_bytes, boxes_details, full_page_width, full_page_height = omniparser_process(state=state)
+    page_elements = []
+    for i in range(len(boxes_details)):
+        current_box = boxes_details[i]
+        icon = current_box["icon"]
+        box_type = current_box["type"]
+        bbox = current_box["bbox"]
+        coordinates = [round(bbox[0], 4), round(bbox[1], 4), round(bbox[2], 4), round(bbox[3], 4)]
+        content = current_box["content"]
+        page_elements.append([icon, box_type, coordinates, content])
+
+    prompt = f"""
+You're an AI Applicant Helper in the Find Resume Process.
+
+You're job is to find the icon that will click to upload resume specifically to upload the resume using file/finder and not anything else.
+
+Look at the Page Elements and image to find the icon to choose.
+
+Current Question: {current_answer}
+
+PAGE ELEMENTS:
+
+[icon, type, coordinates, content]
+
+Page Elements: {page_elements}
+
+Example Response 1:
+
+{{
+
+action: click,
+
+icon: 12
+
+We are clicking the icon that will choose to upload the resume for file.
+
+}}
+
+Example Response 2:
+
+{{
+
+action: exit,
+
+icon; -1
+
+There is no upload resume icon on the page
+
+}}
+
+"""
+    response = find_resume_process_llm2.invoke([
+        {
+            "role": "user",
+            "content": [
+                {"type": "text", "text": prompt},
+                {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{encoded_bytes}"}}
+            ]
+        }
+    ])
+    details = response["raw"]
+    new_tokens, model_name = details_process(details=details)
+    state = ai_token_tracker(new_tokens=new_tokens, model_name=model_name, state=state)
+    answer = response["parsed"]
+    print(f"find resume answer: {answer}")
+    action = answer.get("action")
+    icon = answer.get("icon")
+    if action == "exit":
+        page_x, page_y = empty_pixel_process(state=state)
+        if page_x is not None and page_y is not None:
+            page.mouse.click(page_x, page_y)
+        return False, state
+    if action == "click":
+        if icon is not None and icon != -1 and icon < len(boxes_details) and len(boxes_details) != 0:
+            context = state.get("context")
+            page_count = len(context.pages)
+            new_answer = ["click", icon]
+            current_box = boxes_details[icon]
+            state = execute_action(current_answer=new_answer, current_box=current_box, full_page_width=full_page_width, full_page_height=full_page_height, page_count=page_count, process=True, state=state)
+            return True, state
+    return False, state
+
+def find_cover_letter_process(current_answer: list, state: ApplicationState):
+    page = state["current_page"]
+
+    encoded_bytes, boxes_details, full_page_width, full_page_height = omniparser_process(state=state)
+    page_elements = []
+    for i in range(len(boxes_details)):
+        current_box = boxes_details[i]
+        icon = current_box["icon"]
+        box_type = current_box["type"]
+        bbox = current_box["bbox"]
+        coordinates = [round(bbox[0], 4), round(bbox[1], 4), round(bbox[2], 4), round(bbox[3], 4)]
+        content = current_box["content"]
+        page_elements.append([icon, box_type, coordinates, content])
+
+    prompt = f"""
+You're an AI Applicant Helper in the Find Cover Letter Process.
+
+You're job is to find the icon that will click to upload cover letter specifically to upload the cover letter using file/finder and not anything else.
+
+Look at the Page Elements and image to find the icon to choose.
+
+Current Question: {current_answer}
+
+PAGE ELEMENTS:
+
+[icon, type, coordinates, content]
+
+Page Elements: {page_elements}
+
+Example Response 1:
+
+{{
+
+action: click,
+
+icon: 12
+
+We are clicking the icon that will choose to upload the cover letter for file.
+
+}}
+
+Example Response 2:
+
+{{
+
+action: exit,
+
+icon; -1
+
+There is no upload cover letter icon on the page
+
+}}
+
+"""
+    response = find_resume_process_llm2.invoke([
+        {
+            "role": "user",
+            "content": [
+                {"type": "text", "text": prompt},
+                {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{encoded_bytes}"}}
+            ]
+        }
+    ])
+    details = response["raw"]
+    new_tokens, model_name = details_process(details=details)
+    state = ai_token_tracker(new_tokens=new_tokens, model_name=model_name, state=state)
+    answer = response["parsed"]
+    print(f"find cover letter answer: {answer}")
+    action = answer.get("action")
+    icon = answer.get("icon")
+    if action == "exit":
+        page_x, page_y = empty_pixel_process(state=state)
+        if page_x is not None and page_y is not None:
+            page.mouse.click(page_x, page_y)
+        return False, state
+    if action == "click":
+        if icon is not None and icon != -1 and icon < len(boxes_details) and len(boxes_details) != 0:
+            context = state.get("context")
+            page_count = len(context.pages)
+            new_answer = ["click", icon]
+            current_box = boxes_details[icon]
+            state = execute_action(current_answer=new_answer, current_box=current_box, full_page_width=full_page_width, full_page_height=full_page_height, page_count=page_count, process=True, state=state)
+            return True, state
+    return False, state
+
+def upload_resume_process(current_answer: list, state: ApplicationState):
+    complete = check_file_popup(state=state)
+    print(f"check file popup: {complete}")
+
+    if not complete:
+        complete, state = find_resume_process(
+            current_answer=current_answer,
+            state=state
+        )
+
+    if not complete:
+        return state
+
+    user_id = state.get("user_id")
+
+    application_path = "/Users/peytonrivers/application"
+    file_path = f"{user_id}/resume/Resume.pdf"
+    file_name = os.path.basename(file_path)
+    full_path = os.path.join(application_path, file_name)
+
+    try:
+        resume_bytes = supabase.storage.from_("user-files").download(file_path)
+    except Exception:
+        print("resume bytes did not work")
+        time.sleep(5)
+        pyautogui.press("esc")
+        return state
+
+    os.makedirs(application_path, exist_ok=True)
+
+    with open(full_path, "wb") as f:
+        f.write(resume_bytes)
+
+    time.sleep(0.1)
+
+    upload_prompt = 'tell application "Finder" to set target to front window of folder "application" of home'
+
+    run = subprocess.run(["osascript", "-e", upload_prompt])
+
+    time.sleep(1)
+
+    pyautogui.press("right")
+    time.sleep(0.5)
+
+    pyautogui.press("right")
+    time.sleep(0.5)
+
+    pyautogui.press("enter")
+    time.sleep(1)
+
+    run = subprocess.run(["rm", full_path], capture_output=True)
+
+    time.sleep(5)
+    pyautogui.press("esc")
+
+    return state
+    
+def upload_cover_letter_process(current_answer: list, state: ApplicationState):
+    complete = check_file_popup(state=state)
+
+    if not complete:
+        complete, state = find_cover_letter_process(
+            current_answer=current_answer,
+            state=state
+        )
+
+    if not complete:
+        return state
+
+    user_id = state.get("user_id")
+
+    application_path = "/Users/peytonrivers/application"
+    file_path = f"{user_id}/cover_letter/Cover_Letter.pdf"
+    file_name = os.path.basename(file_path)
+    full_path = os.path.join(application_path, file_name)
+
+    try:
+        cover_letter_bytes = supabase.storage.from_("user-files").download(file_path)
+    except Exception:
+        print("cover letter bytes did not work")
+        pyautogui.press("esc")
+        return state
+
+    os.makedirs(application_path, exist_ok=True)
+
+    with open(full_path, "wb") as f:
+        f.write(cover_letter_bytes)
+
+    time.sleep(0.1)
+
+    upload_prompt = 'tell application "Finder" to set target to front window of folder "application" of home'
+
+    run = subprocess.run(["osascript", "-e", upload_prompt])
+
+    time.sleep(1)
+
+    pyautogui.press("right")
+    time.sleep(0.5)
+
+    pyautogui.press("right")
+    time.sleep(0.5)
+
+    pyautogui.press("enter")
+    time.sleep(1)
+
+    run = subprocess.run(["rm", full_path], capture_output=True)
+
+    time.sleep(5)
+    pyautogui.press("esc")
+
     return state
 
 def find_icon(current_answer: dict, state: ApplicationState):
@@ -1551,10 +2017,34 @@ PAGE ELEMENTS FORMAT
 
 Page elements: {page_elements}
 
-Example output:
+If the icon for the current question isn't on the page you need to do one of two things.
+1. Click the exit icon
+2. If there is no exit icon then return -1 for the icon and the exit for action
+
+Example output 1:
 {{
+action: click
 icon: 48
+
+we are clicking the icon of the current question.
 }}
+
+Example output 2:
+{{
+action: click
+icon: 8
+
+The current question isn't on the page and there is an exit icon so we are clicking that to exit
+}}
+
+Example output 3:
+{{
+action: exit
+icon -1
+
+The current question isn't on the screen, there is no exit icon, so we are clicking the exit icon.
+}}
+
 """
     response = find_icon_process_llm3.invoke([
         {
@@ -1577,9 +2067,12 @@ icon: 48
         state["leaving_reason"] = f"The cost extended above $0.10 at the find icon page process with the total being ${total_cost}"
     answer = response["parsed"]
     print(f"find icon answer: {answer}")
+    action = answer.get("action")
     icon = answer.get("icon")
     if icon is None:
         return None, None, None, state
+    if action == "exit":
+        page_x, page_y = empty_pixel_process(state=state)
     current_box = boxes_details[icon]
     coordinates = current_box["bbox"]
     page_x, page_y = coordinates_process(coordinates=coordinates, full_page_width=full_page_width, full_page_height=full_page_height)
@@ -1606,9 +2099,9 @@ def execute_action(current_answer: list, current_box: dict, full_page_width: int
         action_text = current_answer[2] if len(current_answer ) > 2 else None
         if not action_text:
             action_text = ""
-        for i in range(1000):
+        for i in range(500):
             page.keyboard.press("ArrowRight")
-        for i in range(1000):
+        for i in range(500):
             page.keyboard.press("Backspace")
         page.mouse.click(page_x, page_y)
         time.sleep(0.01)
@@ -1649,13 +2142,13 @@ def execute_action(current_answer: list, current_box: dict, full_page_width: int
         time.sleep(0.01)
         for i in range(500):
             page.keyboard.press("ArrowRight")
+            time.sleep(0.01)
         for i in range(500):
             page.keyboard.press("Backspace")
+            time.sleep(0.01)
         page.keyboard.type(action_text)
         time.sleep(0.01)
-        page.keyboard.press("Enter")
 
-        time.sleep(0.01)
         white_x, white_y = None, None
         if process is None:
             white_x, white_y = empty_pixel_process(state=state)
@@ -1709,20 +2202,32 @@ def execute_action(current_answer: list, current_box: dict, full_page_width: int
             page.mouse.click(white_x, white_y)
         pyautogui.moveTo(0, 0)
     elif action == "extra_steps":
+        pyautogui.moveTo(0, 0)
         current_question = current_answer[2] if len(current_answer ) > 2 else None
-        old_encoded_bytes, old_page_width, old_page_height = screenshot_process(state=state)
-        do_not_use_bytes, old_boxes_details, do_not_use1, do_not_use2 = omniparser_process(encoded_bytes=old_encoded_bytes, state=state)
+        old_page_height = page.evaluate("""() => { return Math.max( document.body.scrollHeight, document.documentElement.scrollHeight); }""")
         if old_page_height != full_page_height:
             print("used find icon for time")
             encoded_bytes, page_x, page_y, state = find_icon(current_answer=current_answer, state=state)
         page.mouse.click(page_x, page_y)
+        before_width = page.evaluate("""() => { return Math.max( document.body.scrollWidth, document.documentElement.scrollWidth, document.body.offsetWidth, document.documentElement.offsetWidth, document.body.clientWidth, document.documentElement.clientWidth ); }""")
+        before_height = page.evaluate("""() => { return Math.max( document.body.scrollHeight, document.documentElement.scrollHeight, document.body.offsetHeight, document.documentElement.offsetHeight, document.body.clientHeight, document.documentElement.clientHeight ); }""")
         for i in range(500):
             page.keyboard.press("ArrowRight")
         for i in range(500):
             page.keyboard.press("Backspace")
+        white_x, white_y = empty_pixel_process(state=state)
+        if white_x is not None and white_y is not None:
+            page.mouse.click(white_x, white_y)
+            after_width = page.evaluate("""() => { return Math.max( document.body.scrollWidth, document.documentElement.scrollWidth, document.body.offsetWidth, document.documentElement.offsetWidth, document.body.clientWidth, document.documentElement.clientWidth ); }""")
+            after_height = page.evaluate("""() => { return Math.max( document.body.scrollHeight, document.documentElement.scrollHeight, document.body.offsetHeight, document.documentElement.offsetHeight, document.body.clientHeight, document.documentElement.clientHeight ); }""")
+            if before_height != after_height or before_width != after_width:
+                print(f"used find icon after white x and white y")
+                encoded_bytes, page_x, page_y, state = find_icon(current_answer=current_answer, state=state)
+                page.mouse.click(page_x, page_y)
+        old_encoded_bytes, old_page_width, old_page_height = screenshot_process(state=state)
+        do_not_use_bytes, old_boxes_details, do_not_use1, do_not_use2 = omniparser_process(encoded_bytes=old_encoded_bytes, state=state)
+        page.mouse.click(page_x, page_y)
         time.sleep(1)
-        pyautogui.hotkey("down")
-        time.sleep(0.1)
         pyautogui.hotkey("down")
         active_element = get_active_element(state=state)
         print(f"active element: {active_element}")
@@ -1760,79 +2265,40 @@ def execute_action(current_answer: list, current_box: dict, full_page_width: int
                 all_pages[-1].close()
 
     elif action == "upload_resume":
-        user_id = state.get("user_id")
-        print(f"user_id: {user_id}")
-        application_path = "/Users/peytonrivers/application"
-        file_path = f"{user_id}/resume/Resume.pdf"
-        file_name = os.path.basename(file_path)
-        full_path = os.path.join(application_path, file_name)
-        try:
-            resume_bytes = supabase.storage.from_("user-files").download(file_path)
-        except Exception:
-            print("resume bytes did not work")
-            return state
+        pyautogui.moveTo(0, 0)
         current_height = page.evaluate("""() => { return Math.max( document.body.scrollHeight, document.documentElement.scrollHeight, document.body.offsetHeight, document.documentElement.offsetHeight, document.body.clientHeight, document.documentElement.clientHeight); }""")
+
         if current_height != full_page_height:
             print("used find icon for upload resume")
             encoded_bytes, page_x, page_y, state = find_icon(current_answer=current_answer, state=state)
+
         if (page_x is not None and page_y is not None and math.isfinite(page_x) and math.isfinite(page_y)):
-            with open(full_path, 'wb') as f:
-                f.write(resume_bytes)
-            time.sleep(0.1)
             page.mouse.click(page_x, page_y)
+
             new_page_count = len(context.pages)
             if new_page_count > page_count:
                 all_pages = context.pages
                 all_pages[-1].close()
-            upload_prompt = 'tell application "Finder" to set target to front window of folder "application" of home'
-            run = subprocess.run(["osascript", "-e", ])
-            run = subprocess.run(["osascript", "-e", upload_prompt])
-            """pyautogui.moveTo(x=350, y=400)
-            time.sleep(1)
-            pyautogui.click()"""
-            time.sleep(1)
-            pyautogui.press("right")
-            time.sleep(0.5)
-            pyautogui.press("right")
-            time.sleep(0.5)
-            pyautogui.press("enter")
-            time.sleep(1)
-            run = subprocess.run(["rm", full_path], capture_output=True)
+
+            state = upload_resume_process(current_answer=current_answer, state=state)
 
     elif action == "upload_cover_letter":
-        user_id = state.get("user_id")
-        file_path = f"{user_id}/resume/Resume.pdf"
-        application_path = "/Users/peytonrivers/application"
-        file_name = os.path.basename(file_path)
-        full_path = os.path.join(application_path, file_name)
-        try:
-            resume_bytes = supabase.storage.from_("user-files").download(file_path)
-        except Exception:
-            print("cover letter bytes did not work")
-            return state
+        pyautogui.moveTo(0, 0)
         current_height = page.evaluate("""() => { return Math.max( document.body.scrollHeight, document.documentElement.scrollHeight, document.body.offsetHeight, document.documentElement.offsetHeight, document.body.clientHeight, document.documentElement.clientHeight); }""")
+
         if current_height != full_page_height:
             print("used find icon for upload cover letter")
             encoded_bytes, page_x, page_y, state = find_icon(current_answer=current_answer, state=state)
+
         if (page_x is not None and page_y is not None and math.isfinite(page_x) and math.isfinite(page_y)):
-            with open(full_path, 'wb') as f:
-                f.write(resume_bytes)
-            time.sleep(0.1)
             page.mouse.click(page_x, page_y)
+
             new_page_count = len(context.pages)
             if new_page_count > page_count:
                 all_pages = context.pages
                 all_pages[-1].close()
-            pyautogui.moveTo(x=350, y=400)
-            time.sleep(1)
-            pyautogui.click()
-            pyautogui.press("right")
-            time.sleep(0.5)
-            pyautogui.press("right")
-            time.sleep(0.5)
-            pyautogui.press("enter")
-            time.sleep(1)
-            run = subprocess.run(["rm", full_path])
+
+            state = upload_cover_letter_process(current_answer=current_answer, state=state)
     elif action == "markdown":
         pyautogui.moveTo(0, 0)
         time.sleep(1)
@@ -1852,6 +2318,11 @@ def execute_action(current_answer: list, current_box: dict, full_page_width: int
         state = markdown_process(current_answer=current_answer, ai_answers=ai_answers, state=state)
         time.sleep(5)
     elif action == "click_and_view":
+        if len(current_answer) > 2:
+            current_question = current_answer[2]
+            click_and_view_questions = state.get("click_and_view_questions") or []
+            click_and_view_questions.append(current_question)
+            state["click_and_view_questions"] = click_and_view_questions
         current_height = page.evaluate("""() => { return Math.max( document.body.scrollHeight, document.documentElement.scrollHeight, document.body.offsetHeight, document.documentElement.offsetHeight, document.body.clientHeight, document.documentElement.clientHeight); }""")
         if current_height == full_page_height:
             print("height is equal in click and view")
@@ -1874,7 +2345,8 @@ def execute_action(current_answer: list, current_box: dict, full_page_width: int
         print(f"new click and view count: {current_click_and_view_count}")
         if click_and_view_count and click_and_view_count == current_click_and_view_count:
             print("sending to click and view process")
-            state = click_and_view_process(state=state)
+            current_questions = state.get("click_and_view_questions") or []
+            state = click_and_view_process(current_questions=current_questions,state=state)
     elif action == "search":
         pyautogui.moveTo(0, 0)
         page.mouse.click(page_x, page_y)
@@ -2290,7 +2762,7 @@ def expand_image(encoded_bytes: str, state: ApplicationState):
     expanded_height = max(100, height)
 
     # STEP 2: Expand the image if necessary.
-    if width < 1500 or height < 100:
+    if width < 2000 or height < 300:
         background_color = original_image.getpixel((0, height // 2))
 
         left_padding = (expanded_width - width) // 2
@@ -2453,10 +2925,7 @@ def expand_image(encoded_bytes: str, state: ApplicationState):
     # STEP 11: Return the annotated image and restored boxes.
     return annotated_encoded_bytes, restored_boxes_details
 
-
-
-
-def check_search_options(old_encoded_bytes: str, old_boxes_details: list[dict], old_page_height: int, cut_off_height: int, cropped_encoded_bytes: str, cropped_boxes_details1: list[dict], list_text: list[str], state: ApplicationState, used_enter: bool = False):
+def check_search_options(old_encoded_bytes: str, old_boxes_details: list[dict], old_page_height: int, cut_off_height: int, cropped_encoded_bytes: str, old_cropped_boxes_details: list[dict], list_text: list[str], state: ApplicationState):
     page = state["current_page"]["page"]
 
     if not list_text:
@@ -2489,7 +2958,7 @@ def check_search_options(old_encoded_bytes: str, old_boxes_details: list[dict], 
         if text:
             page.keyboard.type(text)
 
-    original_text = combine_text(boxes_details=cropped_boxes_details1, search_text=list_text[0])
+    original_text = combine_text(boxes_details=old_cropped_boxes_details, search_text="")
 
     search_options = [list_text[0], "ca"] + [
         text for text in list_text[1:]
@@ -2543,13 +3012,10 @@ def check_search_options(old_encoded_bytes: str, old_boxes_details: list[dict], 
         if i < len(search_options) - 1:
             replace_search_text(search_options[i + 1])
 
-    if used_enter:
-        replace_search_text(list_text[0])
-        time.sleep(0.1)
-        print("used enter inside check search options")
-        page.keyboard.press("Enter")
-    else:
-        replace_search_text(list_text[0])
+    replace_search_text(list_text[0])
+    time.sleep(0.1)
+    print("used enter inside check search options")
+    page.keyboard.press("Enter")
 
     print("Search options check completed.")
 
@@ -2561,7 +3027,7 @@ def check_used_enter_search_options(
     old_page_height: int,
     cut_off_height: int,
     cropped_encoded_bytes: str,
-    cropped_boxes_details1: list[dict],
+    old_cropped_boxes_details: list[dict],
     list_text: list[str],
     state: ApplicationState,
     backup_options: bool = False
@@ -2599,7 +3065,15 @@ def check_used_enter_search_options(
     def replace_search_text(text):
         page.keyboard.press("ControlOrMeta+A")
         page.keyboard.press("Backspace")
-        page.keyboard.type(text)
+
+        if text:
+            page.keyboard.type(text)
+
+    def get_remaining_options(start_index):
+        return [
+            text for text in list_text[start_index:]
+            if text.lower() != "ca"
+        ]
 
     def get_cropped_boxes():
         encoded_bytes, full_page_width, full_page_height = (
@@ -2643,15 +3117,14 @@ def check_used_enter_search_options(
         return boxes_details
 
     original_text = combine_text(
-        boxes_details=cropped_boxes_details1,
-        search_text=list_text[0]
+        boxes_details=old_cropped_boxes_details
     )
 
     used_enter = True
 
     start_index = 0 if backup_options else 1
 
-    remaining_options = list_text[start_index:]
+    remaining_options = get_remaining_options(start_index)
 
     # First check "ca" by automatically pressing Enter.
     search_text = "ca"
@@ -2686,11 +3159,24 @@ def check_used_enter_search_options(
         text2=current_text
     ):
         print(f"Search options appeared with Enter: {search_text}")
+
+        # Remove "ca" and enter the next available search.
+        if remaining_options:
+            replace_search_text(remaining_options[0])
+            time.sleep(0.1)
+            page.keyboard.press("Enter")
+            time.sleep(0.1)
+        else:
+            replace_search_text("")
+
         return True, True, remaining_options, state
 
     # Continue the normal alternating search process.
     for i in range(start_index, len(list_text)):
         search_text = list_text[i]
+
+        if search_text.lower() == "ca":
+            continue
 
         print(f"Checking search option: {search_text}")
 
@@ -2709,7 +3195,7 @@ def check_used_enter_search_options(
         if normalize_text(search_text) not in combined_text:
             print(f"Search text did not appear: {search_text}")
 
-            remaining_options = list_text[i:]
+            remaining_options = get_remaining_options(i)
 
             return False, False, remaining_options, state
 
@@ -2725,7 +3211,7 @@ def check_used_enter_search_options(
         ):
             print(f"Search options appeared without Enter: {search_text}")
 
-            remaining_options = list_text[i + 1:]
+            remaining_options = get_remaining_options(i)
 
             return True, False, remaining_options, state
 
@@ -2747,7 +3233,7 @@ def check_used_enter_search_options(
         ):
             print(f"Search options appeared with Enter: {search_text}")
 
-            remaining_options = list_text[i + 1:]
+            remaining_options = get_remaining_options(i)
 
             return True, True, remaining_options, state
 
@@ -2947,6 +3433,548 @@ If asked how the job was found, prefer "Other", "Job Board", "Website", or the c
         state = execute_action(current_answer=new_answer, current_box=current_box, full_page_width=full_page_width, full_page_height=full_page_height, page_count=page_count, process=True, state=state)
     return options_shown, caused_error, backup_searches, state
 
+def check_used_enter(
+    current_answer: list,
+    list_text: list[str],
+    before_text: str,
+    old_encoded_bytes: str,
+    old_boxes_details: list[dict],
+    old_page_height: int,
+    cut_off_height: int,
+    state: ApplicationState
+):
+    page = state["current_page"]["page"]
+
+    if len(list_text) == 0:
+        return False, False, [], state
+
+    encoded_bytes, full_page_width, full_page_height = screenshot_process(
+        state=state
+    )
+
+    if full_page_height == old_page_height:
+
+        print("used pixel image cropping inside of check used enter")
+
+        encoded_bytes, min_cut_off_height, max_cut_off_height = pixel_image_cropping(
+            encoded_bytes1=old_encoded_bytes,
+            encoded_bytes2=encoded_bytes
+        )
+
+    else:
+
+        print("used cropped image process inside of check used enter")
+
+        do_not_use, boxes_details, full_page_width1, full_page_height1 = omniparser_process(
+            encoded_bytes=encoded_bytes,
+            state=state
+        )
+
+        encoded_bytes, min_cut_off_height, max_cut_off_height = cropped_image_process(
+            encoded_bytes1=old_encoded_bytes,
+            boxes_details1=old_boxes_details,
+            old_page_height=old_page_height,
+            encoded_bytes2=encoded_bytes,
+            boxes_details2=boxes_details,
+            cut_off_height=cut_off_height,
+            full_page_width=full_page_width,
+            state=state
+        )
+
+    encoded_bytes, boxes_details, full_page_width2, full_page_height2 = omniparser_process(
+        encoded_bytes=encoded_bytes,
+        state=state
+    )
+
+    page_elements = []
+
+    for i in range(len(boxes_details)):
+
+        current_box = boxes_details[i]
+        icon = current_box["icon"]
+        box_type = current_box["type"]
+        bbox = current_box["bbox"]
+
+        coordinates = [
+            round(bbox[0], 4),
+            round(bbox[1], 4),
+            round(bbox[2], 4),
+            round(bbox[3], 4)
+        ]
+
+        content = current_box["content"]
+
+        page_elements.append([
+            icon,
+            box_type,
+            coordinates,
+            content
+        ])
+
+    body_text = page.locator("body").inner_text() or ""
+
+    prompt = f"""
+You're an AI Applicant Helper in the check used enter process.
+
+Your job is to determine whether pressing Enter is a valid way
+to search for options inside of the current question.
+
+You will only be looking at the current question and no other
+questions.
+
+Current Question: {current_answer}
+
+List of Searches: {list_text}
+
+Original Search Text: {list_text[0]}
+
+Page Elements Format:
+[icon, type, coordinates, content]
+
+Page Elements: {page_elements}
+
+Before Text: {before_text}
+
+Current Text: {body_text}
+
+You have 4 goals:
+
+1. Determine whether pressing Enter caused an error.
+2. Determine whether pressing Enter automatically selected
+   an option instead of searching.
+3. Determine whether valid dropdown options are currently shown.
+4. Find the icon that will allow us to enter our search text again.
+
+
+OPTIONS SHOWN SUBPROCESS:
+
+1. Determine if there are valid dropdown options shown for
+   the current question.
+
+2. If there are valid dropdown options shown and pressing
+   Enter did not cause an error or automatically select an
+   option, mark caused_error as False and options_shown as True.
+
+3. If there are no options shown, mark options_shown as False,
+   and continue with the Error Detection subprocess to
+   determine caused_error as True or False.
+
+
+ERROR DETECTION SUBPROCESS:
+
+1. Look at the Before Text and Current Text.
+
+2. Determine whether pressing Enter caused a new validation
+   error for the current question.
+
+3. If the same error was already present in the Before Text,
+   do not consider it a new error.
+
+4. If a new error appeared in the Current Text that was not
+   present in the Before Text, mark caused_error as True.
+
+5. Do not consider errors from unrelated questions.
+
+
+AUTOMATIC SELECTION SUBPROCESS:
+
+1. We originally entered the following text:
+
+   {list_text[0]}
+
+2. Look at the screenshot and Page Elements to determine
+   whether the original search text is still inside of the
+   search input.
+
+3. Sometimes pressing Enter automatically selects the first
+   available dropdown option instead of performing a search.
+
+4. If pressing Enter automatically selected an option, mark
+   caused_error as True and options_shown as False.
+
+5. Signs that an option was automatically selected include:
+
+   - The original search text was replaced by a selected option.
+   - The search input is now empty and a selected option appeared.
+   - A selected item, tag, chip, or value appeared.
+
+1. Determine whether actual selectable dropdown options
+   are currently shown for the current question.
+
+2. Do not confuse any of the following with dropdown options:
+
+   - The original search text inside of the input.
+   - Previously selected answers.
+   - Placeholder text.
+   - Search instructions.
+   - Loading indicators.
+   - No results found messages.
+   - Validation errors.
+   - Options belonging to other questions.
+   - Text elsewhere on the page.
+
+3. If valid dropdown options are shown and the original
+   search text is still inside of the search input,
+   mark options_shown as True.
+
+4. If no valid dropdown options are shown, mark
+   options_shown as False.
+
+5. If caused_error is True, options_shown must be False.
+
+6. Do not mark options_shown as True simply because
+   additional text appeared on the page.
+
+7. If you cannot confirm that the original search text
+   remains inside of the search input, do not mark
+   options_shown as True.
+
+
+SEARCH INPUT RECOVERY SUBPROCESS:
+
+1. If options_shown is False, always find the icon that will
+   allow us to enter the search text again, regardless of
+   whether caused_error is True or False.
+
+2. If an option was automatically selected, find the
+   appropriate search input or control that will allow
+   us to search again.
+
+3. Only choose an icon belonging to the current question.
+
+4. Do not choose a dropdown option.
+
+5. Do not choose an unrelated question.
+
+6. If the search input is still available and can be
+   clicked, return the icon of the search input, even
+   if the search input is already focused.
+
+7. If the search input is closed, return the icon that
+   will reopen the search input.
+
+8. If there is no appropriate icon available, return -1.
+
+9. If options_shown is True, return -1 for the icon.
+
+10. If caused_error is True, we will use the icon to click
+    the search input and reenter the original search text.
+    We will not press Enter after reentering the text.
+
+11. If options_shown is False and caused_error is False,
+    we will use the icon to click the search input and
+    enter the next search text inside of the List of Searches.
+    We will then press Enter.
+
+12. If options_shown is False and caused_error is False
+    and there are no more searches inside of the List of
+    Searches, we will enter the first backup search and
+    then press Enter.
+
+13. We will use the delete_and_fill action to click the
+    icon and enter the appropriate search text.
+
+14. Your job is only to find the correct icon. Python will
+    determine which search text needs to be entered and
+    whether we need to press Enter.
+
+
+BACKUP SEARCHES SUBPROCESS:
+
+1. If options_shown is True, return an empty list for
+   backup_searches.
+
+2. If options_shown is False, look at the Current Question,
+   List of Searches, and User Profile to determine alternative
+   searches.
+
+3. All backup searches must contain exactly ONE WORD.
+
+4. If the List of Searches contains one item, provide two
+   alternative backup searches when possible.
+
+5. If the List of Searches contains multiple items, provide
+   one alternative search for each item.
+
+6. Do not return searches that have already been attempted.
+
+7. Do not return unrelated searches.
+
+
+Good Examples:
+
+[Carolina, Charlotte]
+
+[Python, Java, SQL]
+
+
+Bad Examples:
+
+[North Carolina, University of Charlotte]
+
+[Software Engineering, Computer Science]
+
+
+EXAMPLE RESPONSE 1:
+
+{{
+    "options_shown": True,
+    "caused_error": False,
+    "backup_searches": [],
+    "icon": -1,
+    "reason": "The original search text is still inside of the
+    search input and valid dropdown options are shown. Pressing
+    Enter successfully performed a search."
+}}
+
+
+EXAMPLE RESPONSE 2:
+
+{{
+    "options_shown": False,
+    "caused_error": False,
+    "backup_searches": ["Charlotte", "Carolina"],
+    "icon": 12,
+    "reason": "The original search text is still inside of the
+    search input but no selectable dropdown options appeared.
+    No new validation errors were caused. Icon 12 will allow
+    us to enter the next search text and press Enter."
+}}
+
+
+EXAMPLE RESPONSE 3:
+
+{{
+    "options_shown": False,
+    "caused_error": True,
+    "backup_searches": ["Charlotte", "Carolina"],
+    "icon": 12,
+    "reason": "Pressing Enter caused a new validation error
+    that was not present in the Before Text. Icon 12 will
+    allow us to reenter the original search text without
+    pressing Enter."
+}}
+
+
+EXAMPLE RESPONSE 4:
+
+{{
+    "options_shown": False,
+    "caused_error": True,
+    "backup_searches": ["Charlotte", "Carolina"],
+    "icon": 8,
+    "reason": "Pressing Enter automatically selected a dropdown
+    option. The original search text is no longer inside of
+    the editable search input. Icon 8 will allow us to reenter
+    the original search text without pressing Enter."
+}}
+
+
+EXAMPLE RESPONSE 5:
+
+{{
+    "options_shown": False,
+    "caused_error": True,
+    "backup_searches": ["Python", "Programming"],
+    "icon": 14,
+    "reason": "Pressing Enter automatically selected a skill
+    and created a selected skill tag. Although additional
+    dropdown options are visible, the original search text
+    is no longer inside of the search input. Icon 14 will
+    allow us to reenter the original search text without
+    pressing Enter."
+}}
+
+
+USER PROFILE
+
+Personal:
+
+first_name={state["first_name"]}
+last_name={state["last_name"]}
+
+Address:
+
+address1={state["address_line1"]}
+address2={state["address_line2"]}
+city={state["city"]}
+state={state["user_state"]}
+zip={state["zip_code"]}
+country={state["country"]}
+date={state["date"]}
+
+Eligibility:
+
+work_authorized={state["work_authorized"]}
+requires_sponsorship={state["requires_sponsorship"]}
+
+Self-ID:
+
+veteran={state["veteran"]}
+disability={state["disability"]}
+
+Professional:
+
+linkedin={state["linkedin_url"]}
+github={state["github_url"]}
+portfolio={state["portfolio_url"]}
+
+Work Experience:
+
+{state["work_experience"]}
+
+Education:
+
+{state["education"]}
+
+Resume:
+
+{state["resume_text"]}
+
+Cover Letter:
+
+{state["cover_letter_text"]}
+
+If asked how the job was found, prefer "Other", "Job Board",
+"Website", or the closest equivalent.
+
+Return exactly one response.
+"""
+
+    response = check_used_enter_llm2.invoke([
+        {
+            "role": "user",
+            "content": [
+                {
+                    "type": "text",
+                    "text": prompt
+                },
+                {
+                    "type": "image_url",
+                    "image_url": {
+                        "url": f"data:image/png;base64,{encoded_bytes}"
+                    }
+                }
+            ]
+        }
+    ])
+
+    state["total_ai_calls"] += 1
+
+    details = response["raw"]
+
+    new_tokens, model_name = details_process(
+        details=details
+    )
+
+    state = ai_token_tracker(
+        new_tokens=new_tokens,
+        model_name=model_name,
+        state=state
+    )
+
+    answer = response["parsed"]
+
+    print(f"check used enter answer: {answer}")
+
+    options_shown = answer.get("options_shown", False)
+    caused_error = answer.get("caused_error", False)
+    backup_searches = answer.get("backup_searches") or []
+    icon = answer.get("icon", -1)
+
+    if caused_error:
+        options_shown = False
+
+    if options_shown:
+        backup_searches = []
+
+    if not options_shown:
+
+        action_text = None
+
+        if caused_error:
+
+            action_text = list_text[0]
+
+            print(f"Enter caused an error, reentering original text: {action_text}")
+
+        elif len(list_text) > 1:
+
+            action_text = list_text[1]
+
+            print(f"No options shown, entering next search text: {action_text}")
+
+        elif len(backup_searches) > 0:
+
+            action_text = backup_searches[0]
+
+            print(f"No remaining searches, entering first backup search: {action_text}")
+
+        else:
+
+            print("No remaining search text or backup searches available")
+
+        if action_text is not None:
+
+            if icon is not None and 0 <= icon < len(boxes_details):
+
+                context = state.get("context")
+                page_count = len(context.pages)
+
+                new_answer = ["delete_and_fill", icon, action_text]
+
+                current_box = boxes_details[icon].copy()
+                current_bbox = current_box["bbox"]
+
+                if min_cut_off_height is None or max_cut_off_height is None:
+
+                    desired_box = current_bbox
+
+                else:
+
+                    new_page_height = max_cut_off_height - min_cut_off_height
+
+                    desired_box = cropped_coordinates_process(
+                        min_cut_off_height=min_cut_off_height,
+                        full_page_height1=full_page_height,
+                        full_page_height2=new_page_height,
+                        desired_bbox=current_bbox
+                    )
+
+                current_box["bbox"] = desired_box
+
+                print(f"Executing delete_and_fill: {new_answer}")
+
+                state = execute_action(
+                    current_answer=new_answer,
+                    current_box=current_box,
+                    full_page_width=full_page_width,
+                    full_page_height=full_page_height,
+                    page_count=page_count,
+                    process=True,
+                    state=state
+                )
+
+                time.sleep(1)
+
+                if options_shown == False and caused_error == False:
+
+                    print(f"Pressing Enter for search text: {action_text}")
+
+                    page.keyboard.press("Enter")
+
+                    time.sleep(1)
+
+            else:
+
+                print(f"Invalid icon provided for delete_and_fill: {icon}")
+
+    print(f"Options shown: {options_shown}")
+    print(f"Caused error: {caused_error}")
+    print(f"Backup searches: {backup_searches}")
+
+    return options_shown, caused_error, backup_searches, state
+
 def quick_select_process(current_answer: dict, old_encoded_bytes: str, old_boxes_details: list[dict], old_page_height: int, cut_off_height: int, state: ApplicationState):
     page = state["current_page"]["page"]
     active_element = page.locator("select:focus")
@@ -2963,10 +3991,15 @@ def quick_select_process(current_answer: dict, old_encoded_bytes: str, old_boxes
         return False, state
 
     total_options = active_element.locator("option").all_text_contents()
+    total = []
+    for i in range(len(total_options)):
+        total.append({"option": i, "option_text": total_options[i]})
+    print(f"total options: {total}")
 
     if not total_options:
         return False, state
 
+    print(f"total options: {total_options}")
     prompt = f"""
 
 You're an AI Applicant helper in the quick select process.
@@ -2975,11 +4008,11 @@ You're job is to look at the current question, the options available, and the US
  
  Current Question: {current_answer}
  
- Every option: {total_options}
+ Every option: {total}
 
-Example response 1: {{desired_option: 8}}
+Example response 1: {{desired_option: 8, reason: whatever your reason}}
 
-Example response 2: {{desired_option: None}}
+Example response 2: {{desired_option: None, reason: whatever your reason}}
  
  USER PROFILE
 
@@ -4670,7 +5703,7 @@ def review_quick_process(current_answer: list, desired_text: str, old_encoded_by
         encoded_bytes, cut_off_bottom_height, cut_off_top_height = pixel_image_cropping(encoded_bytes1=old_encoded_bytes, encoded_bytes2=encoded_bytes)
     else:
         encoded_bytes, cut_off_bottom_height, cut_off_top_height = cropped_image_process(encoded_bytes1=old_encoded_bytes, boxes_details1=old_boxes_details, encoded_bytes2=encoded_bytes, boxes_details2=old_boxes_details, full_page_width=full_page_width, old_page_height=old_page_height, cut_off_height=cut_off_height, state=state)
-    encoded_bytes, boxes_details = expand_image(encoded_bytes=encoded_bytes)
+    encoded_bytes, boxes_details = expand_image(encoded_bytes=encoded_bytes, state=state)
 
     page_elements = []
     for i in range(len(boxes_details)):
@@ -4816,30 +5849,19 @@ def workday_select_options(state: ApplicationState):
 
 def extra_steps_process(current_answer: list, old_encoded_bytes: str, old_boxes_details: list[dict], old_page_width: int, old_page_height: int, cut_off_height: int, page_x: int, page_y: int, state: ApplicationState):
     page = state["current_page"]["page"]
-    active_element = page.locator(":focus")
+    active_element = get_active_element(state=state)
 
     select_tag = False
     date_type = None
 
-    # First method: locator(":focus")
+    if active_element is not None:
+        soup = BeautifulSoup(active_element, "html.parser")
+        element = soup.find()
 
-    if active_element.count() > 0:
-        select_tag = active_element.evaluate("(el) => el.tagName.toLowerCase() === 'select'")
+        if element is not None:
+            select_tag = element.name == "select"
 
-        input_type = active_element.get_attribute("type")
-
-        if input_type in ["date", "month"]:
-            date_type = input_type
-
-    # Second method: document.activeElement
-    if not select_tag and date_type is None:
-        active_element = page.evaluate_handle("document.activeElement").as_element()
-
-
-        if active_element is not None:
-            select_tag = active_element.evaluate("(el) => el.tagName.toLowerCase() === 'select'")
-
-            input_type = active_element.get_attribute("type")
+            input_type = element.get("type")
 
             if input_type in ["date", "month"]:
                 date_type = input_type
@@ -4894,6 +5916,10 @@ def extra_steps_process(current_answer: list, old_encoded_bytes: str, old_boxes_
         print("used cropped image process in extra steps")
         do_not_use_bytes, boxes_details, full_page_width, full_page_height = omniparser_process(state=state)
         encoded_bytes, min_cut_off_height, max_cut_off_height = cropped_image_process(encoded_bytes1=old_encoded_bytes, boxes_details1=old_boxes_details, encoded_bytes2=encoded_bytes, boxes_details2=boxes_details, cut_off_height=cut_off_height, full_page_width=full_page_width, old_page_height=old_page_height, state=state)
+    decoded_bytes = base64.b64decode(encoded_bytes.encode("utf-8"))
+    buffer = io.BytesIO(decoded_bytes)
+    image = Image.open(buffer)
+    # image.show()
     encoded_bytes, boxes_details, do_not_use1, do_not_use2 = omniparser_process(encoded_bytes=encoded_bytes, state=state)
     decoded_bytes = base64.b64decode(encoded_bytes.encode("utf-8"))
     buffer = io.BytesIO(decoded_bytes)
@@ -4902,6 +5928,7 @@ def extra_steps_process(current_answer: list, old_encoded_bytes: str, old_boxes_
     comparison_page_width2, comparison_page_height2 = image.size
     encoded_bytes = boxes_only_process(encoded_bytes=encoded_bytes, boxes_details=boxes_details)
     page_elements = []
+    print(f"old cropped boxes details: {boxes_details}")
     for i in range(len(boxes_details)):
         current_box = boxes_details[i]
         icon = current_box["icon"]
@@ -4916,6 +5943,7 @@ You're an AI Applicant in the Extra Step Process with only looking at the curren
 You will only be looking at the current question during this process.
 
 Current Question + guidance to answering the question: {current_answer}
+Answer these questions with the logic and common sense.
 
 PAGE ELEMENTS FORMAT
 [icon, coordinates, content]
@@ -4932,7 +5960,7 @@ Extra Steps Process
 
 1. First you need to determine what type of action we will be taking and the options you have are, dropdown, search, and time.
     - dropdown: if you see options/dropdown options for the current question that means we might be using dropdown unless we need to search for the answer else it is certainly a dropdown action.
-    - Search: If you need to search for something and there are no dropdown options or no dropdown options with your answer and there are a lot of options.
+    - Search: If you need to search for something and there are no dropdown options or no dropdown options with your answer and there are a lot of options and it can not be a time question.
     - Time: If you see for the current question that there is no dropdown and it is a time question we will be using the time action.
 
 How to handle each action.
@@ -4951,9 +5979,10 @@ How to Handle the search Action:
 1. First look at the current question and the USER PROFILE and decide what is the best way to answer this, with the highest likelihood that a suggestion pops up for the answer.
 2. Some Search Action will need a list of answers and some will just need one individual answer. Your job is to look at the current question and the USER PROFILE to be able to determine if it is a single word type of response or is it multiple single word responses need to be inputed, you also need to find the exact current question.
 3. Also give us the icon that we will be clicking to input the answer, and the list of answers that we will be inputing.
-4. The list_text should be one word text(s) that gives us the highest likelihood of finding the answer in a search process. It should be Carolina and not North Carolina (only wone word), [Carolina, Wyoming, Mexico].
-    - Ex 1: {{action: search, list_text: [college], current_question: What university did you attend?}}
-    - Ex 2: {{action: search, list_text: [skill 1, skill 2, skill 3], current_question: What skills do you have?}}
+4. The list_text should be one word text(s) that gives us the highest likelihood of finding the answer in a search process. 
+5, It should be only one one searches, Carolina and not North Carolina (only wone word), Ex: [Carolina, Wyoming, Mexico].
+    - Ex 1: {{action: search, icon: 12, list_text: [college], current_question: What university did you attend?, we chose icon 12 to click to enter the current}}
+    - Ex 2: {{action: search, icon: -1, list_text: [skill 1, skill 2, skill 3], current_question: What skills do you have?, reason: We chose icon -1 because the current question is not on the page.}}
 
 How to Handle the time Action:
 If the Time has dropdown options, go back up to the dropdown subprocess and choose that.
@@ -4961,12 +5990,12 @@ If the time has a calendar popup is the only time you follow the calendar proces
 
 Do not choose the Time action if it doesn't have a calendar popup.
 1. First look at the current question and the format for the question and then the USER PROFILE and determine what the desired_date should be.
-2. Determine how many arrows to the left do we need to be to be at the farthest point to the left of the current question.
-3. Next determine which images have the calendar popup, image1 and image2 can both be true and false
+2. Determine how many arrows to the left do we need to be to be at the farthest point to the left of the current question look at which part is highlighted to see how far we need to move left.
+3. Next determine which images have or don't have the calendar popup (not a little icon), image1 and image2 can both be true and false
 4. The desired_date must be in numbers format and should match the format the question is asking for,
 5. You need to find the exact current question.
-    - day format ex: {{action: time, desired_date: 08/25/26, left_arrow: 0, image1: True, image2: False, current_question: When could you start working at this job?}}
-    - month format ex: {{action: time, desired_date: 08/26, left_arrow: 2, image1: False, image2: False, current_question: When will you graduate college?}}
+    - day format ex: {{action: time, desired_date: 08/25/26, left_arrow: 0, image1: True, image2: False, current_question: When could you start working at this job?, there is a calendar popup in image1 and not image 2, we were highlighted on the far left side so we move 0 to the left.}}
+    - month format ex: {{action: time, desired_date: 08/26, left_arrow: 2, image1: False, image2: False, current_question: When will you graduate college?, there is no calendar popup in both image1 and image2, we were highlighted on the far right side and need to move 2 left to get to the far left side.}}
     - Year format ex: {{action: time, desired_date: 2026, left_arrow: 1, image1: True, image2: True, current_question: When did you start your first job?}}
 
 Actions Descriptions
@@ -5025,11 +6054,9 @@ Education:
 {state["education"]}
 
 Resume:
-
 {state["resume_text"]}
 
 Cover Letter:
-
 {state["cover_letter_text"]}
 
 If asked how the job was found, prefer "Other", "Job Board", "Website", or the closest equivalent.
@@ -5078,11 +6105,58 @@ If asked how the job was found, prefer "Other", "Job Board", "Website", or the c
                 new_answer = ["arrow", current_option, desired_option]
                 page_count = len(state.get("context").pages)
                 state = execute_action(current_answer=new_answer, current_box=-1, full_page_width=full_page_width, full_page_height=full_page_height, page_count=page_count, state=state)
-                screenshot = page.screenshot()
-                buffer = io.BytesIO(screenshot)
-                image = Image.open(buffer)
-                image.show()
         if action_type == "click":
+            context = state.get("context")
+            page_count = len(context.pages)
+            new_answer = ["click", icon]
+            if icon is not None and icon != -1 and icon < len(boxes_details) and len(boxes_details) != 0:
+                current_box = boxes_details[icon]
+                current_bbox = current_box["bbox"]
+                if min_cut_off_height is None or max_cut_off_height is None:
+                    new_page_height = full_page_height
+                else:
+                    new_page_height = max_cut_off_height - min_cut_off_height
+                desired_box = cropped_coordinates_process(min_cut_off_height=min_cut_off_height, full_page_height1=full_page_height, full_page_height2=new_page_height, desired_bbox=current_bbox)
+                current_box["bbox"] = desired_box
+                middle_x, middle_y = coordinates_process(coordinates=desired_box, full_page_width=full_page_width, full_page_height=full_page_height)
+                state = execute_action(current_answer=new_answer, current_box=current_box, full_page_width=full_page_width, full_page_height=full_page_height, page_count=page_count, process=True, state=state)
+        print("going to dropdown process")
+        state = dropdown_process(current_answer=current_answer, previous_action=action_type, old_encoded_bytes=old_encoded_bytes, old_boxes_details=old_boxes_details, old_page_height=old_page_height, cut_off_height=cut_off_height, page_x=page_x, page_y=page_y, first_text=first_text, desired_text=desired_text, desired_option=desired_option, total_options=total_options, image1=image1, image2=image2, state=state)
+        if action_type == "search":
+            if icon is not None and icon != -1 and icon < len(boxes_details) and len(boxes_details) != 0:
+                print("used icon in extra steps search action")
+                context = state.get("context")
+                page_count = len(context.pages)
+                new_answer = ["click", icon]
+                current_box = boxes_details[icon]
+                current_bbox = current_box["bbox"]
+                if min_cut_off_height is None or max_cut_off_height is None:
+                    new_page_height = full_page_height
+                else:
+                    new_page_height = max_cut_off_height - min_cut_off_height
+                desired_box = cropped_coordinates_process(min_cut_off_height=min_cut_off_height, full_page_height1=full_page_height, full_page_height2=new_page_height, desired_bbox=current_bbox)
+                current_box["bbox"] = desired_box
+                middle_x, middle_y = coordinates_process(coordinates=desired_box, full_page_width=full_page_width, full_page_height=full_page_height)
+                state = execute_action(current_answer=new_answer, current_box=current_box, full_page_width=full_page_width, full_page_height=full_page_height, page_count=page_count, process=True, state=state)
+            else:
+                print("used find icon in extra steps")
+                encoded_bytes, new_x, new_y,state = find_icon(current_answer=current_answer, state=state)
+                if (new_x is not None and new_y is not None):
+                    page_x = new_x
+                    page_y = new_y
+                    page.mouse.click(page_x, page_y)
+                else:
+                    page.mouse.click(page_x, page_y)
+                
+            state = search_process(current_answer=current_answer, list_text=list_text, old_encoded_bytes=old_encoded_bytes, old_boxes_details=old_boxes_details, old_page_height=old_page_height, cut_off_height=cut_off_height, old_x=page_x, old_y=page_y, old_cropped_boxes_details=boxes_details, state=state)
+        if action_type == "time":
+            if (image1 == False or image1 is None) and (image2 == False or image2 is None):
+                state = text_time_process(current_answer=current_answer, desired_date=desired_date, old_encoded_bytes=old_encoded_bytes, old_boxes_details=old_boxes_details, old_page_height=old_page_height, cut_off_height=cut_off_height, state=state)
+            else:
+                state = time_process(current_answer=current_answer, desired_date=desired_date, old_encoded_bytes=old_encoded_bytes, old_boxes_details=old_boxes_details, old_page_height=old_page_height, cut_off_height=cut_off_height, full_page_width=full_page_width, page_x=page_x, page_y=page_y, image1=image1, image2=image2, state=state)
+    elif action == "search":
+        if icon is not None and icon >= 0 and icon < len(boxes_details) and len(boxes_details) != 0:
+            print("used icon in extra steps search action")
             context = state.get("context")
             page_count = len(context.pages)
             new_answer = ["click", icon]
@@ -5096,13 +6170,6 @@ If asked how the job was found, prefer "Other", "Job Board", "Website", or the c
             current_box["bbox"] = desired_box
             middle_x, middle_y = coordinates_process(coordinates=desired_box, full_page_width=full_page_width, full_page_height=full_page_height)
             state = execute_action(current_answer=new_answer, current_box=current_box, full_page_width=full_page_width, full_page_height=full_page_height, page_count=page_count, process=True, state=state)
-        print("going to dropdown process")
-        state = dropdown_process(current_answer=current_answer, previous_action=action_type, old_encoded_bytes=old_encoded_bytes, old_boxes_details=old_boxes_details, old_page_height=old_page_height, cut_off_height=cut_off_height, page_x=page_x, page_y=page_y, first_text=first_text, desired_text=desired_text, desired_option=desired_option, total_options=total_options, image1=image1, image2=image2, state=state)
-    elif action == "search":
-        if full_page_height == old_page_height:
-            print("used old x and old y in extra steps search")
-            context = state.get("context")
-            page.mouse.click(page_x, page_y)
         else:
             print("used find icon in extra steps")
             encoded_bytes, new_x, new_y,state = find_icon(current_answer=current_answer, state=state)
@@ -5113,9 +6180,21 @@ If asked how the job was found, prefer "Other", "Job Board", "Website", or the c
             else:
                 page.mouse.click(page_x, page_y)
             
-        state = search_process(current_answer=current_answer, list_text=list_text, old_encoded_bytes=old_encoded_bytes, old_boxes_details=old_boxes_details, old_page_height=old_page_height, cut_off_height=cut_off_height, old_x=page_x, old_y=page_y, state=state)
+        state = search_process(current_answer=current_answer, list_text=list_text, old_encoded_bytes=old_encoded_bytes, old_boxes_details=old_boxes_details, old_page_height=old_page_height, cut_off_height=cut_off_height, old_x=page_x, old_y=page_y, old_cropped_boxes_details=boxes_details, state=state)
     elif action == "time":
-        state = time_process(current_answer=current_answer, desired_date=desired_date, old_encoded_bytes=old_encoded_bytes, old_boxes_details=old_boxes_details, old_page_height=old_page_height, cut_off_height=cut_off_height, full_page_width=full_page_width, page_x=page_x, page_y=page_y, image1=image1, image2=image2, state=state)
+        print("Going to time process")
+
+        if left_arrow is not None and left_arrow > 0:
+            for i in range(left_arrow):
+                page.keyboard.press("ArrowLeft")
+
+        if desired_date is not None:
+            page.keyboard.type(str(desired_date))
+
+        if (image1 == False or image1 is None) and (image2 == False or image2 is None):
+            state = text_time_process(current_answer=current_answer, desired_date=desired_date, old_encoded_bytes=old_encoded_bytes, old_boxes_details=old_boxes_details, old_page_height=old_page_height, cut_off_height=cut_off_height, state=state)
+        else:
+            state = time_process(current_answer=current_answer, desired_date=desired_date, old_encoded_bytes=old_encoded_bytes, old_boxes_details=old_boxes_details, old_page_height=old_page_height, cut_off_height=cut_off_height, full_page_width=full_page_width, page_x=page_x, page_y=page_y, image1=image1, image2=image2, state=state)
     return state
 
 def extra_steps_action(current_answer: list, full_page_width: int, full_page_height: int, state: ApplicationState, boxes_details=None):
@@ -6050,6 +7129,1000 @@ If asked how the job was found, prefer "Other", "Job Board", "Website", or the c
             pyautogui.hotkey("left")
         page.keyboard.type(desired_date)
     return state, desired_date, image1, image2
+
+def text_time_process(
+    current_answer: list,
+    desired_date: str,
+    old_encoded_bytes: str,
+    old_boxes_details: list[dict],
+    old_page_height: int,
+    cut_off_height: int,
+    state: ApplicationState
+):
+    page = state["current_page"]["page"]
+    context = state.get("context")
+    page_count = len(context.pages)
+
+    previous_answers = []
+
+    for i in range(4):
+
+        print(f"Text Time Process Attempt: {i + 1}")
+
+        body_text = page.locator("body").inner_text() or ""
+
+        encoded_bytes, full_page_width1, full_page_height1 = screenshot_process(
+            state=state
+        )
+
+        if old_page_height == full_page_height1:
+
+            encoded_bytes, min_cut_off_height, max_cut_off_height = pixel_image_cropping(
+                encoded_bytes1=old_encoded_bytes,
+                encoded_bytes2=encoded_bytes
+            )
+
+        else:
+
+            encoded_bytes, boxes_details, full_page_width1, full_page_height1 = omniparser_process(
+                state=state
+            )
+
+            encoded_bytes, min_cut_off_height, max_cut_off_height = cropped_image_process(
+                encoded_bytes1=old_encoded_bytes,
+                boxes_details1=old_boxes_details,
+                encoded_bytes2=encoded_bytes,
+                boxes_details2=boxes_details,
+                cut_off_height=cut_off_height,
+                full_page_width=full_page_width1,
+                old_page_height=old_page_height,
+                state=state
+            )
+
+        if encoded_bytes is None or min_cut_off_height is None or max_cut_off_height is None:
+
+            encoded_bytes, full_page_width1, full_page_height1 = screenshot_process(
+                state=state
+            )
+
+            min_cut_off_height = 0
+            max_cut_off_height = full_page_height1
+
+        encoded_bytes, boxes_details, full_page_width2, full_page_height2 = omniparser_process(
+            encoded_bytes=encoded_bytes,
+            state=state
+        )
+
+        decoded_bytes = base64.b64decode(encoded_bytes.encode("utf-8"))
+        buffer = io.BytesIO(decoded_bytes)
+        image = Image.open(buffer)
+        # image.show()
+
+        page_elements = [
+            [
+                box["icon"],
+                box["type"],
+                [round(v, 4) for v in box["bbox"]],
+                box.get("content")
+            ]
+            for box in boxes_details
+        ]
+
+        prompt = f"""
+    You're an AI Applicant Helper in the Text Time Process.
+
+    You will only be looking at the current question.
+    You will have to determine what type of action we will use and then answer the extra details that come with that action.
+    You will also have your previous answers to the time question to help you understand the context.
+
+    You will Follow the Text Time Process to answer the current question.
+
+    Current Question: {current_answer}
+
+    Desired Date: {desired_date}
+
+    Look at the Previous Answers to help not make the same mistakes.
+    previous answers: {previous_answers}
+
+    Body Text: {body_text}
+
+    Page Elements Format:
+    [icon, type, coordinates, content]
+
+    Page Elements: {page_elements}
+
+    Text Time choices
+    1. white_pixel - use this when the current question is answered correctly and there is no exit icon.
+    2. click - use this when you need to click something.
+    3. text - use this when you need to enter text to answer the current time question.
+
+    Text Time Process:
+    1. First find the current question in the photo.
+
+    2. If the current question's answer is the desired date, stop and follow this subprocess.
+
+    - If there are other questions on the screen or there is no exit icon stop and return something like this.
+    - Ex: {{action: white_pixel, icon: -1, complete: True}}
+    - If there is some type of exit icon that is needed to click to leave the current question then return something like this.
+    - Ex: {{action: click, icon: 8, complete: True}}
+
+    3. If we are able to enter text into the current question follow this subprocess.
+
+    - Determine the calendar_type based on what the current question requires.
+        - day: The current question requires a day, month, and year.
+        - month: The current question requires a month and year.
+        - year: The current question only requires a year.
+        - None: The calendar type cannot be determined.
+
+    - Determine if the text is spaced out or not.
+        - The text is only spaced out if there is a huge gap between month and date, if you see a / between the two then that means they are not spaced out.
+        - If we are able to enter the entire date by separating the day, month, and year with a /, spaced_out is False.
+
+    - Regardless of whether spaced_out is True or False, look at which part of the date is currently highlighted and determine how many times we need to move left to get to the first part of the date.
+        - If the current question is MM / YYYY and the MM is highlighted, move_left is 0.
+        - If the current question is MM / YYYY and the YYYY is highlighted, move_left is 1.
+        - If the current question is MM / DD / YYYY and the MM is highlighted, move_left is 0.
+        - If the current question is MM / DD / YYYY and the DD is highlighted, move_left is 1.
+        - If the current question is MM / DD / YYYY and the YYYY is highlighted, move_left is 2.
+        - If the current question only requires a year, move_left is 0.
+        - If the date input is already at the first part of the date, move_left is 0.
+
+    - We will always move left the number of times specified in move_left before entering any text.
+
+    - If spaced_out is True, we will enter each part of the date individually and press the right arrow between each part of the date.
+        - If calendar_type is month, move_left is 1, and date_order is [month, year], we will move left once, enter the month, move right once, and enter the year.
+        - If calendar_type is day, move_left is 2, and date_order is [month, day, year], we will move left twice, enter the month, move right once, enter the day, move right once, and enter the year.
+        - If calendar_type is year, we will only enter the year.
+        - We will not press the right arrow after entering the final part of the date.
+
+    - If spaced_out is False, we will move left the number of times specified in move_left and then enter the entire date using / to separate each part of the date.
+        - Ex: 08/2025
+        - Ex: 08/06/2025
+        - Ex: 2025
+        - Ex: 2025-08-10
+        - Ex: 2025-12
+
+    - Determine the order of the day, month, and year based on the current question.
+    - Look at the Desired Date to determine the day, month, and year that need to be entered.
+    - If the current question does not require a day or month, return None for the parts that are not required.
+
+    - Return something like this.
+
+    - Ex: {{action: text, calendar_type: month, move_left: 1, spaced_out: True, date_order: [month, year], day: None, month: 8, year: 2025, complete: False, reason: The year is highlighted so we need to move left once, enter the month, move right once, and enter the year.}}
+
+    - Ex: {{action: text, calendar_type: day, move_left: 2, spaced_out: True, date_order: [month, day, year], day: 6, month: 8, year: 2025, complete: False, reason: The year is highlighted so we need to move left twice, enter the month, move right, enter the day, move right, and enter the year.}}
+
+    - Ex: {{action: text, calendar_type: day, move_left: 0, spaced_out: False, date_order: [month, day, year], day: 6, month: 8, year: 2025, complete: False, reason: We are able to enter the entire date by separating the month, day, and year with a /.}}
+
+    - Ex: {{action: text, calendar_type: month, move_left: 1, spaced_out: False, date_order: [month, year], day: None, month: 8, year: 2025, complete: False, reason: We need to move left once before entering the entire date using a /.}}
+
+    - Ex: {{action: text, calendar_type: year, move_left: 0, spaced_out: False, date_order: [year], day: None, month: None, year: 2025, complete: False, reason: The current question only requires a year so we will enter 2025.}}
+
+    - Look at the Previous Answers to determine if we previously entered text incorrectly and what we need to do differently to answer the current question. Your reason helps future answers.
+
+    4. If we are not currently able to enter text into the current question follow this route.
+
+    - Find the icon that is going to allow us to enter text into the current question.
+    - If multiple date segments are available to click, prioritize clicking the first part of the date.
+    - If no part of the current date input is focused, click the date input before attempting to enter text.
+    - Do not click the calendar icon, we are strictly answering the current question through text.
+    - Ex: {{action: click, icon: 20, complete: False, reason: We need to click the month portion of the current question to enter text.}}
+
+    Only focus on the current question and make sure we are entering the Desired Date into the correct date input.
+    Do not confuse the From and To date inputs.
+    Do not mark complete as True just because we previously entered text. Look at the current question to determine if the date was entered correctly.
+"""
+
+        response = text_time_process_llm2.invoke([
+            {
+                "role": "user",
+                "content": [
+                    {"type": "text", "text": prompt},
+                    {
+                        "type": "image_url",
+                        "image_url": {
+                            "url": f"data:image/png;base64,{encoded_bytes}"
+                        }
+                    }
+                ]
+            }
+        ])
+
+        state["total_ai_calls"] += 1
+
+        print(f"total ai calls: {state['total_ai_calls']}")
+
+        details = response["raw"]
+
+        new_tokens, model_name = details_process(
+            details=details
+        )
+
+        state = ai_token_tracker(
+            new_tokens=new_tokens,
+            model_name=model_name,
+            state=state
+        )
+
+        answer = response["parsed"]
+
+        print(f"Text Time Answer: {answer}")
+
+        previous_answers.append(answer)
+
+        action = answer.get("action")
+        icon = answer.get("icon")
+        calendar_type = answer.get("calendar_type")
+        move_left = answer.get("move_left")
+        spaced_out = answer.get("spaced_out")
+        date_order = answer.get("date_order")
+        day = answer.get("day")
+        month = answer.get("month")
+        year = answer.get("year")
+        complete = answer.get("complete")
+
+        if complete == True:
+
+            if action == "click":
+
+                if icon is not None and icon >= 0 and icon < len(boxes_details):
+
+                    current_answer1 = [action, icon]
+
+                    current_box = boxes_details[icon].copy()
+
+                    desired_bbox = cropped_coordinates_process(
+                        full_page_height1=full_page_height1,
+                        full_page_height2=full_page_height2,
+                        min_cut_off_height=min_cut_off_height,
+                        desired_bbox=current_box["bbox"]
+                    )
+
+                    current_box["bbox"] = desired_bbox
+
+                    state = execute_action(
+                        current_answer=current_answer1,
+                        current_box=current_box,
+                        full_page_width=full_page_width1,
+                        full_page_height=full_page_height1,
+                        page_count=page_count,
+                        state=state
+                    )
+
+                else:
+
+                    print(f"Invalid icon provided for click: {icon}")
+
+                    continue
+
+            else:
+
+                state = execute_action(
+                    current_answer=["white_pixel", -1],
+                    current_box=-1,
+                    full_page_width=full_page_width1,
+                    full_page_height=full_page_height1,
+                    page_count=page_count,
+                    state=state
+                )
+
+            print("Text Time Process Complete")
+
+            return state
+
+        elif action == "click":
+
+            if icon is not None and icon >= 0 and icon < len(boxes_details):
+
+                current_answer1 = [action, icon]
+
+                current_box = boxes_details[icon].copy()
+
+                desired_bbox = cropped_coordinates_process(
+                    full_page_height1=full_page_height1,
+                    full_page_height2=full_page_height2,
+                    min_cut_off_height=min_cut_off_height,
+                    desired_bbox=current_box["bbox"]
+                )
+
+                current_box["bbox"] = desired_bbox
+
+                state = execute_action(
+                    current_answer=current_answer1,
+                    current_box=current_box,
+                    full_page_width=full_page_width1,
+                    full_page_height=full_page_height1,
+                    page_count=page_count,
+                    process=True,
+                    state=state
+                )
+
+            else:
+
+                print(f"Invalid icon provided for click: {icon}")
+
+        elif action == "text":
+
+            print(f"Calendar Type: {calendar_type}")
+            print(f"Move Left: {move_left}")
+            print(f"Spaced Out: {spaced_out}")
+            print(f"Date Order: {date_order}")
+            print(f"Day: {day}")
+            print(f"Month: {month}")
+            print(f"Year: {year}")
+
+            if calendar_type is None or year is None:
+
+                print("Invalid calendar type or year")
+
+                continue
+
+            if calendar_type == "day":
+
+                if day is None or month is None:
+
+                    print("Missing day or month")
+
+                    continue
+
+                required_parts = ["month", "day", "year"]
+
+            elif calendar_type == "month":
+
+                if month is None:
+
+                    print("Missing month")
+
+                    continue
+
+                required_parts = ["month", "year"]
+
+            elif calendar_type == "year":
+
+                required_parts = ["year"]
+
+            else:
+
+                print(f"Invalid calendar type: {calendar_type}")
+
+                continue
+
+            if (
+                date_order is None
+                or len(date_order) != len(required_parts)
+                or set(date_order) != set(required_parts)
+            ):
+
+                print(f"Invalid date order: {date_order}")
+
+                continue
+
+            if spaced_out is None:
+
+                print("Missing spaced out value")
+
+                continue
+
+            if (
+                move_left is None
+                or move_left < 0
+                or move_left >= len(date_order)
+            ):
+
+                print(f"Invalid move left: {move_left}")
+
+                continue
+
+            try:
+
+                from datetime import date
+
+                date(
+                    int(year),
+                    int(month) if month is not None else 1,
+                    int(day) if day is not None else 1
+                )
+
+            except (ValueError, TypeError):
+
+                print("Invalid date provided")
+
+                continue
+
+            date_values = {
+                "day": f"{int(day):02d}" if day is not None else None,
+                "month": f"{int(month):02d}" if month is not None else None,
+                "year": str(year)
+            }
+
+            # Always move left before entering text.
+
+            for j in range(move_left):
+
+                print(f"Moving left: {j + 1}/{move_left}")
+
+                page.keyboard.press("ArrowLeft")
+
+                time.sleep(0.1)
+
+            if spaced_out == True:
+
+                print("Entering spaced out date")
+
+                for j, date_part in enumerate(date_order):
+
+                    typing_text = date_values[date_part]
+
+                    print(f"Entering {date_part}: {typing_text}")
+
+                    page.keyboard.type(typing_text)
+
+                    time.sleep(0.2)
+
+                    if j < len(date_order) - 1:
+
+                        print("Moving right to next date segment")
+
+                        page.keyboard.press("ArrowRight")
+
+                        time.sleep(0.1)
+
+            else:
+
+                typing_text = "/".join([
+                    date_values[date_part]
+                    for date_part in date_order
+                ])
+
+                print(f"Entering date: {typing_text}")
+
+                page.keyboard.type(typing_text)
+
+        time.sleep(1)
+
+    print("Text Time Process Failed To Complete")
+
+    return state
+
+def text_time_process(
+    current_answer: list,
+    desired_date: str,
+    old_encoded_bytes: str,
+    old_boxes_details: list[dict],
+    old_page_height: int,
+    cut_off_height: int,
+    state: ApplicationState
+):
+
+    page = state["current_page"]["page"]
+    context = state.get("context")
+    page_count = len(context.pages)
+
+    previous_answers = []
+
+    for i in range(4):
+
+        print(f"Text Time Process Attempt: {i + 1}")
+
+        body_text = page.locator("body").inner_text() or ""
+
+        encoded_bytes, full_page_width1, full_page_height1 = screenshot_process(
+            state=state
+        )
+
+        if old_page_height == full_page_height1:
+
+            encoded_bytes, min_cut_off_height, max_cut_off_height = pixel_image_cropping(
+                encoded_bytes1=old_encoded_bytes,
+                encoded_bytes2=encoded_bytes
+            )
+
+        else:
+
+            encoded_bytes, boxes_details, full_page_width1, full_page_height1 = omniparser_process(
+                state=state
+            )
+
+            encoded_bytes, min_cut_off_height, max_cut_off_height = cropped_image_process(
+                encoded_bytes1=old_encoded_bytes,
+                boxes_details1=old_boxes_details,
+                encoded_bytes2=encoded_bytes,
+                boxes_details2=boxes_details,
+                cut_off_height=cut_off_height,
+                full_page_width=full_page_width1,
+                old_page_height=old_page_height,
+                state=state
+            )
+
+        if encoded_bytes is None or min_cut_off_height is None or max_cut_off_height is None:
+
+            encoded_bytes, full_page_width1, full_page_height1 = screenshot_process(
+                state=state
+            )
+
+            min_cut_off_height = 0
+            max_cut_off_height = full_page_height1
+
+        encoded_bytes, boxes_details, full_page_width2, full_page_height2 = omniparser_process(
+            encoded_bytes=encoded_bytes,
+            state=state
+        )
+
+        decoded_bytes = base64.b64decode(encoded_bytes.encode("utf-8"))
+        buffer = io.BytesIO(decoded_bytes)
+        image = Image.open(buffer)
+        # image.show()
+
+        page_elements = [
+            [
+                box["icon"],
+                box["type"],
+                [round(v, 4) for v in box["bbox"]],
+                box.get("content")
+            ]
+            for box in boxes_details
+        ]
+
+        prompt = f"""
+    You're an AI Applicant Helper in the Text Time Process.
+
+    You will only be looking at the current question.
+    You will have to determine what type of action we will use and then answer the extra details that come with that action.
+    You will also have your previous answers to the time question to help you understand the context.
+
+    You will Follow the Text Time Process to answer the current question.
+
+    Current Question: {current_answer}
+
+    Desired Date: {desired_date}
+
+    Look at the Previous Answers to help not make the same mistakes.
+    previous answers: {previous_answers}
+
+    Body Text: {body_text}
+
+    Page Elements Format:
+    [icon, type, coordinates, content]
+
+    Page Elements: {page_elements}
+
+    Text Time choices
+    1. white_pixel - use this when the current question is answered correctly and there is no exit icon.
+    2. click - use this when you need to click something.
+    3. text - use this when you need to enter text to answer the current time question.
+
+    Text Time Process:
+
+    1. First find the current question in the photo.
+
+    2. If the current question's answer is the desired date, stop and follow this subprocess.
+
+    - If there are other questions on the screen or there is no exit icon stop and return something like this.
+    - Ex: {{action: white_pixel, icon: -1, complete: True}}
+    - If there is some type of exit icon that is needed to click to leave the current question then return something like this.
+    - Ex: {{action: click, icon: 8, complete: True}}
+
+    3. If we are able to enter text into the current question follow this subprocess.
+
+    - Determine the calendar_type based on what the current question requires.
+        - day: The current question requires a day, month, and year.
+        - month: The current question requires a month and year.
+        - year: The current question only requires a year.
+        - None: The calendar type cannot be determined.
+
+    - Determine if the text is spaced out or not.
+        - spaced_out is True when the date has separate segments that require us to enter each part individually and move between them using the arrow keys.
+        - spaced_out is False when we are able to enter the entire date as one formatted string.
+        - If there is a large gap between the individual date segments and they need to be entered separately, spaced_out is True.
+        - If the date uses separators such as /, -, or . and accepts the entire date as text, spaced_out is False.
+        - Do not assume that every date uses the same formatting.
+
+    - Regardless of whether spaced_out is True or False, look at which part of the date is currently highlighted and determine how many times we need to move left to get to the first part of the date.
+        - If the first part of the date is highlighted, move_left is 0.
+        - If the second part of the date is highlighted, move_left is 1.
+        - If the third part of the date is highlighted, move_left is 2.
+        - If the current question only requires a year, move_left is 0.
+        - If the date input is already at the first part of the date, move_left is 0.
+        - If the current question is a normal text input without individual highlighted date segments, move_left is 0.
+
+    - We will always move left the number of times specified in move_left before entering any text.
+
+    - If spaced_out is True, follow this subprocess.
+
+        - Determine the date_order based on the order of the individual date segments from left to right.
+
+        - The date_order can be any order that matches the current question.
+
+        - Examples:
+            - [month, year]
+            - [year, month]
+            - [month, day, year]
+            - [year, month, day]
+            - [day, month, year]
+            - [year]
+
+        - Look at the Desired Date to determine the day, month, and year that need to be entered.
+
+        - If the current question does not require a day or month, return None for the parts that are not required.
+
+        - Return None for formatted_date.
+
+        - We will enter each part of the date individually and press the right arrow between each part of the date.
+
+        - If date_order is [month, year], we will enter the month, press the right arrow, and enter the year.
+
+        - If date_order is [year, month, day], we will enter the year, press the right arrow, enter the month, press the right arrow, and enter the day.
+
+        - If date_order is [day, month, year], we will enter the day, press the right arrow, enter the month, press the right arrow, and enter the year.
+
+        - We will not press the right arrow after entering the final part of the date.
+
+    - If spaced_out is False, follow this subprocess.
+
+        - Determine the exact formatting that the current question requires.
+
+        - Look at the Desired Date and convert it into the formatting that the current question requires.
+
+        - Return the entire formatted date as a string in formatted_date.
+
+        - We will enter formatted_date exactly as you provide it.
+
+        - Do not assume that the date uses / as a separator.
+
+        - Use the correct separators and order based on the current question.
+
+        - Do not change the actual day, month, or year from the Desired Date.
+
+        - Do not add a day or month if the current question does not require it.
+
+        - Return None for date_order, day, month, and year.
+
+        - Examples of formatted_date:
+            - "08/25/2025"
+            - "2025-08-25"
+            - "25/08/2025"
+            - "25.08.2025"
+            - "08/2025"
+            - "2025-08"
+            - "2025"
+
+    Example Response 1 - Spaced Out Month and Year:
+
+    {{action: text, calendar_type: month, move_left: 1, spaced_out: True, date_order: [month, year], day: None, month: 8, year: 2025, formatted_date: None, complete: False, reason: The year is highlighted so we need to move left once, enter the month, move right once, and enter the year.}}
+
+    Example Response 2 - Spaced Out Month, Day, and Year:
+
+    {{action: text, calendar_type: day, move_left: 2, spaced_out: True, date_order: [month, day, year], day: 25, month: 8, year: 2025, formatted_date: None, complete: False, reason: The year is highlighted so we need to move left twice and enter the month, day, and year individually.}}
+
+    Example Response 3 - Spaced Out Year, Month, and Day:
+
+    {{action: text, calendar_type: day, move_left: 0, spaced_out: True, date_order: [year, month, day], day: 25, month: 8, year: 2025, formatted_date: None, complete: False, reason: The year is highlighted and the date segments are ordered by year, month, and day.}}
+
+    Example Response 4 - Spaced Out Day, Month, and Year:
+
+    {{action: text, calendar_type: day, move_left: 1, spaced_out: True, date_order: [day, month, year], day: 25, month: 8, year: 2025, formatted_date: None, complete: False, reason: The month is highlighted so we need to move left once and enter the day, month, and year individually.}}
+
+    Example Response 5 - Slash Formatting:
+
+    {{action: text, calendar_type: day, move_left: 0, spaced_out: False, date_order: None, day: None, month: None, year: None, formatted_date: "08/25/2025", complete: False, reason: The current question requires MM/DD/YYYY formatting.}}
+
+    Example Response 6 - Hyphen Formatting:
+
+    {{action: text, calendar_type: day, move_left: 0, spaced_out: False, date_order: None, day: None, month: None, year: None, formatted_date: "2025-08-25", complete: False, reason: The current question requires YYYY-MM-DD formatting.}}
+
+    Example Response 7 - Period Formatting:
+
+    {{action: text, calendar_type: day, move_left: 0, spaced_out: False, date_order: None, day: None, month: None, year: None, formatted_date: "25.08.2025", complete: False, reason: The current question requires DD.MM.YYYY formatting.}}
+
+    Example Response 8 - Month and Year Formatting:
+
+    {{action: text, calendar_type: month, move_left: 1, spaced_out: False, date_order: None, day: None, month: None, year: None, formatted_date: "08/2025", complete: False, reason: The year is highlighted so we need to move left once and enter the entire date using MM/YYYY formatting.}}
+
+    Example Response 9 - Year Formatting:
+
+    {{action: text, calendar_type: year, move_left: 0, spaced_out: False, date_order: None, day: None, month: None, year: None, formatted_date: "2025", complete: False, reason: The current question only requires a year.}}
+
+    - Look at the Previous Answers to determine if we previously entered text incorrectly and what we need to do differently to answer the current question. Your reason helps future answers.
+
+    4. If we are not currently able to enter text into the current question follow this route.
+
+    - Find the icon that is going to allow us to enter text into the current question.
+    - If multiple date segments are available to click, prioritize clicking the first part of the date.
+    - If no part of the current date input is focused, click the date input before attempting to enter text.
+    - Do not click the calendar icon, we are strictly answering the current question through text.
+    - Ex: {{action: click, icon: 20, complete: False, reason: We need to click the first portion of the current question to enter text.}}
+
+    Only focus on the current question and make sure we are entering the Desired Date into the correct date input.
+    Do not confuse the From and To date inputs.
+    Do not mark complete as True just because we previously entered text. Look at the current question to determine if the date was entered correctly.
+"""
+
+        response = text_time_process_llm2.invoke([
+            {
+                "role": "user",
+                "content": [
+                    {"type": "text", "text": prompt},
+                    {
+                        "type": "image_url",
+                        "image_url": {
+                            "url": f"data:image/png;base64,{encoded_bytes}"
+                        }
+                    }
+                ]
+            }
+        ])
+
+        state["total_ai_calls"] += 1
+
+        print(f"total ai calls: {state['total_ai_calls']}")
+
+        details = response["raw"]
+
+        new_tokens, model_name = details_process(
+            details=details
+        )
+
+        state = ai_token_tracker(
+            new_tokens=new_tokens,
+            model_name=model_name,
+            state=state
+        )
+
+        answer = response["parsed"]
+
+        print(f"Text Time Answer: {answer}")
+
+        previous_answers.append(answer)
+
+        action = answer.get("action")
+        icon = answer.get("icon")
+        calendar_type = answer.get("calendar_type")
+        move_left = answer.get("move_left")
+        spaced_out = answer.get("spaced_out")
+        date_order = answer.get("date_order")
+        day = answer.get("day")
+        month = answer.get("month")
+        year = answer.get("year")
+        formatted_date = answer.get("formatted_date")
+        complete = answer.get("complete")
+
+        if complete == True:
+
+            if action == "click":
+
+                if icon is not None and icon >= 0 and icon < len(boxes_details):
+
+                    current_answer1 = [action, icon]
+
+                    current_box = boxes_details[icon].copy()
+
+                    desired_bbox = cropped_coordinates_process(
+                        full_page_height1=full_page_height1,
+                        full_page_height2=full_page_height2,
+                        min_cut_off_height=min_cut_off_height,
+                        desired_bbox=current_box["bbox"]
+                    )
+
+                    current_box["bbox"] = desired_bbox
+
+                    state = execute_action(
+                        current_answer=current_answer1,
+                        current_box=current_box,
+                        full_page_width=full_page_width1,
+                        full_page_height=full_page_height1,
+                        page_count=page_count,
+                        state=state
+                    )
+
+                else:
+
+                    print(f"Invalid icon provided for click: {icon}")
+
+                    continue
+
+            else:
+
+                state = execute_action(
+                    current_answer=["white_pixel", -1],
+                    current_box=-1,
+                    full_page_width=full_page_width1,
+                    full_page_height=full_page_height1,
+                    page_count=page_count,
+                    state=state
+                )
+
+            print("Text Time Process Complete")
+
+            return state
+
+        elif action == "click":
+
+            if icon is not None and icon >= 0 and icon < len(boxes_details):
+
+                current_answer1 = [action, icon]
+
+                current_box = boxes_details[icon].copy()
+
+                desired_bbox = cropped_coordinates_process(
+                    full_page_height1=full_page_height1,
+                    full_page_height2=full_page_height2,
+                    min_cut_off_height=min_cut_off_height,
+                    desired_bbox=current_box["bbox"]
+                )
+
+                current_box["bbox"] = desired_bbox
+
+                state = execute_action(
+                    current_answer=current_answer1,
+                    current_box=current_box,
+                    full_page_width=full_page_width1,
+                    full_page_height=full_page_height1,
+                    page_count=page_count,
+                    process=True,
+                    state=state
+                )
+
+            else:
+
+                print(f"Invalid icon provided for click: {icon}")
+
+        elif action == "text":
+
+            print(f"Calendar Type: {calendar_type}")
+            print(f"Move Left: {move_left}")
+            print(f"Spaced Out: {spaced_out}")
+            print(f"Date Order: {date_order}")
+            print(f"Day: {day}")
+            print(f"Month: {month}")
+            print(f"Year: {year}")
+            print(f"Formatted Date: {formatted_date}")
+
+            if calendar_type == "day":
+
+                required_parts = ["month", "day", "year"]
+
+            elif calendar_type == "month":
+
+                required_parts = ["month", "year"]
+
+            elif calendar_type == "year":
+
+                required_parts = ["year"]
+
+            else:
+
+                print(f"Invalid calendar type: {calendar_type}")
+
+                continue
+
+            if spaced_out is None:
+
+                print("Missing spaced out value")
+
+                continue
+
+            if (
+                move_left is None
+                or move_left < 0
+                or move_left >= len(required_parts)
+            ):
+
+                print(f"Invalid move left: {move_left}")
+
+                continue
+
+            if spaced_out == True:
+
+                if (
+                    date_order is None
+                    or len(date_order) != len(required_parts)
+                    or set(date_order) != set(required_parts)
+                ):
+
+                    print(f"Invalid date order: {date_order}")
+
+                    continue
+
+                if year is None:
+
+                    print("Missing year")
+
+                    continue
+
+                if calendar_type == "day":
+
+                    if day is None or month is None:
+
+                        print("Missing day or month")
+
+                        continue
+
+                elif calendar_type == "month":
+
+                    if month is None:
+
+                        print("Missing month")
+
+                        continue
+
+                try:
+
+                    from datetime import date
+
+                    date(
+                        int(year),
+                        int(month) if month is not None else 1,
+                        int(day) if day is not None else 1
+                    )
+
+                except (ValueError, TypeError):
+
+                    print("Invalid date provided")
+
+                    continue
+
+                date_values = {
+                    "day": f"{int(day):02d}" if day is not None else None,
+                    "month": f"{int(month):02d}" if month is not None else None,
+                    "year": f"{int(year):04d}"
+                }
+
+            else:
+
+                if (
+                    not isinstance(formatted_date, str)
+                    or not formatted_date.strip()
+                ):
+
+                    print("Invalid formatted date")
+
+                    continue
+
+            # Always move left before entering text.
+
+            for j in range(move_left):
+
+                print(f"Moving left: {j + 1}/{move_left}")
+
+                page.keyboard.press("ArrowLeft")
+
+                time.sleep(0.1)
+
+            if spaced_out == True:
+
+                print("Entering spaced out date")
+
+                for j, date_part in enumerate(date_order):
+
+                    typing_text = date_values[date_part]
+
+                    print(f"Entering {date_part}: {typing_text}")
+
+                    page.keyboard.type(typing_text)
+
+                    time.sleep(0.2)
+
+                    if j < len(date_order) - 1:
+
+                        print("Moving right to next date segment")
+
+                        page.keyboard.press("ArrowRight")
+
+                        time.sleep(0.1)
+
+            else:
+
+                typing_text = formatted_date
+
+                print(f"Entering formatted date: {typing_text}")
+
+                page.keyboard.type(typing_text)
+
+        time.sleep(1)
+
+    print("Text Time Process Failed To Complete")
+
+    return state
 
 def review_time_process(current_question: str, desired_date: str, encoded_pyautogui_bytes: str, state: ApplicationState):
     encoded_bytes, boxes_details, full_page_width, full_height = omniparser_process(state=state)
@@ -6992,7 +9065,7 @@ def dropdown_process(current_answer: list, previous_action: str, old_encoded_byt
             pyautogui_image.save(buffer, format="PNG")
             pyautogui_bytes = buffer.getvalue()
             pyautogui_encoded_bytes = base64.b64encode(pyautogui_bytes).decode("utf-8")
-            data = {"image_input": encoded_bytes, "box_threshold": 0.05, "iou_threshold": 0.10, "use_paddleocr": True, "imgsz": 640}
+            data = {"image_input": pyautogui_encoded_bytes, "box_threshold": 0.05, "iou_threshold": 0.10, "use_paddleocr": True, "imgsz": 640}
             response = requests.post("http://127.0.0.1:8000/image_process", json=data)
             state["total_omniparser_calls"] += 1
             print(f"total omniparser calls: {state['total_omniparser_calls']}")
@@ -7019,7 +9092,7 @@ def dropdown_process(current_answer: list, previous_action: str, old_encoded_byt
         decoded_bytes = base64.b64decode(encoded_bytes.encode("utf-8"))
         buffer1 = io.BytesIO(decoded_bytes)
         image1 = Image.open(buffer1)
-        # image1.show()
+        image1.show()
         page_elements = []
         for i in range(len(boxes_details)):
             current_box = boxes_details[i]
@@ -7042,7 +9115,9 @@ def dropdown_process(current_answer: list, previous_action: str, old_encoded_byt
     You will Follow the Dropdown Process to answer the current question.
 
     Current Question: {current_answer}
+    Answer the question with the logic and common sense.
 
+    Look at the Previous Answers to help not make the same mistakes.
     previous answers: {previous_answers}
 
     Body Text: {body_text}
@@ -7053,7 +9128,7 @@ def dropdown_process(current_answer: list, previous_action: str, old_encoded_byt
     Page Elements: {page_elements}
 
     Dropdown choices
-    1. complete - this is when the page is finished
+    1. complete - this is when the current question is answered correctly.
     2. click - use this when you need to click something
     3. arrow - use this when you need to choose a dropdown option that is not visible
     4. fill - use this when you just need to fill text in and not search.
@@ -7145,9 +9220,11 @@ def dropdown_process(current_answer: list, previous_action: str, old_encoded_byt
     You will Follow the Dropdown Process to answer the current question.
 
     Current Question: {current_answer}
+    Answer the question with the logic and common sense.
 
     Previous Action: {previous_action}
 
+    Look at the Previous Answers to help not make the same mistakes.
     previous answers: {previous_answers}
 
     Body Text: {body_text}
@@ -7158,11 +9235,13 @@ def dropdown_process(current_answer: list, previous_action: str, old_encoded_byt
     Page Elements: {page_elements}
 
     Dropdown choices
-    1. complete - this is when the page is finished
+    1. complete - this is when the current question is answered correctly.
     2. click - use this when you need to click something
     3. arrow - use this when you need to choose a dropdown option that is not visible
     4. fill - use this when you just need to fill text in and not search.
     5. search - use this when you need to search and find an answer.
+
+    If the Previous action is arrow you need to determine if the arrow status worked by if you do not see the first option in {first_text} in the current question/dropdown option that means the arrow process worked and arrow_status: True, if you do see the first option that means arrow_status: False.
 
     Dropdown Process:
     1. First find the current question in the photo.
@@ -7262,7 +9341,9 @@ def dropdown_process(current_answer: list, previous_action: str, old_encoded_byt
     You will Follow the Dropdown Process to answer the current question.
 
     Current Question: {current_answer}
+    Answer the question with the logic and common sense.
 
+    Look at the Previous Answers to help not make the same mistakes.
     previous answers: {previous_answers}
     
     Body Text: {body_text}
@@ -7273,7 +9354,7 @@ def dropdown_process(current_answer: list, previous_action: str, old_encoded_byt
     Page Elements: {page_elements}
 
     Dropdown choices
-    1. complete - this is when the page is finished
+    1. complete - this is when the current question is answered correctly.
     2. click - use this when you need to click something
     3. scroll - use this when you need to choose a dropdown option that is not visible
     4. fill - use this when you just need to fill text in and not search.
@@ -7289,19 +9370,22 @@ def dropdown_process(current_answer: list, previous_action: str, old_encoded_byt
 
     2. You need to look at the current question, image, body text, and page elements, and the USER PROFILE to correctly answer the question.
     - If the desired option is on the screen then click it and return something like this.
-    - Ex: {{action: click, icon: 12, reason: whatever your reason is (your reason helps future answers)}}
+    - Ex: {{action: click, icon: 12, reopen: False, complete: False, reason: whatever your reason is (your reason helps future answers)}}
+    - If you need to click to reopen the question do this.
+    - Ex: {{action: click, icon: 12, reopen: True, complete: False, reason: whatever your reason is (your reason helps future answers)}}
     - Scroll process needs you to find the current_option (usually the option that is highlighted in the image if not just choose the first option that is shown in the image for the current question), desired_option, total_options, and desired_text, if move down is True that means we are moving downwards to find our option, if move down is False we are moving up to Find our option, return something like this.
-    - Ex: {{action: scroll, current_option: 10, desired_option: 5, total_options: 20, current_text: option 2, desired_text: option 8, move_down: False, reason: we need to move upward to find our desired option. (your reason helps future answers).}}
+    - Ex: {{action: scroll, current_option: 10, desired_option: 5, total_options: 20, current_text: option 2, desired_text: option 8, move_down: False, complete: False, reason: we need to move upward to find our desired option. (your reason helps future answers).}}
     - If there is text that needs to be inputted to answer the current question (just because there is a text input spot doesn't automatically mean that text needs to be inputted, think logically to determine if text needs to be inputted to answer the question), find the icon that needs to be clicked and look at the User Profile to answer the Current Question.
     - If this is just a basic fill in text box then return something like this.
-    - Ex: {{action: fill, icon: 6, action_text: no, reason: whatever your reason is (your reason helps future answers)}}
+    - Ex: {{action: fill, icon: 6, action_text: no, complete: False, reason: whatever your reason is (your reason helps future answers)}}
     - If this is a text box where we need to search for the answer then return something like this.
-    - Ex: {{action: search, icon: 8, list_text: [skill 1, skill 2], reason: whatever your reason is (your reason helps future answers)}}
-    - Ex: {{action: search, icon: 12, list_text: [skill 4], reason: whatever your reason is (your reason helps future answers)}}
+    - The list_text for search must be one word per item in the list that gives us the best chance to find the desired answer.
+    - Ex: {{action: search, icon: 8, list_text: [skill1, skill2], complete: False, reason: whatever your reason is (your reason helps future answers)}}
+    - Ex: {{action: search, icon: 12, list_text: [absolutely], complete: False, reason: whatever your reason is (your reason helps future answers)}}
 
     3. If there is no options present follow this route
     - If there is text that needs to be inputted for the current question, find the icon that needs to be clicked and look at the User Profile to answer the Current Question and return something like this.
-    - Ex: {{action: fill, icon: 6, action_text: yes, reason: whatever your reason is (your reason helps future answers)}}
+    - Ex: {{action: fill, icon: 6, action_text: yes, complete: False, reason: whatever your reason is (your reason helps future answers)}}
     USER PROFILE
     Account:
     email={state["email"]}
@@ -7381,6 +9465,7 @@ def dropdown_process(current_answer: list, previous_action: str, old_encoded_byt
         print(f"dropdown answer: {answer}")
         action = answer.get("action")
         icon = answer.get("icon")
+        reopen = answer.get("reopen")
         complete = answer.get("complete")
         arrow_status = answer.get("arrow_status")
         current_option = answer.get("current_option")
@@ -7404,33 +9489,46 @@ def dropdown_process(current_answer: list, previous_action: str, old_encoded_byt
         previous_action = action
         if complete == True:
             if action == "click":
-                if icon is not None and icon <= len(boxes_details):
+                if icon is not None and icon < len(boxes_details) and icon >= 0:
                     current_answer = [action, icon]
                     current_box = boxes_details[icon]
                     desired_bbox = cropped_coordinates_process(full_page_height1=full_page_height1, full_page_height2=full_page_height2, min_cut_off_height=min_cut_off_height, desired_bbox=current_box["bbox"])
                     current_box["bbox"] = desired_bbox
-                    state = execute_action(current_answer=current_answer, current_box=current_box, full_page_width=full_page_width, full_page_height=full_page_height, page_count=page_count, state=state)
+                    state = execute_action(current_answer=current_answer, current_box=current_box, full_page_width=full_page_width1, full_page_height=full_page_height1, page_count=page_count, state=state)
             else:
                 state = execute_action(current_answer=["white_pixel", -1], current_box=-1, full_page_width=full_page_width1, full_page_height=full_page_height1, page_count=page_count, state=state)
             return state
         elif action == "click":
-            new_answer = [action, icon]
-            if icon is not None and icon <= len(boxes_details):
+            new_answer = ["click", icon]
+            if icon is not None and icon < len(boxes_details) and icon >= 0:
                 current_box = boxes_details[icon]
                 desired_bbox = cropped_coordinates_process(full_page_height1=full_page_height1, full_page_height2=full_page_height2, min_cut_off_height=min_cut_off_height, desired_bbox=current_box["bbox"])
-
                 current_box["bbox"] = desired_bbox
                 state = execute_action(current_answer=new_answer, current_box=current_box, full_page_width=full_page_width1, full_page_height=full_page_height1, page_count=page_count, process=True, state=state)
+                if reopen == True:
+                    for i in range(500):
+                        page.keyboard.press("ArrowRight")
+                    for i in range(500):
+                        page.keyboard.press("Backspace")
+                    page.keyboard.press("ArrowDown")
         elif action == "arrow":
             new_answer = [action, current_option, desired_option]
             state = execute_action(current_answer=new_answer, current_box=-1, full_page_width=full_page_width1, full_page_height=full_page_height1, page_count=page_count, state=state)
         elif action == "fill":
-            if icon is not None and icon <= len(boxes_details):
+            if icon is not None and icon < len(boxes_details) and icon >= 0:
                 new_answer = [action, icon, action_text]
                 current_box = boxes_details[icon]
                 desired_bbox = cropped_coordinates_process(full_page_height1=full_page_height1, full_page_height2=full_page_height2, min_cut_off_height=min_cut_off_height, desired_bbox=current_box["bbox"])
                 current_box["bbox"] = desired_bbox
                 state = execute_action(current_answer=new_answer, current_box=current_box, full_page_width=full_page_width1, full_page_height=full_page_height1, page_count=page_count, process=True, state=state)
+        elif action == "search":
+            if icon is not None and icon < len(boxes_details) and icon >= 0:
+                new_answer = ["delete", icon]
+                current_box = boxes_details[icon]
+                desired_bbox = cropped_coordinates_process(full_page_height1=full_page_height1, full_page_height2=full_page_height2, min_cut_off_height=min_cut_off_height, desired_bbox=current_box["bbox"])
+                current_box["bbox"] = desired_bbox
+                state = execute_action(current_answer=new_answer, current_box=current_box, full_page_width=full_page_width1, full_page_height=full_page_height1, page_count=page_count, process=True, state=state)
+            state = search_process(current_answer=current_answer, list_text=list_text, old_encoded_bytes=old_encoded_bytes, old_boxes_details=old_boxes_details, old_page_height=old_page_height, cut_off_height=cut_off_height, old_x=page_x, old_y=page_y, old_cropped_boxes_details=boxes_details, process=True, state=state)
         elif action == "scroll":
             state = scroll_process(current_answer=current_answer, old_encoded_bytes=old_encoded_bytes, old_boxes_details=old_boxes_details, old_x=page_x, old_y=page_y, old_page_width=full_page_width1, old_page_height=old_page_height, cut_off_height=cut_off_height, desired_option=desired_option, total_options=total_options, first_text=current_text, desired_text=desired_text, move_down=move_down, state=state)
     return state
@@ -8113,28 +10211,18 @@ If asked how the job was found, prefer "Other", "Job Board", "Website", or the c
     return search_options, state
 
 
-def search_process(current_answer: list[str], list_text: list[str], old_encoded_bytes: str, old_boxes_details: list[dict], old_page_height: int, old_x: int, old_y: int, cut_off_height: int, state: ApplicationState):
-    page = state["current_page"]["page"]
-    used_enter, state = check_search_options(old_encoded_bytes=old_encoded_bytes, old_boxes_details=old_boxes_details, old_page_height=old_page_height, cut_off_height=cut_off_height, state=state)
-    for i in range(len(list_text)+3):
-        print("hello")
-
-
-def search_process(current_answer: list[str], list_text: list[str], old_encoded_bytes: str, old_boxes_details: list[dict], old_page_height: int, old_x: int, old_y: int, cut_off_height: int, state: ApplicationState):
+def search_process(current_answer: list[str], list_text: list[str], old_encoded_bytes: str, old_boxes_details: list[dict], old_page_height: int, old_x: int, old_y: int, cut_off_height: int, old_cropped_boxes_details: list[dict], state: ApplicationState, process=False):
     page = state["current_page"]["page"]
     print(f"page: {page}")
     print(f"current answer: {current_answer}")
-    context = state.get("context")
-    if len(list_text) == 1:
-        one_text = True
-    else:
-        one_text = False
-    typing_text = []
-    if len(list_text) > 1:
-        typing_text = list_text[1:]
 
-    if len(list_text) <= 0:
+    context = state.get("context")
+
+    if len(list_text) == 0:
+        if not process:
+            state = exit_process(current_answer=current_answer, old_encoded_bytes=old_encoded_bytes, old_boxes_details=old_boxes_details, old_page_height=old_page_height, cut_off_height=cut_off_height, state=state)
         return state
+
     most_recent_search = list_text[0]
     previous_search = True
     previous_answers = []
@@ -8152,40 +10240,37 @@ def search_process(current_answer: list[str], list_text: list[str], old_encoded_
 
     page.keyboard.type(list_text[0])
 
-    encoded_bytes, full_page_width, full_page_height = screenshot_process(state=state)
-
-    if full_page_height == old_page_height:
-        cropped_encoded_bytes, min_cut_off_height, max_cut_off_height = pixel_image_cropping(encoded_bytes1=old_encoded_bytes, encoded_bytes2=encoded_bytes)
-    else:
-        do_not_use, boxes_details, full_page_width, full_page_height = omniparser_process(state=state)
-        cropped_encoded_bytes, min_cut_off_height, max_cut_off_height = cropped_image_process(encoded_bytes1=old_encoded_bytes, boxes_details1=old_boxes_details, encoded_bytes2=encoded_bytes, boxes_details2=boxes_details, old_page_height=old_page_height, cut_off_height=cut_off_height, full_page_width=full_page_width, state=state)
-
-    do_not_use, cropped_boxes_details1, do_not_use_width, do_not_use_height = omniparser_process(encoded_bytes=cropped_encoded_bytes, state=state)
-
     before_text = page.locator("body").inner_text() or ""
-    used_enter, remaining_options, state = check_search_options(old_encoded_bytes=old_encoded_bytes, old_boxes_details=old_boxes_details, old_page_height=old_page_height, cut_off_height=cut_off_height, cropped_encoded_bytes=cropped_encoded_bytes, cropped_boxes_details1=cropped_boxes_details1, list_text=list_text, state=state)
-    if not used_enter:
-        if len(remaining_options) > 0:
-            list_text = remaining_options
-            most_recent_search = list_text[0]
-        else:
-            search_options, state = quick_search_options(current_answer=current_answer, list_text=list_text, state=state)
-    if used_enter:
-        options_shown, caused_error, backup_searches, state = check_used_enter(current_answer=current_answer, list_text=list_text, before_text=before_text, old_encoded_bytes=old_encoded_bytes, old_boxes_details=old_boxes_details, old_page_height=old_page_height, cut_off_height=cut_off_height, state=state)
-        if not options_shown and caused_error:
-            used_enter = False
-        if not options_shown and not caused_error:
-            complete, used_enter, remaining_options, state = check_used_enter_search_options(old_encoded_bytes=old_encoded_bytes, old_boxes_details=old_boxes_details, old_page_height=old_page_height, cut_off_height=cut_off_height, cropped_encoded_bytes=cropped_encoded_bytes, cropped_boxes_details1=cropped_boxes_details1, list_text=list_text, state=state)
-            if len(remaining_options == 0):
-                search_options, state = quick_search_options(current_answer=current_answer, list_text=list_text, state=state)
-            if not complete:
-                search_options, state = quick_search_options(current_answer=current_answer, list_text=list_text, state=state)
-                list_text = search_options
-                complete, used_enter, state = check_used_enter_search_options(old_encoded_bytes=old_encoded_bytes, old_boxes_details=old_boxes_details, old_page_height=old_page_height, cut_off_height=cut_off_height, cropped_encoded_bytes=cropped_encoded_bytes, cropped_boxes_details1=cropped_boxes_details1, list_text=list_text, state=state)
-                if not complete:
-                    print("no options are working at all")
-                    return state
-        print(f"used enter: {used_enter}")
+
+    page.keyboard.press("Enter")
+
+    options_shown, caused_error, backup_searches, state = check_used_enter(
+        current_answer=current_answer,
+        list_text=list_text,
+        before_text=before_text,
+        old_encoded_bytes=old_encoded_bytes,
+        old_boxes_details=old_boxes_details,
+        old_page_height=old_page_height,
+        cut_off_height=cut_off_height,
+        state=state
+    )
+
+    if caused_error:
+        used_enter = False
+    elif options_shown or not caused_error:
+        used_enter = True
+
+    print(f"Options shown: {options_shown}")
+    print(f"Caused error: {caused_error}")
+    print(f"Used enter: {used_enter}")
+
+    most_recent_search = list_text[0]
+    typing_text = list_text[1:]
+
+    print(f"Final list_text: {list_text}")
+    print(f"Most recent search: {most_recent_search}")
+    print(f"Remaining typing text: {typing_text}")
+    print(f"Used enter: {used_enter}")
 
     for i in range(500):
         page.keyboard.press("ArrowRight")
@@ -8194,7 +10279,16 @@ def search_process(current_answer: list[str], list_text: list[str], old_encoded_
 
     page.keyboard.type(list_text[0])
 
+    if used_enter:
+        page.keyboard.press("Enter")
+        time.sleep(4)
+    page.keyboard.press("ArrowDown")
+
     max_iterations = (len(list_text) * 2) - 1
+
+    # If there is only one search, the first iteration
+    # will also be the final iteration.
+    need_to_leave = len(typing_text) == 0
 
     for iteration in range(max_iterations):
 
@@ -8203,6 +10297,8 @@ def search_process(current_answer: list[str], list_text: list[str], old_encoded_
         print(f"Previous search: {previous_search}")
         print(f"Used enter: {used_enter}")
         print(f"Arrow permanent status: {arrow_permanent_status}")
+        print(f"Remaining typing text: {typing_text}")
+        print(f"Need to leave: {need_to_leave}")
 
         print(f"page2: {page}")
         body_text = page.locator("body").inner_text() or ""
@@ -8212,10 +10308,26 @@ def search_process(current_answer: list[str], list_text: list[str], old_encoded_
 
         if previous_search == True:
             if full_page_height == old_page_height:
-                encoded_bytes, min_cut_off_height, max_cut_off_height = pixel_image_cropping(encoded_bytes1=old_encoded_bytes, encoded_bytes2=encoded_bytes)
+                encoded_bytes, min_cut_off_height, max_cut_off_height = pixel_image_cropping(
+                    encoded_bytes1=old_encoded_bytes,
+                    encoded_bytes2=encoded_bytes
+                )
             else:
-                encoded_bytes, min_cut_off_height, max_cut_off_height = cropped_image_process(encoded_bytes1=old_encoded_bytes, boxes_details1=old_boxes_details, encoded_bytes2=encoded_bytes, boxes_details2=boxes_details, cut_off_height=cut_off_height, full_page_width=full_page_width, old_page_height=old_page_height, state=state)
-            encoded_bytes, boxes_details, do_not_use, do_not_use2 = omniparser_process(encoded_bytes=encoded_bytes, state=state)
+                encoded_bytes, min_cut_off_height, max_cut_off_height = cropped_image_process(
+                    encoded_bytes1=old_encoded_bytes,
+                    boxes_details1=old_boxes_details,
+                    encoded_bytes2=encoded_bytes,
+                    boxes_details2=boxes_details,
+                    cut_off_height=cut_off_height,
+                    full_page_width=full_page_width,
+                    old_page_height=old_page_height,
+                    state=state
+                )
+
+            encoded_bytes, boxes_details, do_not_use, do_not_use2 = omniparser_process(
+                encoded_bytes=encoded_bytes,
+                state=state
+            )
         else:
             encoded_bytes = do_not_use_bytes
 
@@ -8223,10 +10335,9 @@ def search_process(current_answer: list[str], list_text: list[str], old_encoded_
             min_cut_off_height = 0
             max_cut_off_height = 0
 
-
         decoded_bytes = base64.b64decode(encoded_bytes.encode("utf-8"))
         image1 = Image.open(io.BytesIO(decoded_bytes))
-        image1.show()
+
         full_page_width2, full_page_height2 = image1.size
 
         page_elements = []
@@ -8239,7 +10350,9 @@ def search_process(current_answer: list[str], list_text: list[str], old_encoded_
             content = current_box["content"]
 
             page_elements.append([icon, box_type, coordinates, content])
+
         print(f"page elements: {page_elements}")
+
         if not arrow_checked or arrow_permanent_status:
             print("Using arrow prompt")
 
@@ -8293,7 +10406,8 @@ If Previous Search IS True follow this subprocess:
 - Determine the current option position.
 - Determine the desired option position.
 - Return an arrow action like this.
-{{"action": "arrow", "current_option": 2, "desired_option": 8, typed_search: False, "reason": "The desired option is not visible and is further down."}}
+- Look at the Body text to find the desired option for the current question.
+{{"action": "arrow", "current_option": 2, "desired_option": 8, current_text: "alabama", desired_text: "brazil", typed_search: False, "reason": "The desired option is not visible and is further down."}}
 
 """
 
@@ -8374,27 +10488,37 @@ IMPORTANT:
 - Return exactly one action.
 """
 
-
         response = search_process_llm2.invoke([
             {
                 "role": "user",
                 "content": [
                     {"type": "text", "text": prompt},
-                    {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{encoded_bytes}"}},
+                    {
+                        "type": "image_url",
+                        "image_url": {
+                            "url": f"data:image/png;base64,{encoded_bytes}"
+                        }
+                    },
                 ]
             }
         ])
+
         state["total_ai_calls"] += 1
         print(f"total ai calls: {state['total_ai_calls']}")
+
         details = response["raw"]
         new_tokens, model_name = details_process(details=details)
-        state = ai_token_tracker(new_tokens=new_tokens, model_name=model_name, state=state)
+
+        state = ai_token_tracker(
+            new_tokens=new_tokens,
+            model_name=model_name,
+            state=state
+        )
 
         answer = response["parsed"]
         previous_answers.append(answer)
 
         print(f"Search answer: {answer}")
-
 
         action = answer.get("action")
         icon = answer.get("icon")
@@ -8407,51 +10531,104 @@ IMPORTANT:
 
         previous_action = action
 
-
         page_count = len(context.pages)
+
         if action == "click":
             print("do click")
 
             if icon is None:
                 print("No icon provided for click.")
+
+                if need_to_leave:
+                    break
+
                 continue
 
             current_box = boxes_details[icon]
 
             if previous_search == True:
-                desired_bbox = cropped_coordinates_process(full_page_height1=full_page_height1, full_page_height2=full_page_height2, min_cut_off_height=min_cut_off_height, desired_bbox=current_box["bbox"])
+                desired_bbox = cropped_coordinates_process(
+                    full_page_height1=full_page_height1,
+                    full_page_height2=full_page_height2,
+                    min_cut_off_height=min_cut_off_height,
+                    desired_bbox=current_box["bbox"]
+                )
+
                 current_box["bbox"] = desired_bbox
 
             if typed_search == False:
                 new_answer = ["click", icon]
                 print("did not type")
-            else:
-                if len(typing_text) > 0:
+
+                state = execute_action(
+                    current_answer=new_answer,
+                    current_box=current_box,
+                    full_page_height=full_page_height,
+                    full_page_width=full_page_width,
+                    page_count=page_count,
+                    process=True,
+                    state=state
+                )
+
+            elif typed_search == True:
+                if len(typing_text) == 0:
+                    print("won't fill due to nothing to fill inside of typing text")
+
+                else:
                     print(f"did type this: {typing_text[0]}")
-                    new_answer = ["fill", icon, typing_text[0]]
-                    most_recent_search = typing_text[0]
-            if typed_search != False and len(typing_text) <= 0:
-                print("won't fill due to nothing to fill inside of typing text")
-            else:
-                if typed_search == True:
-                    typing_text.pop(0)
-                state = execute_action(current_answer=new_answer, current_box=current_box, full_page_height=full_page_height, full_page_width=full_page_width, page_count=page_count, state=state)
+
+                    new_answer = ["delete_and_fill", icon, typing_text[0]]
+
+                    state = execute_action(
+                        current_answer=new_answer,
+                        current_box=current_box,
+                        full_page_height=full_page_height,
+                        full_page_width=full_page_width,
+                        page_count=page_count,
+                        process=True,
+                        state=state
+                    )
+
+                    most_recent_search = typing_text.pop(0)
+
+                    if used_enter:
+                        page.keyboard.press("Enter")
+                        time.sleep(2)
+                    page.keyboard.press("ArrowDown")
 
         elif action == "arrow":
             print("do arrow")
 
             if arrow_checked and not arrow_permanent_status:
                 print("Arrow navigation is disabled.")
+
+                if need_to_leave:
+                    break
+
                 continue
 
             new_answer = ["arrow", current_option, desired_option]
 
-            state = execute_action(current_answer=new_answer, current_box=-1, full_page_width=full_page_width, full_page_height=full_page_height, page_count=page_count, state=state)
+            state = execute_action(
+                current_answer=new_answer,
+                current_box=-1,
+                full_page_width=full_page_width,
+                full_page_height=full_page_height,
+                page_count=page_count,
+                state=state
+            )
 
             if not arrow_checked:
                 print("Checking arrow navigation for the first time")
 
-                arrow_status, state = check_arrow_option(old_encoded_bytes=old_encoded_bytes, old_boxes_details=old_boxes_details, old_page_height=old_page_height, cut_off_height=cut_off_height, desired_text=desired_text, state=state)
+                arrow_status, state = check_arrow_option(
+                    old_encoded_bytes=old_encoded_bytes,
+                    old_boxes_details=old_boxes_details,
+                    old_page_height=old_page_height,
+                    cut_off_height=cut_off_height,
+                    desired_text=most_recent_search,
+                    state=state
+                )
 
                 arrow_checked = True
                 arrow_permanent_status = arrow_status
@@ -8461,18 +10638,564 @@ IMPORTANT:
         elif action == "scroll":
             print("do scroll")
 
-            state = scroll_process(current_answer=current_answer, old_encoded_bytes=old_encoded_bytes, old_boxes_details=old_boxes_details, old_x=old_x, old_y=old_y, old_page_width=full_page_width, old_page_height=old_page_height, cut_off_height=cut_off_height, desired_option=desired_option, total_options=total_options, first_text=current_text, desired_text=desired_text, move_down=move_down, state=state)
+            state = scroll_process(
+                current_answer=current_answer,
+                old_encoded_bytes=old_encoded_bytes,
+                old_boxes_details=old_boxes_details,
+                old_x=old_x,
+                old_y=old_y,
+                old_page_width=full_page_width,
+                old_page_height=old_page_height,
+                cut_off_height=cut_off_height,
+                desired_option=desired_option,
+                total_options=total_options,
+                first_text=current_text,
+                desired_text=most_recent_search,
+                move_down=move_down,
+                state=state
+            )
 
         previous_search = typed_search
-        if len(typing_text) == 0 and (need_to_leave or iteration == 0):
+
+        # Exit after completing the iteration following
+        # the entry of the final search text.
+        if need_to_leave:
+            print("Completed final search iteration.")
             break
-        else:
+
+        # All search texts have been entered.
+        # Allow exactly one more iteration.
+        if len(typing_text) == 0:
             need_to_leave = True
-
-
+    if not process:
+        state = exit_process(current_answer=current_answer, old_encoded_bytes=old_encoded_bytes, old_boxes_details=old_boxes_details, old_page_height=old_page_height, cut_off_height=cut_off_height, state=state)
     return state
 
+def search_process(current_answer: list[str], list_text: list[str], old_encoded_bytes: str, old_boxes_details: list[dict], old_page_height: int, old_x: int, old_y: int, cut_off_height: int, old_cropped_boxes_details: list[dict], state: ApplicationState, process=False):
+    page = state["current_page"]["page"]
+    print(f"page: {page}")
+    print(f"current answer: {current_answer}")
 
+    context = state.get("context")
+
+    if len(list_text) == 0:
+        if not process:
+            state = exit_process(current_answer=current_answer, old_encoded_bytes=old_encoded_bytes, old_boxes_details=old_boxes_details, old_page_height=old_page_height, cut_off_height=cut_off_height, state=state)
+        return state
+
+    if len(list_text) > 7:
+        list_text = list_text[0:7]
+
+    list_text = list(list_text)
+    original_search_count = len(list_text)
+    using_backup_searches = False
+    pending_backup_replacement = False
+
+    most_recent_search = list_text[0]
+    previous_search = True
+    previous_answers = []
+    previous_action = None
+
+    arrow_permanent_status = False
+    arrow_checked = False
+
+    need_to_leave = False
+
+    for i in range(500):
+        page.keyboard.press("ArrowRight")
+    for i in range(500):
+        page.keyboard.press("Backspace")
+
+    page.keyboard.type(list_text[0])
+
+    before_text = page.locator("body").inner_text() or ""
+
+    page.keyboard.press("Enter")
+
+    options_shown, caused_error, backup_searches, state = check_used_enter(
+        current_answer=current_answer,
+        list_text=list_text,
+        before_text=before_text,
+        old_encoded_bytes=old_encoded_bytes,
+        old_boxes_details=old_boxes_details,
+        old_page_height=old_page_height,
+        cut_off_height=cut_off_height,
+        state=state
+    )
+
+    if caused_error:
+        used_enter = False
+    elif options_shown or not caused_error:
+        used_enter = True
+
+    print(f"Options shown: {options_shown}")
+    print(f"Caused error: {caused_error}")
+    print(f"Used enter: {used_enter}")
+
+    backup_searches = list(backup_searches or [])
+
+    if not options_shown:
+
+        if caused_error:
+
+            if original_search_count <= 2 and backup_searches:
+                pending_backup_replacement = True
+
+            print(f"Original search reentered: {list_text[0]}")
+
+        elif len(list_text) > 1:
+
+            print(f"Removing failed search: {list_text[0]}")
+
+            list_text = list_text[1:]
+
+            if original_search_count == 2 and backup_searches:
+                list_text.append(backup_searches[0])
+
+            print(f"Next search already entered: {list_text[0]}")
+
+        elif backup_searches:
+
+            list_text = backup_searches.copy()
+            using_backup_searches = True
+
+            print(f"First backup search already entered: {list_text[0]}")
+
+    most_recent_search = list_text[0]
+    typing_text = list_text[1:]
+
+    print(f"Final list_text: {list_text}")
+    print(f"Most recent search: {most_recent_search}")
+    print(f"Remaining typing text: {typing_text}")
+    print(f"Used enter: {used_enter}")
+
+    page.keyboard.press("ArrowDown")
+
+    max_iterations = (len(list_text) * 2) - 1
+
+    if pending_backup_replacement:
+        max_iterations += 2
+
+    # If there is only one search, the first iteration
+    # will also be the final iteration.
+    need_to_leave = len(typing_text) == 0
+
+    for iteration in range(max_iterations):
+
+        print(f"Search iteration: {iteration + 1}/{max_iterations}")
+        print(f"Desired text: {most_recent_search}")
+        print(f"Previous search: {previous_search}")
+        print(f"Used enter: {used_enter}")
+        print(f"Arrow permanent status: {arrow_permanent_status}")
+        print(f"Remaining typing text: {typing_text}")
+        print(f"Need to leave: {need_to_leave}")
+
+        print(f"page2: {page}")
+        body_text = page.locator("body").inner_text() or ""
+
+        encoded_bytes, full_page_width1, full_page_height1 = screenshot_process(state=state)
+        do_not_use_bytes, boxes_details, full_page_width, full_page_height = omniparser_process(state=state)
+
+        if previous_search == True:
+            if full_page_height == old_page_height:
+                encoded_bytes, min_cut_off_height, max_cut_off_height = pixel_image_cropping(
+                    encoded_bytes1=old_encoded_bytes,
+                    encoded_bytes2=encoded_bytes
+                )
+            else:
+                encoded_bytes, min_cut_off_height, max_cut_off_height = cropped_image_process(
+                    encoded_bytes1=old_encoded_bytes,
+                    boxes_details1=old_boxes_details,
+                    encoded_bytes2=encoded_bytes,
+                    boxes_details2=boxes_details,
+                    cut_off_height=cut_off_height,
+                    full_page_width=full_page_width,
+                    old_page_height=old_page_height,
+                    state=state
+                )
+
+            encoded_bytes, boxes_details, do_not_use, do_not_use2 = omniparser_process(
+                encoded_bytes=encoded_bytes,
+                state=state
+            )
+        else:
+            encoded_bytes = do_not_use_bytes
+
+        if min_cut_off_height is None or max_cut_off_height is None:
+            min_cut_off_height = 0
+            max_cut_off_height = 0
+
+        decoded_bytes = base64.b64decode(encoded_bytes.encode("utf-8"))
+        image1 = Image.open(io.BytesIO(decoded_bytes))
+
+        full_page_width2, full_page_height2 = image1.size
+
+        page_elements = []
+
+        for current_box in boxes_details:
+            icon = current_box["icon"]
+            box_type = current_box["type"]
+            bbox = current_box["bbox"]
+            coordinates = [round(value, 4) for value in bbox]
+            content = current_box["content"]
+
+            page_elements.append([icon, box_type, coordinates, content])
+
+        print(f"page elements: {page_elements}")
+
+        if not arrow_checked or arrow_permanent_status:
+            print("Using arrow prompt")
+
+            prompt = f"""
+You're an AI Applicant Helper in the Search Process.
+
+Your job is to answer the current question by searching for and selecting multiple items.
+
+Current Question: {current_answer}
+
+Desired Text: {most_recent_search}
+
+Previous Search: {previous_search}
+
+Body Text: {body_text}
+
+Page Elements Format:
+[icon, type, coordinates, content]
+
+Page Elements: {page_elements}
+
+Action type:
+Click - this is used when we need to click a page element
+arrow - this is used when we need to use the arrows to to find a option/dropdown option that is not visible.
+
+SEARCH PROCESS:
+1. Only focus on the current question.
+2. Use the screenshot, Body Text, Page Elements, and Previous Search to come up with your answer.
+3. We are currently trying to search for or click/arrow/scroll: {most_recent_search}.
+
+If Previous search is False follow this subprocess:
+1. We need to find the icon that will allow us to input the next text.
+2. Find the current question and the icon that will allow us to input the next text and return something like this.
+- {{action: click, icon: 12, typed_search: True, reason: We are clicking the icon that will allow us to enter the next text.}}
+
+If Previous Search IS True follow this subprocess:
+1. If there are no options/dropdown options available that means we need to find the icon to click that will allow us to enter our next text.
+- Find the the search input for the current question and return something like this.
+- Now click the desired text search and not any of the option/dropdown options.
+{{"action": "click", "icon": 8, typed_search: True, "reason": "Opening the search input because there was no dropdown options available."}}
+2. If the desired option: {most_recent_search} is not an option/something super similar then we will still cllick the search input icon and return something like this.
+{{"action": "click", "icon": 8, typed_search: True, "reason": "Opening the search input because none of the options/dropdown options fit my desired option."}}
+
+3. If there are options/dropdown available then follow this subprocess
+- If the desired option: {most_recent_search} is visible then click it and return something like this.
+- Only click the icon that is an option/dropdown option and not the text we searched for.
+- {{"action": "click", "icon": 12, typed_search: False, "reason": "The desired option is visible, so we can click it directly."}}
+- If the desired option: {most_recent_search} is not visible then follow this subproceess.
+- Identify the current option, usually the highlighted option.
+- If no option is highlighted, use the first visible option.
+- Determine the current option position.
+- Determine the desired option position.
+- Return an arrow action like this.
+- Look at the Body text to find the desired option for the current question.
+{{"action": "arrow", "current_option": 2, "desired_option": 8, current_text: "alabama", desired_text: "brazil", typed_search: False, "reason": "The desired option is not visible and is further down."}}
+
+"""
+
+        else:
+            print("Using scroll prompt")
+
+            prompt = f"""
+You're an AI Applicant Helper in the Search Process.
+
+Your job is to answer the current question by searching for and selecting multiple items.
+
+Current Question: {current_answer}
+
+Current Desired Text: {most_recent_search}
+
+Previous Search: {previous_search}
+
+Body Text: {body_text}
+
+Page Elements Format:
+[icon, type, coordinates, content]
+
+Page Elements: {page_elements}
+
+Action type:
+Click - this is used when we need to click a page element
+scroll - this is used when we need to choose the option/dropdown option that is not visible.
+
+SEARCH PROCESS:
+1. Only focus on the current question.
+2. Use the screenshot, Body Text, Page Elements, and Previous Search to come up with your answer.
+3. We are currently trying to search for or click/arrow/scroll: {most_recent_search}.
+
+If Previous search is False follow this subprocess:
+1. We need to find the icon that will allow us to input the next text.
+2. Find the current question and the icon that will allow us to input the next text and return something like this.
+- {{action: click, icon: 12, typed_search: True, reason: We are clicking the icon that will allow us to enter the next text.}}
+
+If Previous Search IS True follow this subprocess:
+1. If there are no options/dropdown options available that means we need to find the icon to click that will allow us to enter our next text.
+- Find the the search input for the current question and return something like this.
+- Now click the desired text search and not any of the option/dropdown options.
+{{"action": "click", "icon": 8, typed_search: True, "reason": "Opening the search input because there was no dropdown options available."}}
+2. If the desired option: {most_recent_search} is not an option/something super similar then we will still cllick the search input icon and return something like this.
+{{"action": "click", "icon": 8, typed_search: True, "reason": "Opening the search input because none of the options/dropdown options fit my desired option."}}
+
+3. If there are options/dropdown available then follow this subprocess
+- If the desired option: {most_recent_search} is visible then click it and return something like this.
+- Only click the icon that is an option/dropdown option and not the text we searched for.
+- {{"action": "click", "icon": 12, typed_search: False, "reason": "The desired option is visible, so we can click it directly."}}
+- If the desired option: {most_recent_search} is not visible then follow this subproceess.
+
+- If the desired option: {most_recent_search} is not visible, but it may exist further up or down in the dropdown, follow this subprocess:
+- Identify the current option, usually the highlighted option.
+- If no option is highlighted, use the first visible option.
+- Determine the current option position.
+- Determine the desired option position.
+- Estimate the total number of dropdown options.
+- Determine whether we need to scroll upward or downward.
+- If move_down is True, we need to scroll downward.
+- If move_down is False, we need to scroll upward.
+- Return a scroll action like this:
+
+{{"action": "scroll", "current_option": 2, "desired_option": 8, "total_options": 50, "current_text": "Option 2", "desired_text": "{most_recent_search}", "move_down": True, "used_search": False, "reason": "The desired option is not visible and is further down."}}
+
+- If the desired option is above the current option, return something like this:
+
+{{"action": "scroll", "current_option": 10, "desired_option": 4, "total_options": 50, "current_text": "Option 10", "desired_text": "{most_recent_search}", "move_down": False, "used_search": False, "reason": "The desired option is not visible and is above."}}
+
+IMPORTANT:
+
+- Always prioritize clicking the desired option if it is visible.
+- Only use scroll when the desired option is not visible but may exist further up or down.
+- If no dropdown options exist, click the search input.
+- If none of the available options are relevant to the desired option and further scrolling is not warranted, click the search input.
+- Never use arrow navigation.
+- Never select an unrelated option.
+- Return exactly one action.
+"""
+
+        if pending_backup_replacement or using_backup_searches:
+            prompt += f"""
+
+Backup search rules:
+Current search list: {list_text}
+If Previous Search is True and there are no dropdown options at all for the current search, start your reason with NO_OPTIONS: and return the click action for the search input with typed_search True.
+If any dropdown options exist, start your reason with OPTIONS_SHOWN: and follow the normal selection rules, even if none of the options match.
+Do not use NO_OPTIONS merely because the desired option is missing.
+"""
+
+        response = search_process_llm2.invoke([
+            {
+                "role": "user",
+                "content": [
+                    {"type": "text", "text": prompt},
+                    {
+                        "type": "image_url",
+                        "image_url": {
+                            "url": f"data:image/png;base64,{encoded_bytes}"
+                        }
+                    },
+                ]
+            }
+        ])
+
+        state["total_ai_calls"] += 1
+        print(f"total ai calls: {state['total_ai_calls']}")
+
+        details = response["raw"]
+        new_tokens, model_name = details_process(details=details)
+
+        state = ai_token_tracker(
+            new_tokens=new_tokens,
+            model_name=model_name,
+            state=state
+        )
+
+        answer = response["parsed"]
+        previous_answers.append(answer)
+
+        print(f"Search answer: {answer}")
+
+        action = answer.get("action")
+        icon = answer.get("icon")
+        current_option = answer.get("current_option")
+        desired_option = answer.get("desired_option")
+        total_options = answer.get("total_options")
+        current_text = answer.get("current_text")
+        move_down = answer.get("move_down")
+        typed_search = answer.get("typed_search")
+
+        reason = str(answer.get("reason") or "")
+        no_options = reason.startswith("NO_OPTIONS:")
+
+        if pending_backup_replacement:
+            pending_backup_replacement = False
+            if no_options and previous_search and action == "click" and typed_search == True and icon is not None and icon < len(boxes_details) and icon >= 0:
+                if original_search_count == 1:
+                    list_text = backup_searches[:2]
+                    typing_text = list_text[:]
+                    using_backup_searches = True
+                elif original_search_count == 2:
+                    list_text[0] = backup_searches[0]
+                    typing_text = list_text[:]
+                need_to_leave = False
+
+        if using_backup_searches and previous_search and typed_search == True and not no_options:
+            print("Backup search showed options. Skipping remaining backups.")
+            break
+
+        previous_action = action
+
+        page_count = len(context.pages)
+
+        if action == "click":
+            print("do click")
+
+            if icon is None or icon >= len(boxes_details) or icon < 0 or len(boxes_details) == 0:
+                print(f"Invalid icon provided for click: {icon}")
+
+                if need_to_leave:
+                    break
+
+                continue
+
+            current_box = boxes_details[icon]
+
+            if previous_search == True:
+                desired_bbox = cropped_coordinates_process(
+                    full_page_height1=full_page_height1,
+                    full_page_height2=full_page_height2,
+                    min_cut_off_height=min_cut_off_height,
+                    desired_bbox=current_box["bbox"]
+                )
+
+                current_box["bbox"] = desired_bbox
+
+            if typed_search == False:
+                new_answer = ["click", icon]
+                print("did not type")
+
+                state = execute_action(
+                    current_answer=new_answer,
+                    current_box=current_box,
+                    full_page_height=full_page_height,
+                    full_page_width=full_page_width,
+                    page_count=page_count,
+                    process=True,
+                    state=state
+                )
+
+            elif typed_search == True:
+                if len(typing_text) == 0:
+                    print("won't fill due to nothing to fill inside of typing text")
+
+                else:
+                    print(f"did type this: {typing_text[0]}")
+
+                    new_answer = ["delete_and_fill", icon, typing_text[0]]
+
+                    state = execute_action(
+                        current_answer=new_answer,
+                        current_box=current_box,
+                        full_page_height=full_page_height,
+                        full_page_width=full_page_width,
+                        page_count=page_count,
+                        process=True,
+                        state=state
+                    )
+
+                    most_recent_search = typing_text.pop(0)
+
+                    if used_enter:
+                        print("used enter")
+                        page.keyboard.press("Enter")
+                        time.sleep(2)
+                    else:
+                        print("didn't use enter")
+                    page.keyboard.press("ArrowDown")
+
+        elif action == "arrow":
+            print("do arrow")
+
+            if arrow_checked and not arrow_permanent_status:
+                print("Arrow navigation is disabled.")
+
+                if need_to_leave:
+                    break
+
+                continue
+
+            new_answer = ["arrow", current_option, desired_option]
+
+            state = execute_action(
+                current_answer=new_answer,
+                current_box=-1,
+                full_page_width=full_page_width,
+                full_page_height=full_page_height,
+                page_count=page_count,
+                state=state
+            )
+
+            if not arrow_checked:
+                print("Checking arrow navigation for the first time")
+
+                arrow_status, state = check_arrow_option(
+                    old_encoded_bytes=old_encoded_bytes,
+                    old_boxes_details=old_boxes_details,
+                    old_page_height=old_page_height,
+                    cut_off_height=cut_off_height,
+                    desired_text=most_recent_search,
+                    state=state
+                )
+
+                arrow_checked = True
+                arrow_permanent_status = arrow_status
+
+                print(f"Arrow navigation works: {arrow_permanent_status}")
+
+        elif action == "scroll":
+            print("do scroll")
+
+            state = scroll_process(
+                current_answer=current_answer,
+                old_encoded_bytes=old_encoded_bytes,
+                old_boxes_details=old_boxes_details,
+                old_x=old_x,
+                old_y=old_y,
+                old_page_width=full_page_width,
+                old_page_height=old_page_height,
+                cut_off_height=cut_off_height,
+                desired_option=desired_option,
+                total_options=total_options,
+                first_text=current_text,
+                desired_text=most_recent_search,
+                move_down=move_down,
+                state=state
+            )
+
+        if using_backup_searches and typed_search == False and action in ("click", "arrow", "scroll"):
+            print("Completed backup selection. Skipping remaining backups.")
+            break
+
+        previous_search = typed_search
+
+        # Exit after completing the iteration following
+        # the entry of the final search text.
+        if need_to_leave:
+            print("Completed final search iteration.")
+            break
+
+        # All search texts have been entered.
+        # Allow exactly one more iteration.
+        if len(typing_text) == 0:
+            need_to_leave = True
+    if not process:
+        state = exit_process(current_answer=current_answer, old_encoded_bytes=old_encoded_bytes, old_boxes_details=old_boxes_details, old_page_height=old_page_height, cut_off_height=cut_off_height, state=state)
+    return state
 
 def review_search_process(current_question: str, all_text: list[str], current_text: str, ai_answers: list[list], option_inputted: bool, state: ApplicationState, process=None):
     page = state["current_page"]["page"]
@@ -8785,6 +11508,108 @@ Job source: prefer Other, Job Board, Website, or closest equivalent.
         time.sleep(4)
     return state, complete, next_text, action
 
+def exit_process(current_answer: str, old_encoded_bytes: str, old_boxes_details: list[dict], old_page_height: int, cut_off_height: int, state: ApplicationState):
+    page = state["current_page"]["page"]
+
+    encoded_bytes, boxes_details, full_page_width, full_page_height = omniparser_process(state=state)
+    encoded_bytes = boxes_only_process(encoded_bytes=encoded_bytes, boxes_details=boxes_details)
+    decoded_bytes = base64.b64decode(encoded_bytes.encode("utf-8"))
+    buffer = io.BytesIO(decoded_bytes)
+    image = Image.open(buffer)
+
+    page_elements = []
+
+    for i in range(len(boxes_details)):
+        current_box = boxes_details[i]
+        icon = current_box["icon"]
+        bbox = current_box["bbox"]
+        coordinates = [round(bbox[0], 4), round(bbox[1], 4), round(bbox[2], 4), round(bbox[3], 4)]
+        content = current_box["content"]
+        page_elements.append([icon, coordinates, content])
+
+    print(f"current question: {current_answer}")
+    print(f"page elements: {page_elements}")
+
+    prompt = f"""
+You're an AI Applicant Helper in the Exit Process with only looking at the current question.
+
+Your only job is to determine how we need to exit the current question's open interface.
+
+Current Question: {current_answer}
+
+PAGE ELEMENTS FORMAT
+[icon, coordinates, content]
+
+Page Elements: {page_elements}
+
+Exit Process
+
+1. First look at the current question, the image, and the page elements.
+2. Determine if we need to click an exit icon or click outside of the current question to exit.
+3. If the current question has an exit icon that we need to click to exit, choose exit and give us the icon.
+4. If other questions are visible and we can exit by clicking outside of the current question, choose white_pixel.
+5. If there is no appropriate exit icon, choose white_pixel.
+6. Never choose an icon that deletes an existing answer or exits the entire application.
+
+Actions Descriptions
+
+exit - Click an icon that closes the current question's open interface.
+
+white_pixel - Click outside of the current question to close its open interface.
+
+Example Response 1:
+
+{{
+    "action": "exit",
+    "icon": 12,
+    "reason": "Icon 12 closes the current question's open interface."
+}}
+
+Example Response 2:
+
+{{
+    "action": "white_pixel",
+    "icon": -1,
+    "reason": "We can click outside of the current question to exit."
+}}
+"""
+
+    response = review_search_process_llm2.invoke([
+        {
+            "role": "user",
+            "content": [
+                {"type": "text", "text": prompt},
+                {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{encoded_bytes}"}}
+            ]
+        }
+    ])
+
+    state["total_ai_calls"] += 1
+    print(f"total ai calls: {state['total_ai_calls']}")
+    details = response["raw"]
+    new_tokens, model_name = details_process(details=details)
+    state = ai_token_tracker(new_tokens=new_tokens, model_name=model_name, state=state)
+
+    answer = response["parsed"]
+    print(f"exit process answer: {answer}")
+    action = answer.get("action")
+    icon = answer.get("icon")
+
+    context = state.get("context")
+    page_count = len(context.pages)
+
+    if action == "exit" and icon is not None and 0 <= icon < len(boxes_details):
+        print("used exit icon in exit process")
+        new_answer = ["click", icon]
+        current_box = boxes_details[icon]
+        current_bbox = current_box["bbox"]
+        state = execute_action(current_answer=new_answer, current_box=current_box, full_page_width=full_page_width, full_page_height=full_page_height, page_count=page_count, process=True, state=state)
+    else:
+        print("used white pixel in exit process")
+        state = execute_action(current_answer=["white_pixel", -1], current_box=-1, full_page_width=full_page_width, full_page_height=full_page_height, page_count=page_count, state=state)
+
+    return state
+
 def exit_question_process(current_answer: str, ai_answers: list[list], state: ApplicationState, all_text=None, process=None):
     page = state["current_page"]["page"]
     encoded_bytes, full_page_width, full_page_height = screenshot_process(state=state)
@@ -9010,17 +11835,21 @@ def search_action(current_answer: list, state: ApplicationState):
     return state
 
 
-def click_and_view_process(state: ApplicationState):
+def click_and_view_process(current_questions: list, state: ApplicationState):
     page = state["current_page"]["page"]
     context = state.get("context")
     page_count = len(context.pages)
 
     for attempt in range(5):
-        encoded_bytes, full_page_width, full_page_height = screenshot_process(state=state)
-        encoded_bytes2, boxes_details, full_page_width, full_page_height = omniparser_process(state=state)
+        encoded_bytes, full_page_width, full_page_height = screenshot_process(state=state, viewport=True)
+        encoded_bytes2, boxes_details, full_page_width, full_page_height = omniparser_process(state=state, viewport=True)
 
         encoded_bytes = boxes_only_process(encoded_bytes=encoded_bytes, boxes_details=boxes_details)
         encoded_bytes2 = boxes_only_process(encoded_bytes=encoded_bytes2, boxes_details=boxes_details)
+        decoded_bytes = base64.b64decode(encoded_bytes2.encode("utf-8"))
+        buffer = io.BytesIO(decoded_bytes)
+        image = Image.open(buffer)
+        image.show()
 
         # Convert the OmniParser results into the smaller format
         # that will be sent to the AI.
@@ -9035,6 +11864,9 @@ def click_and_view_process(state: ApplicationState):
         prompt = f"""
 You are an AI job-application assistant completing fields revealed by an
 "Add more" or "Add another" option.
+
+Current Questions + guidance to answering the questions: {current_questions}
+Answer these questions with the logic and common sense.
 
 GOAL
 - Correctly answer every relevant visible question.
@@ -9058,14 +11890,13 @@ HOW THIS PROCESS WORKS
 
 ACTIONS
 skip: No change needed or question should be skipped.
-fill: Fill an empty input. Requires action_text + icon.
-time: Any question that has anything to due with time. Requires icon + current_question.
+fill: Fill an empty input. Requires action_text + icon. (don't use fill for time questions)
 delete: Clear incorrect/unwanted text. Requires icon.
+delete_and_fill: Delete text and fill it in with new text.
 click: Select/unselect an immediately answerable option. Requires icon.
-search: When you need to search something or enter skills that could possibly add suggested drop downs, search texts must always be one word.
 upload_resume: Resume upload field. Requires icon.
 upload_cover_letter: Cover-letter upload field. Requires icon.
-markdown: Dropdown/combobox/menu requiring option discovery and selection. Requires icon + current_question.
+extra_steps: we use this for time questions, dropdown questions, or when we need to search to answer the question. Requires icon + Current Question with guidance between (search, dropdown, time).
 add_more: add another option will add more items for examples like add more education, add more experience, things of that nature
 
 
@@ -9076,32 +11907,28 @@ PAGE ELEMENTS
 {page_elements}
 
 Actions Format
-skip: [action]
 
-fill: [action, icon, action_text]
+skip: [action, reason]
 
-delete: [action, icon]
+fill: [action, icon, action_text, reason]
 
-click: [action, icon]
+delete: [action, icon, reason]
 
-time: [action, icon, current_question]
+delete_and_fill: [action, icon, action_text, reason]
 
-search: [action, icon, current_question, list of text]
+click: [action, icon, reason]
 
-upload_resume: [action, icon]
+upload_resume: [action, icon, reason]
 
-upload_cover_letter: [action, icon]
+upload_cover_letter: [action, icon, reason]
 
-click_and_view: [action, icon, current_question]
-
-markdown: [action, icon, current_question]
+extra_steps: [action, icon, current_question, reason]
 
 add_more: [action, icon, submit_text]
 
 
 Example:
-
-items: [["skip"], ["fill", 28, {state["email"]}], ["time", 35, "When do you graduate?"], ["delete", 38], ["delete_and_fill", 42, {state["first_name"]}], ["click", 32], ["search", ["python", "playwright", "java"]], ["search", 8, "What skills do you have", ["skill 1", "skill 2", "skill 3"]], ["upload_resume", 50], ["upload_cover_letter", 52], ["click_and_view", 22, "Add More Work Experience"], ["markdown", 60, "What U.S. State are you in?"], ["add_more", 30]]
+items: [["skip"], ["fill", 28, {state["email"]}], ["delete", 5] ["delete_and_fill", 75, "{state["country"]}], ["click", 32], ["upload_resume", 50], ["upload_cover_letter", 52], ["extra_steps", 20, "What skills do you have"] ["click_and_view", 22, "Add More Work Experience"], ["add_more", 30], ["add_more", 50]]
 
 USER PROFILE
 Account:
@@ -9123,6 +11950,7 @@ country={state["country"]}
 date={state["date"]}
 
 Eligibility:
+U.S. Citizen={state["us_citizen"]}
 work_authorized={state["work_authorized"]}
 requires_sponsorship={state["requires_sponsorship"]}
 
@@ -9232,6 +12060,7 @@ def load_test_user(state: ApplicationState):
     state["user_state"] = "North Carolina"
     state["country"] = "United States"
 
+    state["us_citizen"] = True
     state["work_authorized"] = True
     state["requires_sponsorship"] = False
     state["veteran"] = False
@@ -9311,17 +12140,17 @@ graph.add_conditional_edges("decide_page", decide_routing, {"cookies": "cookies_
 graph.add_edge("cookies_process", "decide_page")
 graph.add_edge("apply_process", "decide_page")
 graph.add_conditional_edges("signup_process", signup_routing, {"max_tries": END, "total_cost": END, "complete": END, "new_form": "signup_process", "different_page": "decide_page", "decide_page": "decide_page"})
-graph.add_edge("wait_process", "decide_page")
 graph.add_conditional_edges("wait_process", wait_routing, {"continue": "decide_page", "exit": END})
 
 mapping = graph.compile()
 
 def complete_application(url2: str):
     with Stealth().use_sync(sync_playwright()) as p:
-        browser = p.chromium.launch(headless=False)
+        browser = p.chromium.launch(channel="chrome", headless=False)
         context = browser.new_context()
 
         context.add_init_script("""
+            // Prevent context menu
             document.addEventListener(
                 "contextmenu",
                 event => {
@@ -9330,6 +12159,60 @@ def complete_application(url2: str):
                 },
                 true
             );
+
+            // Initialize file popup checks
+            const checks = {
+                direct_click: false,
+                programmatic_click: false,
+                show_picker: false,
+                show_open_file_picker: false
+            };
+
+            window.filePopupChecks = checks;
+
+            // Check 1: Direct file input click
+            document.addEventListener("click", (event) => {
+                if (event.target.matches('input[type="file"]')) {
+                    checks.direct_click = true;
+                }
+            }, true);
+
+            // Check 2: Programmatic click
+            const originalClick = HTMLInputElement.prototype.click;
+
+            HTMLInputElement.prototype.click = function (...args) {
+                if (this.type === "file") {
+                    checks.programmatic_click = true;
+                }
+
+                return originalClick.apply(this, args);
+            };
+
+            // Check 3: showPicker()
+            const originalShowPicker =
+                HTMLInputElement.prototype.showPicker;
+
+            if (originalShowPicker) {
+                HTMLInputElement.prototype.showPicker = function (...args) {
+                    if (this.type === "file") {
+                        checks.show_picker = true;
+                    }
+
+                    return originalShowPicker.apply(this, args);
+                };
+            }
+
+            // Check 4: showOpenFilePicker()
+            const originalShowOpenFilePicker =
+                window.showOpenFilePicker;
+
+            if (originalShowOpenFilePicker) {
+                window.showOpenFilePicker = function (...args) {
+                    checks.show_open_file_picker = true;
+
+                    return originalShowOpenFilePicker.apply(this, args);
+                };
+            }
         """)
         page = context.new_page()
         current_page = {
@@ -9347,8 +12230,9 @@ def complete_application(url2: str):
         user_id = "76f6e1cd-85de-46f7-b4c7-074284b3a1cc"
         time.sleep(5)
         pyautogui.moveTo(0, 0)
-        final_state = mapping.invoke({"url": url2, "current_page": current_page, "token_usage": token_usage, "browser": browser, "context": context, "user_id": user_id, "wait_tracker": 0, "total_ai_calls": 0, "total_omniparser_calls": 0})
+        final_state = mapping.invoke({"url": url2, "current_page": current_page, "token_usage": token_usage, "browser": browser, "context": context, "user_id": user_id, "wait_tracker": 0, "total_ai_calls": 0, "total_omniparser_calls": 0, "click_and_view_questions": [], "user_emails": ""})
         print(f"final_state: {final_state}")
+        print(f"Final Cost: {final_state.get("token_usage")}")
         leaving_reason = final_state.get("leaving_reason")
         print(f"Browser closing due to : {leaving_reason}")
         browser.close()
