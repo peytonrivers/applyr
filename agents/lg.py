@@ -68,7 +68,7 @@ structured_llm = llm.with_structured_output(ClickAction, include_raw=True)
 multiple_question_llm = llm.with_structured_output(MultipleQuestion, include_raw=True)
 all_elements_llm = llm.with_structured_output(AllElements, include_raw=True)
 new_cookies_process_llm = llm.with_structured_output(NewCookiesProcess, include_raw=True)
-cookies_process_llm = llm2.with_structured_output(CookiesProcess, include_raw=True)
+cookies_process_llm2 = llm2.with_structured_output(CookiesProcess, include_raw=True)
 decide_page_llm = llm.with_structured_output(DecidePage, include_raw=True)
 apply_process_llm = llm2.with_structured_output(ApplyProcess, include_raw=True)
 signup_process_llm = llm.with_structured_output(SignupProcess, include_raw=True)
@@ -127,6 +127,14 @@ url = "https://job-boards.greenhouse.io/reddit/jobs/8415553?utm_source=chatgpt.c
 url = "https://jobs.lever.co/ro/0051c5e2-3ce3-48db-a6ca-3f06322d06c5/apply?utm_source=chatgpt.com"
 url = "https://jobs.ashbyhq.com/actcareers/40514b9d-01c4-4a7c-9ab4-5f465866536b?utm_source=chatgpt.com"
 url = "https://jobs.smartrecruiters.com/WesternDigital/744000138717897?utm_source=chatgpt.com"
+url = "https://jobs.jobvite.com/optimizely/job/o7Xaefwc?utm_source=chatgpt.com"
+url = "https://careers-rambus.icims.com/jobs/23131/principal-product-engineer/job"
+url = "https://careers.oracle.com/en/sites/jobsearch/jobs/preview/350451/?keyword=software&mode=location"
+url = "https://jobs.sap.com/en/jobs/744000160967354/sap-ixp-intern-full-stack-software-engineer/"
+url = "https://apply.deloitte.com/en_US/careers/JobDetail/Software-Engineer-Java/372155"
+url = "https://www.amazon.jobs/en/jobs/10583973/software-development-engineer?utm_source=chatgpt.com"
+url = "https://apply.careers.microsoft.com/careers?utm_source=chatgpt.com&start=0&pid=1970393556867835&sort_by=relevance&filter_profession=software+engineering"
+url = "https://boeing.wd1.myworkdayjobs.com/en-US/EXTERNAL_CAREERS/job/Associate-Software-Engineer-Developer_JR2026527316-1?utm_source=chatgpt.com"
 
 print(url.title)
 model_ratios = [["gpt-5.4-nano", 0.20 / 1000000, 1.25 / 1000000, 0.02 / 1000000], ["gpt-5.6-luna", 0.20 / 1000000, 1.20 / 1000000, 0.02 / 1000000], ["gpt-6-luna", 0.10 / 1000000, 0.50 / 1000000, 0.01 / 1000000]]
@@ -301,18 +309,20 @@ def page_width_and_height_process(state: ApplicationState):
     for i in range(500, 1401, 100):
         page.set_viewport_size({"width": i, "height": 500})
         real_height = page.evaluate("""() => { return Math.max( document.body.scrollHeight, document.documentElement.scrollHeight, document.body.offsetHeight, document.documentElement.offsetHeight, document.body.clientHeight, document.documentElement.clientHeight); }""")
-        if real_height <= 4000:
-            page.set_viewport_size({"width": i, "height": real_height})
-            print(f"image width: {i}")
+        real_width = page.evaluate("""() => { return Math.max( document.body.scrollWidth, document.documentElement.scrollWidth, document.body.offsetWidth, document.documentElement.offsetWidth, document.body.clientWidth, document.documentElement.clientWidth ); }""")
+        if real_height <= 4000 and real_width <= 1400:
+            page.set_viewport_size({"width": real_width, "height": real_height})
+            print(f"image width: {real_width}")
             print(f"image height: {real_height}")
-            return i, real_height
+            return real_width, real_height
     real_height = page.evaluate("""() => { return Math.max( document.body.scrollHeight, document.documentElement.scrollHeight, document.body.offsetHeight, document.documentElement.offsetHeight, document.body.clientHeight, document.documentElement.clientHeight )}""")
-    print(f"image width: {i}")
+    real_width = page.evaluate("""() => { return Math.max( document.body.scrollWidth, document.documentElement.scrollWidth, document.body.offsetWidth, document.documentElement.offsetWidth, document.body.clientWidth, document.documentElement.clientWidth ); }""")
+    print(f"image width: {real_width}")
     print(f"image height: {real_height}")
-    page.set_viewport_size({"width": 1400, "height": real_height})
-    return 1400, real_height
+    page.set_viewport_size({"width": real_width, "height": real_height})
+    return real_width, real_height
 
-def get_active_element(state: ApplicationState):
+def get_active_element(state: ApplicationState, return_element=False):
     page = state["current_page"]["page"]
 
     # Method 1: Playwright focus locator
@@ -320,6 +330,9 @@ def get_active_element(state: ApplicationState):
         focused = page.locator(":focus")
 
         if focused.count() == 1:
+            if return_element:
+                return focused
+
             playwright_element = focused.evaluate(
                 "(el) => el.outerHTML"
             )
@@ -332,7 +345,7 @@ def get_active_element(state: ApplicationState):
 
     # Method 2: JavaScript document.activeElement
     try:
-        javascript_element = page.evaluate("""
+        javascript_element = page.evaluate_handle("""
             () => {
                 let element = document.activeElement;
 
@@ -341,12 +354,17 @@ def get_active_element(state: ApplicationState):
                     element = element.shadowRoot.activeElement;
                 }
 
-                return element ? element.outerHTML : null;
+                return element;
             }
-        """)
+        """).as_element()
 
         if javascript_element is not None:
-            return javascript_element
+            if return_element:
+                return javascript_element
+
+            return javascript_element.evaluate(
+                "(el) => el.outerHTML"
+            )
 
     except Exception as e:
         print(f"JavaScript focus error: {e}")
@@ -598,14 +616,8 @@ def omniparser_process(state: ApplicationState, viewport=False, encoded_bytes=No
         chunks.append((start_y, middle_y))
         chunks.append((middle_y, image_height))
 
-    print(f"Image height: {image_height}")
-    print(f"Total chunks: {len(chunks)}")
-    print(f"Chunk heights: {[end - start for start, end in chunks]}")
-
     # STEP 2: Process each chunk through OmniParser.
     for l, (start_y, end_y) in enumerate(chunks):
-        print(f"Processing chunk {l + 1}/{len(chunks)}")
-        print(f"Chunk height: {end_y - start_y}")
 
         cropped_image = image.crop(
             (0, start_y, image_width, end_y)
@@ -798,13 +810,11 @@ def decide_page(state: ApplicationState):
 
     You have to determine what type of page we are looking at.
 
-    1. cookies - You always choose this page if there are cookies on the page.
-    2. apply - You choose this page if we need to click apply now, apply manually to start the application.
-    3. forms - You choose this page if there is forms that need to be filled.
-    4. verification - You choose this page if there is a verification code that needs to be filled out, or if you need to verify an email, anything to do with verifying an account.
-    5. exit - You choose this page if there the url isn't active.
-    6. wait - if the page is blank and has nothing forms, steps, or content on the page then choose the wait process. 
-    7. complete - If the application is the complete and fully submitted please mark this as complete so we can tell the user that his application is fully submitted.
+    1. apply - You choose this page if we need to click apply now, apply manually to start the application, or for cookies.
+    2. forms - You choose this page if there is forms that need to be filled.
+    3. wait - if the page is blank with pertty much no text.
+    4. exit - You choose this page if there the url isn't active and there's no apply/forms/verification/ and the page isn't blank, this should almost never be used.
+    5. complete - If the application is the complete and fully submitted please mark this as complete so we can tell the user that his application is fully submitted.
 
     If cookies are present always choose the cookies option.
     """
@@ -900,6 +910,8 @@ def signup_routing(state: ApplicationState):
         return "new_form"
     elif signup_action == "complete":
         return "complete"
+    elif signup_action == "total_cost":
+        return "total_cost"
     else:
         return "decide_page"
 
@@ -955,16 +967,21 @@ def wait_routing(state: ApplicationState):
         return "continue"
 def cookies_process(state: ApplicationState):
     page = state["current_page"]["page"]
-    encoded_bytes, boxes_details, full_page_width, full_page_height = omniparser_process(state=state)
+    encoded_bytes, boxes_details, full_page_width, full_page_height = omniparser_process(state=state, viewport=True)
     encoded_bytes = boxes_only_process(encoded_bytes=encoded_bytes, boxes_details=boxes_details)
-    new_box = []
+    page_elements = []
     for i in range(len(boxes_details)):
         current_box = boxes_details[i]
         icon = current_box["icon"]
         box_type = current_box["type"]
         content = current_box["content"]
-        new_box.append([icon, box_type, content])
+        page_elements.append([icon, box_type, content])
 
+    decoded_bytes = base64.b64decode(encoded_bytes.encode("utf-8"))
+    buffer = io.BytesIO(decoded_bytes)
+    image = Image.open(buffer)
+    image.show()
+    body_text = page.locator("body") or ""
     prompt = f"""
 You are an AI Applicant Helper.
 
@@ -974,13 +991,15 @@ You will receive:
 1. A screenshot of the webpage.
 2. Detected interface elements in `boxes_details`.
 
-Use BOTH the screenshot and `Page Elements` to make your decision.
+Use BOTH the screenshot and `Page Elements` and body text to make your decision.
 
 Page Elements Format:
 [icon, type, content]
 
 PAGE ELEMENTS
-{new_box}
+{page_elements}
+
+Body Text: {body_text}
 
 INSTRUCTIONS
 
@@ -989,61 +1008,31 @@ INSTRUCTIONS
 - Prefer the option that accepts all cookies or allows the user to continue without opening additional settings.
 - Use nearby text and the visual layout to determine whether a button belongs to the cookie prompt.
 - A generic button such as "Continue," "Yes," or "OK" should only be selected when the surrounding context clearly relates to cookies or privacy consent.
+- Look for something to accept the cookies.
 - Do not select buttons from the job application, account creation form, navigation bar, advertisements, or unrelated popups.
 - Do not select links that only open the cookie policy or privacy policy.
 - Do not select "Manage Preferences," "Cookie Settings," or "Customize" when a direct acceptance option is available.
 - Do not select the close icon when an acceptance button is available.
 - Do not guess when no cookie consent control is visible.
+- If you can't see a yes or no or something similar inside the cookies, try and find an exit icon for the cookies.
 
-PREFERRED OPTIONS
-
-Choose options in approximately this priority order:
-
-1. Accept All Cookies
-2. Accept All
-3. Allow All
-4. Agree and Continue
-5. I Agree
-6. Accept
-7. Allow
-8. Yes
-9. OK
-10. Continue
-
-anything that you think based on the picture and boxes is how we accept the  cookies!!!
-
-AVOID OPTIONS SUCH AS
-
-- Reject All
-- Decline
-- Deny
-- Necessary Cookies Only
-- Manage Preferences
-- Cookie Settings
-- Customize
-- Learn More
-- Privacy Policy
-- Cookie Policy
-- Close
-
-OUTPUT FORMAT
-
-Return:
-
-icon: <integer icon number>
+anything that you think based on the picture and boxes is how we accept the cookies!!!
 
 Example 1:
 {{
-icon: 37
+icon: 37,
+
+reason: We clicked to accept the cookies
 }}
 
 Example if no cookies are present:
 {{
-icon: None
+icon: None,
+reason: there are no cookies on the entire page
 }}
 """
 
-    ai_response = cookies_process_llm.invoke([
+    ai_response = cookies_process_llm2.invoke([
         {
             "role": "user",
             "content": [
@@ -1060,13 +1049,17 @@ icon: None
     if total_cost > 0.10:
         state["action"] = "exit"
         state["leaving_reason"] = f"The cost extended above $0.10 at the cookies page process with the total being ${total_cost}"
-    decision = ai_response["parsed"]
-    print(f"AI Decision: {decision}")
-    icon = decision.get("icon")
-    if not icon:
+    answer = ai_response["parsed"]
+    print(f"AI Decision: {answer}")
+    icon = answer.get("icon")
+    reason = answer.get("reason")
+    if icon is None or icon < 0 or len(boxes_details) == 0 or icon >= len(boxes_details):
         return state
-    cookies_action(icon=icon, boxes_details=boxes_details, full_page_width=full_page_width, full_page_height=full_page_height, state=state)
-    print(f"cookies icon: {icon}")
+    context = state.get("context")
+    page_count = len(context.pages)
+    new_answer = ["click", icon]
+    current_box = boxes_details[icon]
+    state = execute_action(current_answer=new_answer, current_box=current_box, full_page_width=full_page_width, full_page_height=full_page_height, page_count=page_count, state=state)
     return state
 
 
@@ -1139,6 +1132,7 @@ INSTRUCTIONS
 - Find the single best icon that advances the user into the application.
 - Always prefer applying directly on the employer's website.
 - Always choose "apply manually" or something that you have to manually input your application.
+- If there are cookies in the way click the cookies first.
 
 Highest priority button text includes:
 - Apply Manually
@@ -1247,6 +1241,7 @@ def answser_question_process(state: ApplicationState):
         decoded_bytes2 = base64.b64decode(encoded_bytes2.encode("utf-8"))
         buffer = io.BytesIO(decoded_bytes2)
         image = Image.open(buffer)
+        image.show()
         page_elements = []
         for i in range(len(boxes_details)):
             current_box = boxes_details[i]
@@ -1278,10 +1273,11 @@ fill: Fill an empty input. Requires action_text + icon. (don't use fill for time
 delete: Clear incorrect/unwanted text. Requires icon.
 delete_and_fill: Delete text and fill it in with new text.
 click: Select/unselect an immediately answerable option. Requires icon.
-upload_resume: Resume upload field. Requires icon.
+upload_resume: Resume upload field. Requires icon. Do not upload resume if it will auto fill the rest of the information.
 upload_cover_letter: Cover-letter upload field. Requires icon.
 extra_steps: we use this for time questions, dropdown questions, or when we need to search to answer the question. Requires icon + Current Question with guidance between (search, dropdown, time).
 click_and_view: Click only when it reveals additional fields/questions that must be completed. Requires icon + question.
+save: we use this to click and save an entry
 submit: Finalize or advance the completed page/section or submit application (you should always have except in rare situations like there is not submit/advance/continue icon on the page). Requires icon.
 
 IMPORTANT
@@ -1325,13 +1321,15 @@ extra_steps: [action, icon, current_question, reason]
 
 click_and_view: [action, icon, current_question, reason]
 
+save: [action, icon, reason]
+
 submit: [action, icon, reason]
 
 ACTIONS
 
 Example:
 
-items: [["skip"], ["fill", 28, {state["email"]}], ["delete", 5] ["delete_and_fill", 75, "{state["country"]}], ["click", 32], ["upload_resume", 50], ["upload_cover_letter", 52], ["extra_steps", 20, "What skills do you have"] ["click_and_view", 22, "Add More Work Experience"], ["submit", 30]]
+items: [["skip"], ["fill", 28, {state["email"]}], ["delete", 5] ["delete_and_fill", 75, "{state["country"]}], ["click", 32], ["upload_resume", 50], ["upload_cover_letter", 52], ["extra_steps", 20, "What skills do you have"] ["click_and_view", 22, "Add More Work Experience"], ["save", 88], ["submit", 30]]
 error: yes there was an error on checking a box and I handled it by clicking a box to fix it.
 
 Current Attempt on Page: {attempt}
@@ -1549,7 +1547,8 @@ If asked how the job was found, prefer "Other", "Job Board", "Website", or the c
         page_count = len(context.pages)
         state = action_process(ai_answers=ai_answers, boxes_details=boxes_details, state=state, full_page_width=full_page_width, full_page_height=full_page_height, page_count=page_count)
         state, decision, all_reasons = review_answer_question_process(state=state, all_text=all_text, all_reasons=all_reasons)
-        del all_text[-1]
+        if len(all_text) > 3:
+            del all_text[-1]
         if decision == "same_form":
             continue
         elif decision == "new_form":
@@ -1561,22 +1560,23 @@ If asked how the job was found, prefer "Other", "Job Board", "Website", or the c
         elif decision == "complete":
             state["signup_action"] = "complete"
             return state
+        elif decision == "total_cost":
+            state["signup_action"] = "total_cost"
+            return state
 
     state["signup_action"] = "max_tries"
     state["leaving_reason"] = "Max tries for the forms process"
     return state
 
 def review_answer_question_process(state: ApplicationState, all_text: list[str], all_reasons: list[str]):
+    time.sleep(8)
     page = state["current_page"]["page"]
     encoded_bytes, full_page_width, full_page_height = screenshot_process(state=state)
     decoded_bytes = base64.b64decode(encoded_bytes.encode("utf-8"))
     buffer = io.BytesIO(decoded_bytes)
     image = Image.open(buffer)
     image.show()
-    total_cost = state["token_usage"]["total_cost"]
-    if total_cost >= 0.10:
-        state["leaving_reason"] = "Total cost greater than $0.10"
-        return state, "total_cost"
+
     full_text = page.locator("body").inner_text()
 
     body_text = " ".join(full_text.split()[:100])
@@ -1635,7 +1635,7 @@ Ex 4:
     state = ai_token_tracker(new_tokens=new_tokens, model_name=model_name, state=state)
     total_cost = state["token_usage"]["total_cost"]
     if total_cost > 0.10:
-        state["action"] = "exit"
+        state["signup_action"] = "total_cost"
         state["leaving_reason"] = f"The cost extended above $0.10 at the review signup page process with the total being ${total_cost}"
 
     answers = response["parsed"]
@@ -1645,12 +1645,17 @@ Ex 4:
     if decision == "complete":
         state["signup_action"] = "complete"
         state["leaving_reason"] = reason
+    total_cost = state["token_usage"]["total_cost"]
+    if total_cost >= 0.10:
+        state["leaving_reason"] = "Total cost greater than $0.10"
+        state["signup_action"] = "total_cost"
+        return state, "total_cost", all_reasons
 
     all_reasons.append(reason)
     return state, decision, all_reasons
 
 def action_process(ai_answers: list[list], boxes_details: list[dict], state: ApplicationState, full_page_width: int, full_page_height: int, process=None, page_count=None):
-    ai_answers.sort(key=lambda x: {"skip": 0, "fill": 1, 2: "delete_and_fill", "delete": 3, "click": 4, "extra_steps": 5, "upload_resume": 6, "upload_cover_letter": 7, "click_and_view": 8, "add_more": 9, "submit": 10}.get(x[0].lower(), 999))
+    ai_answers.sort(key=lambda x: {"skip": 0, "fill": 1, "delete_and_fill": 2, "delete": 3, "click": 4, "extra_steps": 5, "upload_resume": 6, "upload_cover_letter": 7, "save": 8, "click_and_view": 9, "add_more": 10, "submit": 11}.get(x[0].lower(), 999))
     click_and_view_count = 0
     print(f"ai answers: {ai_answers}")
     for l in range(len(ai_answers)):
@@ -1710,8 +1715,13 @@ def check_file_popup(state: ApplicationState) -> bool:
     return detected
 
 def find_resume_process(current_answer: list, state: ApplicationState):
-    page = state["current_page"]
-
+    page = state["current_page"]["page"]
+    full_page_width = page.evaluate("""() => { return Math.max( document.body.scrollWidth, document.documentElement.scrollWidth, document.body.offsetWidth, document.documentElement.offsetWidth, document.body.clientWidth, document.documentElement.clientWidth ); }""")
+    pyautogui_image = pyautogui.screenshot(region=(10, 40, full_page_width, 910))
+    buffer = io.BytesIO()
+    pyautogui_image.save(buffer, format="PNG")
+    pyautogui_bytes = buffer.getvalue()
+    pyautogui_encoded_bytes = base64.b64encode(pyautogui_bytes).decode("utf-8")
     encoded_bytes, boxes_details, full_page_width, full_page_height = omniparser_process(state=state)
     page_elements = []
     for i in range(len(boxes_details)):
@@ -1762,13 +1772,22 @@ There is no upload resume icon on the page
 
 }}
 
+Example Response 3:
+{{
+action: complete,
+icon: -1
+
+There is already a file popup in the second image.
+}}
+
 """
     response = find_resume_process_llm2.invoke([
         {
             "role": "user",
             "content": [
                 {"type": "text", "text": prompt},
-                {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{encoded_bytes}"}}
+                {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{encoded_bytes}"}},
+                {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{pyautogui_encoded_bytes}"}}
             ]
         }
     ])
@@ -1792,6 +1811,8 @@ There is no upload resume icon on the page
             current_box = boxes_details[icon]
             state = execute_action(current_answer=new_answer, current_box=current_box, full_page_width=full_page_width, full_page_height=full_page_height, page_count=page_count, process=True, state=state)
             return True, state
+    if action == "complete":
+        return True, state
     return False, state
 
 def find_cover_letter_process(current_answer: list, state: ApplicationState):
@@ -2110,13 +2131,17 @@ def execute_action(current_answer: list, current_box: dict, full_page_width: int
             all_pages = context.pages
             all_pages[-1].close()
         time.sleep(0.01)
-        page.keyboard.type(action_text)
-        time.sleep(0.01)
-        white_x, white_y = None, None
-        if process is None:
-            white_x, white_y = empty_pixel_process(state=state)
-        if (white_x is not None and white_y is not None and math.isfinite(white_x) and math.isfinite(white_y)):
-            page.mouse.click(white_x, white_y)
+        encoded_bytes, old_page_width, old_page_height = screenshot_process(state=state)
+        do_not_use_bytes, boxes_details, do_not_use1, do_not_use2 = omniparser_process(state=state)
+        complete, state = shortcut_process(current_answer=current_answer, old_encoded_bytes=encoded_bytes, old_boxes_details=boxes_details, old_page_height=old_page_height, cut_off_height=page_y, state=state)
+        if not complete:
+            page.keyboard.type(action_text)
+            time.sleep(0.01)
+            white_x, white_y = None, None
+            if process is None:
+                white_x, white_y = empty_pixel_process(state=state)
+            if (white_x is not None and white_y is not None and math.isfinite(white_x) and math.isfinite(white_y)):
+                page.mouse.click(white_x, white_y)
     elif action == "delete":
         page.mouse.click(page_x, page_y)
         time.sleep(0.1)
@@ -2146,20 +2171,23 @@ def execute_action(current_answer: list, current_box: dict, full_page_width: int
         for i in range(500):
             page.keyboard.press("Backspace")
             time.sleep(0.01)
-        page.keyboard.type(action_text)
-        time.sleep(0.01)
-
-        white_x, white_y = None, None
-        if process is None:
-            white_x, white_y = empty_pixel_process(state=state)
-        if (white_x is not None and white_y is not None and math.isfinite(white_x) and math.isfinite(white_y)):
-            page.mouse.click(white_x, white_y)
-            time.sleep(0.1)
-            new_page_count = len(context.pages)
-            if new_page_count > page_count:
-                all_pages = context.pages
-                all_pages[-1].close()
-    elif action == "click":
+        encoded_bytes, old_page_width, old_page_height = screenshot_process(state=state)
+        do_not_use_bytes, boxes_details, do_not_use1, do_not_use2 = omniparser_process(state=state)
+        complete, state = shortcut_process(current_answer=current_answer, old_encoded_bytes=encoded_bytes, old_boxes_details=boxes_details, old_page_height=old_page_height, cut_off_height=page_y, state=state)
+        if not complete:
+            page.keyboard.type(action_text)
+            time.sleep(0.01)
+            white_x, white_y = None, None
+            if process is None:
+                white_x, white_y = empty_pixel_process(state=state)
+            if (white_x is not None and white_y is not None and math.isfinite(white_x) and math.isfinite(white_y)):
+                page.mouse.click(white_x, white_y)
+                time.sleep(0.1)
+                new_page_count = len(context.pages)
+                if new_page_count > page_count:
+                    all_pages = context.pages
+                    all_pages[-1].close()
+    elif action == "click" or action == "save":
         page.mouse.click(page_x, page_y)
         time.sleep(0.1)
         new_page_count = len(context.pages)
@@ -2215,34 +2243,30 @@ def execute_action(current_answer: list, current_box: dict, full_page_width: int
             page.keyboard.press("ArrowRight")
         for i in range(500):
             page.keyboard.press("Backspace")
-        white_x, white_y = empty_pixel_process(state=state)
-        if white_x is not None and white_y is not None:
-            page.mouse.click(white_x, white_y)
-            after_width = page.evaluate("""() => { return Math.max( document.body.scrollWidth, document.documentElement.scrollWidth, document.body.offsetWidth, document.documentElement.offsetWidth, document.body.clientWidth, document.documentElement.clientWidth ); }""")
-            after_height = page.evaluate("""() => { return Math.max( document.body.scrollHeight, document.documentElement.scrollHeight, document.body.offsetHeight, document.documentElement.offsetHeight, document.body.clientHeight, document.documentElement.clientHeight ); }""")
-            if before_height != after_height or before_width != after_width:
-                print(f"used find icon after white x and white y")
-                encoded_bytes, page_x, page_y, state = find_icon(current_answer=current_answer, state=state)
-                page.mouse.click(page_x, page_y)
-        old_encoded_bytes, old_page_width, old_page_height = screenshot_process(state=state)
-        do_not_use_bytes, old_boxes_details, do_not_use1, do_not_use2 = omniparser_process(encoded_bytes=old_encoded_bytes, state=state)
-        page.mouse.click(page_x, page_y)
-        time.sleep(1)
-        pyautogui.hotkey("down")
-        active_element = get_active_element(state=state)
-        print(f"active element: {active_element}")
-        encoded_bytes, full_page_width, full_page_height = screenshot_process(state=state)
-        screenshot_active_element = get_active_element(state=state)
-        print(f"screenshot active element: {screenshot_active_element}")
-        if active_element != screenshot_active_element:
-            print("Active element changed after clicking the extra steps icon.")
-        else:
-            print("Active element did not change after clicking the extra steps icon.")
-        new_page_count = len(context.pages)
-        if new_page_count > page_count:
-            all_pages = context.pages
-            all_pages[-1].close()
-        state = extra_steps_process(current_answer=current_answer, old_encoded_bytes=old_encoded_bytes, old_boxes_details=old_boxes_details, old_page_width=old_page_width, old_page_height=old_page_height, page_x=page_x, page_y=page_y, cut_off_height=page_y, state=state)
+        encoded_bytes, old_page_width, old_page_height = screenshot_process(state=state)
+        do_not_use_bytes, boxes_details, do_not_use1, do_not_use2 = omniparser_process(state=state)
+        complete, state = shortcut_process(current_answer=current_answer, old_encoded_bytes=encoded_bytes, old_boxes_details=boxes_details, old_page_height=old_page_height, cut_off_height=page_y, state=state)
+        if not complete:
+            white_x, white_y = empty_pixel_process(state=state)
+            if white_x is not None and white_y is not None:
+                page.mouse.click(white_x, white_y)
+                after_width = page.evaluate("""() => { return Math.max( document.body.scrollWidth, document.documentElement.scrollWidth, document.body.offsetWidth, document.documentElement.offsetWidth, document.body.clientWidth, document.documentElement.clientWidth ); }""")
+                after_height = page.evaluate("""() => { return Math.max( document.body.scrollHeight, document.documentElement.scrollHeight, document.body.offsetHeight, document.documentElement.offsetHeight, document.body.clientHeight, document.documentElement.clientHeight ); }""")
+                if before_height != after_height or before_width != after_width:
+                    print(f"used find icon after white x and white y")
+                    encoded_bytes, page_x, page_y, state = find_icon(current_answer=current_answer, state=state)
+                    page.mouse.click(page_x, page_y)
+            old_encoded_bytes, old_page_width, old_page_height = screenshot_process(state=state)
+            do_not_use_bytes, old_boxes_details, do_not_use1, do_not_use2 = omniparser_process(encoded_bytes=old_encoded_bytes, state=state)
+            page.mouse.click(page_x, page_y)
+            time.sleep(1)
+            pyautogui.hotkey("down")
+            encoded_bytes, full_page_width, full_page_height = screenshot_process(state=state)
+            new_page_count = len(context.pages)
+            if new_page_count > page_count:
+                all_pages = context.pages
+                all_pages[-1].close()
+            state = extra_steps_process(current_answer=current_answer, old_encoded_bytes=old_encoded_bytes, old_boxes_details=old_boxes_details, old_page_width=old_page_width, old_page_height=old_page_height, page_x=page_x, page_y=page_y, cut_off_height=page_y, state=state)
     elif action == "time":
         current_question = current_answer[2] if len(current_answer ) > 2 else None
         current_height = page.evaluate("""() => { return Math.max( document.body.scrollHeight, document.documentElement.scrollHeight, document.body.offsetHeight, document.documentElement.offsetHeight, document.body.clientHeight, document.documentElement.clientHeight); }""")
@@ -3977,23 +4001,70 @@ Return exactly one response.
 
 def quick_select_process(current_answer: dict, old_encoded_bytes: str, old_boxes_details: list[dict], old_page_height: int, cut_off_height: int, state: ApplicationState):
     page = state["current_page"]["page"]
-    active_element = page.locator("select:focus")
-    has_type = active_element.count() == 1
 
+    active_element = None
+    has_type = False
+
+    # Check the main page and all iframes
+    for frame in page.frames:
+        try:
+            has_focus = frame.evaluate("() => document.hasFocus()")
+
+            if not has_focus:
+                continue
+
+            focused = frame.locator("select:focus")
+
+            if focused.count() == 1:
+                active_element = focused
+                has_type = True
+                break
+
+        except Exception as e:
+            print(f"Quick select focus error: {e}")
+
+    # Second method: JavaScript active element detection
     if not has_type:
-        active_element = page.evaluate_handle("document.activeElement").as_element()
+        for frame in page.frames:
+            try:
+                has_type = frame.evaluate("""
+                    () => {
+                        if (!document.hasFocus()) {
+                            return false;
+                        }
 
-        if active_element:
-            tag_name = active_element.evaluate("(element) => element.tagName.toLowerCase()")
-            has_type = tag_name == "select"
+                        let element = document.activeElement;
 
-    if not has_type:
+                        while (element?.shadowRoot?.activeElement) {
+                            element = element.shadowRoot.activeElement;
+                        }
+
+                        return element?.tagName.toLowerCase() === "select";
+                    }
+                """)
+
+                if has_type:
+                    focused = frame.locator("select:focus")
+
+                    if focused.count() == 1:
+                        active_element = focused
+                        break
+
+                    has_type = False
+
+            except Exception as e:
+                print(f"Quick select JavaScript focus error: {e}")
+
+    if not has_type or active_element is None:
         return False, state
 
     total_options = active_element.locator("option").all_text_contents()
+
     total = []
+
     for i in range(len(total_options)):
         total.append({"option": i, "option_text": total_options[i]})
+
     print(f"total options: {total}")
 
     if not total_options:
@@ -4127,6 +4198,9 @@ If asked how the job was found, prefer "Other", "Job Board", "Website", or the c
 
 def adaptive_select_process(current_answer: dict, total_options: list[str], old_encoded_bytes: str, old_boxes_details: list[dict], old_page_height: int, cut_off_height: int, state: ApplicationState):
     page = state["current_page"]["page"]
+    total = []
+    for i in range(len(total_options)):
+        total.append({"option": i, "option_text": total_options[i]})
 
     prompt = f"""
 
@@ -4233,6 +4307,7 @@ If asked how the job was found, prefer "Other", "Job Board", "Website", or the c
     state = ai_token_tracker(new_tokens=new_tokens, model_name=model_name, state=state)
 
     answer = response["parsed"]
+    print(f"adaptive select answer: {answer}")
     desired_option = answer.get("desired_option")
     return desired_option, state
 
@@ -4694,29 +4769,67 @@ If asked how the job was found, prefer "Other", "Job Board", "Website", or the c
     return complete, state
 
 
-def quick_time_process(current_answer: dict, date_type: str, old_encoded_bytes: str, old_boxes_details: list[dict], old_page_height: int, cut_off_height: int, state: ApplicationState):
+def quick_time_process(
+    current_answer: list,
+    date_type: str,
+    old_encoded_bytes: str,
+    old_boxes_details: list[dict],
+    old_page_height: int,
+    cut_off_height: int,
+    state: ApplicationState
+):
     page = state["current_page"]["page"]
-    active_element = page.locator(":focus")
-    has_type = False
 
-    if date_type not in ["date", "month"]:
+    active_element = None
+    date_type = None
+
+    for frame in page.frames:
+        try:
+            element = frame.evaluate_handle("""
+                () => {
+                    if (!document.hasFocus()) {
+                        return null;
+                    }
+
+                    let element = document.activeElement;
+
+                    while (element?.shadowRoot?.activeElement) {
+                        element = element.shadowRoot.activeElement;
+                    }
+
+                    if (!element) {
+                        return null;
+                    }
+
+                    const tagName = element.tagName.toLowerCase();
+
+                    if (["iframe", "frame", "body", "html"].includes(tagName)) {
+                        return null;
+                    }
+
+                    const inputType = element.getAttribute("type");
+
+                    if (tagName !== "input" || !["date", "month"].includes(inputType)) {
+                        return null;
+                    }
+
+                    return element;
+                }
+            """).as_element()
+
+            if element is not None:
+                active_element = element
+                date_type = active_element.get_attribute("type")
+                break
+
+        except Exception as e:
+            print(f"Quick time active element error: {e}")
+
+    if active_element is None or date_type not in ["date", "month"]:
         return False, state
 
-    if active_element.count() == 1:
-        tag_name = active_element.evaluate("(element) => element.tagName.toLowerCase()")
-        element_type = active_element.get_attribute("type")
-        has_type = tag_name == "input" and element_type == date_type
-
-    if not has_type:
-        active_element = page.evaluate_handle("document.activeElement").as_element()
-
-        if active_element:
-            tag_name = active_element.evaluate("(element) => element.tagName.toLowerCase()")
-            element_type = active_element.get_attribute("type")
-            has_type = tag_name == "input" and element_type == date_type
-
-    if not has_type:
-        return False, state
+    print(f"Quick time active element: {active_element}")
+    print(f"Quick time date type: {date_type}")
 
     prompt = f"""
 
@@ -5106,6 +5219,7 @@ If asked how the job was found, prefer "Other", "Job Board", "Website", or the c
     new_tokens, model_name = details_process(details=details)
     state = ai_token_tracker(new_tokens=new_tokens, model_name=model_name, state=state)
     answer = response["parsed"]
+    print(f"quick search answer: {answer}")
     list_text = answer.get("list_text")
     return list_text, state
 
@@ -5409,6 +5523,640 @@ def quick_smart_recruiters_time_process(current_answer: list, old_encoded_bytes:
 
     return complete, state
 
+def get_smart_recruiters_options(dropdown):
+    option_script = """
+    (element) => {
+        function findOptions(root) {
+            let options = [...root.querySelectorAll("spl-select-option")];
+
+            if (root.shadowRoot) {
+                options.push(...findOptions(root.shadowRoot));
+            }
+
+            for (const child of root.querySelectorAll("*")) {
+                if (child.shadowRoot) {
+                    options.push(...findOptions(child.shadowRoot));
+                }
+            }
+
+            return options;
+        }
+
+        return findOptions(element).map((option, index) => ({
+            index: index,
+            value: option.getAttribute("value"),
+            text: option.textContent.trim(),
+            disabled: option.hasAttribute("disabled"),
+            is_custom: option.getAttribute("value") === "#spl-custom-option"
+        }));
+    }
+    """
+
+    all_options = dropdown.evaluate(option_script)
+
+    options = [
+        option for option in all_options
+        if option["text"] and not option["disabled"]
+    ]
+
+    return options
+
+def click_smart_recruiters_option(dropdown, desired_option: dict):
+    click_script = """
+    (element, desiredOption) => {
+        function findOptions(root) {
+            let options = [...root.querySelectorAll("spl-select-option")];
+
+            if (root.shadowRoot) {
+                options.push(...findOptions(root.shadowRoot));
+            }
+
+            for (const child of root.querySelectorAll("*")) {
+                if (child.shadowRoot) {
+                    options.push(...findOptions(child.shadowRoot));
+                }
+            }
+
+            return options;
+        }
+
+        const options = findOptions(element);
+
+        const option = options.find(option =>
+            option.getAttribute("value") === desiredOption.value
+            && option.textContent.trim() === desiredOption.text
+            && !option.hasAttribute("disabled")
+        );
+
+        if (!option) {
+            return false;
+        }
+
+        option.click();
+
+        return true;
+    }
+    """
+
+    clicked = dropdown.evaluate(click_script, desired_option)
+
+    return clicked
+
+def quick_smart_recruiters_restricted_search_process(current_answer: list, active_element, dropdown, old_encoded_bytes: str, old_boxes_details: list[dict], old_page_height: int, cut_off_height: int, state: ApplicationState):
+    page = state["current_page"]["page"]
+
+    incorrect_searches = []
+
+    search_answer = current_answer.copy()
+
+    search_answer.append(
+        "If we are searching for a university this must be the exact "
+        "university name of what it is in real life, the search restrictions "
+        "are very specific for SmartRecruiters."
+    )
+
+    options = [
+        option for option in get_smart_recruiters_options(dropdown)
+        if not option["is_custom"]
+    ]
+
+    selected_option = None
+
+    # Check the options that are already available
+    if options:
+        total_options = [option["text"] for option in options]
+
+        print(f"SmartRecruiters Initial Options: {total_options}")
+
+        desired_option, state = adaptive_select_process(
+            current_answer=current_answer,
+            total_options=total_options,
+            old_encoded_bytes=old_encoded_bytes,
+            old_boxes_details=old_boxes_details,
+            old_page_height=old_page_height,
+            cut_off_height=cut_off_height,
+            state=state
+        )
+
+        if (
+            isinstance(desired_option, int)
+            and not isinstance(desired_option, bool)
+            and desired_option >= 0
+            and desired_option < len(options)
+        ):
+            selected_option = options[desired_option]
+
+    # Search for additional options if no suitable option was found
+    for attempt in range(3):
+        if selected_option is not None:
+            break
+
+        print(f"SmartRecruiters Search Attempt: {attempt + 1}")
+
+        list_text, state = quick_search_process(
+            current_answer=search_answer,
+            incorrect_searches=incorrect_searches,
+            allowed_multiple_searches=False,
+            state=state
+        )
+
+        if not isinstance(list_text, list) or len(list_text) != 1:
+            return False, state
+
+        search_text = str(list_text[0]).strip()
+
+        if not search_text or search_text.lower() in [
+            str(search).lower() for search in incorrect_searches
+        ]:
+            return False, state
+
+        print(f"SmartRecruiters Search Text: {search_text}")
+
+        active_element.fill("")
+        page.keyboard.type(search_text)
+        page.wait_for_timeout(500)
+
+        options = [
+            option for option in get_smart_recruiters_options(dropdown)
+            if not option["is_custom"]
+        ]
+
+        if not options:
+            print("No SmartRecruiters options found")
+
+            incorrect_searches.append(search_text)
+            continue
+
+        total_options = [option["text"] for option in options]
+
+        print(f"SmartRecruiters Total Options: {total_options}")
+
+        desired_option, state = adaptive_select_process(
+            current_answer=current_answer,
+            total_options=total_options,
+            old_encoded_bytes=old_encoded_bytes,
+            old_boxes_details=old_boxes_details,
+            old_page_height=old_page_height,
+            cut_off_height=cut_off_height,
+            state=state
+        )
+
+        print(f"SmartRecruiters Desired Option: {desired_option}")
+
+        if (
+            not isinstance(desired_option, int)
+            or isinstance(desired_option, bool)
+            or desired_option < 0
+            or desired_option >= len(options)
+        ):
+            print("No suitable SmartRecruiters option found")
+
+            incorrect_searches.append(search_text)
+            continue
+
+        selected_option = options[desired_option]
+        break
+
+    if selected_option is None:
+        print("SmartRecruiters restricted search failed")
+        return False, state
+
+    desired_text = selected_option["text"]
+
+    print(f"SmartRecruiters Selected Option: {desired_text}")
+
+    clicked = click_smart_recruiters_option(
+        dropdown=dropdown,
+        desired_option=selected_option
+    )
+
+    if not clicked:
+        return False, state
+
+    complete, state = review_quick_process(
+        current_answer=current_answer,
+        desired_text=desired_text,
+        old_encoded_bytes=old_encoded_bytes,
+        old_boxes_details=old_boxes_details,
+        old_page_height=old_page_height,
+        cut_off_height=cut_off_height,
+        state=state
+    )
+
+    return complete, state
+
+def quick_smart_recruiters_custom_search_process(current_answer: list, active_element, dropdown, old_encoded_bytes: str, old_boxes_details: list[dict], old_page_height: int, cut_off_height: int, state: ApplicationState):
+    page = state["current_page"]["page"]
+
+    search_answer = current_answer.copy()
+
+    search_answer.append(
+        "This SmartRecruiters search field allows custom values. "
+        "Return the entire exact answer that should be entered into "
+        "the current question. Do not return a partial search term, "
+        "abbreviation, shortened answer, or alternative search query. "
+        "The text you return may be selected directly as the final answer. "
+        "If the question asks for a university, return the complete "
+        "official university name."
+    )
+
+    list_text, state = quick_search_process(
+        current_answer=search_answer,
+        incorrect_searches=[],
+        allowed_multiple_searches=False,
+        state=state
+    )
+
+    if not isinstance(list_text, list) or len(list_text) != 1:
+        return False, state
+
+    search_text = str(list_text[0]).strip()
+
+    if not search_text:
+        return False, state
+
+    print(f"SmartRecruiters Custom Search Text: {search_text}")
+
+    active_element.click()
+    active_element.fill("")
+    page.keyboard.type(search_text)
+
+    page.wait_for_timeout(1000)
+
+    normalized_search_text = " ".join(search_text.split()).casefold()
+
+    selected_option = None
+
+    dropdown_script = """
+    (element) => {
+        let current = element;
+
+        while (current) {
+            if (current.tagName?.toLowerCase() === "spl-dropdown") {
+                return current;
+            }
+
+            current = current.parentElement || current.getRootNode()?.host;
+        }
+
+        return null;
+    }
+    """
+
+    for attempt in range(5):
+        print(f"SmartRecruiters Custom Option Attempt: {attempt + 1}")
+
+        active_element = page.evaluate_handle("""
+            () => {
+                let active = document.activeElement;
+
+                while (active?.shadowRoot?.activeElement) {
+                    active = active.shadowRoot.activeElement;
+                }
+
+                return active;
+            }
+        """).as_element()
+
+        if active_element is None:
+            return False, state
+
+        current_value = active_element.evaluate(
+            "(element) => element.value"
+        )
+
+        print(f"SmartRecruiters Current Input Value: {current_value}")
+
+        if not isinstance(current_value, str):
+            return False, state
+
+        normalized_current_value = " ".join(
+            current_value.split()
+        ).casefold()
+
+        if normalized_current_value != normalized_search_text:
+            print("SmartRecruiters input does not match desired text")
+            return False, state
+
+        dropdown_handle = active_element.evaluate_handle(dropdown_script)
+        dropdown = dropdown_handle.as_element()
+
+        if not dropdown:
+            print("SmartRecruiters dropdown not found")
+            return False, state
+
+        options = get_smart_recruiters_options(dropdown)
+
+        print(f"SmartRecruiters All Options: {options}")
+
+        exact_option = None
+        custom_option = None
+
+        for option in options:
+            normalized_option_text = " ".join(
+                option["text"].split()
+            ).casefold()
+
+            normalized_option_value = " ".join(
+                str(option.get("value") or "").split()
+            ).casefold()
+
+            if option["is_custom"]:
+                if normalized_option_text == normalized_search_text:
+                    custom_option = option
+
+                continue
+
+            if (
+                normalized_option_value == normalized_search_text
+                or normalized_option_text == normalized_search_text
+            ):
+                exact_option = option
+                break
+
+        if exact_option is not None:
+            print("Found exact suggested SmartRecruiters option")
+
+            selected_option = exact_option
+            break
+
+        if custom_option is not None:
+            print("Using custom SmartRecruiters option")
+
+            selected_option = custom_option
+            break
+
+        if attempt < 4:
+            page.wait_for_timeout(500)
+
+    if selected_option is None:
+        print("No exact suggested or custom SmartRecruiters option found")
+        return False, state
+
+    print(f"SmartRecruiters Selected Option: {selected_option}")
+
+    clicked = click_smart_recruiters_option(
+        dropdown=dropdown,
+        desired_option=selected_option
+    )
+
+    if not clicked:
+        print("Failed to click SmartRecruiters option")
+        return False, state
+
+    page.wait_for_timeout(500)
+
+    complete, state = review_quick_process(
+        current_answer=current_answer,
+        desired_text=search_text,
+        old_encoded_bytes=old_encoded_bytes,
+        old_boxes_details=old_boxes_details,
+        old_page_height=old_page_height,
+        cut_off_height=cut_off_height,
+        state=state
+    )
+
+    return complete, state
+
+def quick_smart_recruiters_select_or_search_process(current_answer: list, old_encoded_bytes: str, old_boxes_details: list[dict], old_page_height: int, cut_off_height: int, state: ApplicationState):
+    page = state["current_page"]["page"]
+
+    active_element = page.locator(":focus")
+    has_type = False
+
+    check_script = """
+    (element) => {
+        return element.tagName.toLowerCase() === "input"
+            && element.type === "text"
+            && element.getAttribute("role") === "combobox"
+            && ["list", "both"].includes(element.getAttribute("aria-autocomplete"))
+            && element.getAttribute("aria-haspopup") === "listbox";
+    }
+    """
+
+    if active_element.count() == 1:
+        has_type = active_element.evaluate(check_script)
+
+    if not has_type:
+        focus_script = """
+        () => {
+            let active = document.activeElement;
+
+            while (active?.shadowRoot?.activeElement) {
+                active = active.shadowRoot.activeElement;
+            }
+
+            return active;
+        }
+        """
+
+        active_element = page.evaluate_handle(focus_script).as_element()
+
+        if active_element:
+            has_type = active_element.evaluate(check_script)
+
+    if not has_type:
+        return False, state
+
+    dropdown_script = """
+    (element) => {
+        let current = element;
+
+        while (current) {
+            if (current.tagName?.toLowerCase() === "spl-dropdown") {
+                return current;
+            }
+
+            current = current.parentElement || current.getRootNode()?.host;
+        }
+
+        return null;
+    }
+    """
+
+    dropdown_handle = active_element.evaluate_handle(dropdown_script)
+    dropdown = dropdown_handle.as_element()
+
+    if not dropdown:
+        return False, state
+
+    custom_values_script = """
+    (element) => {
+        let current = element;
+
+        while (current) {
+            if (current.tagName?.toLowerCase() === "spl-autocomplete") {
+                return current.hasAttribute("allowcustomvalues");
+            }
+
+            current = current.parentElement || current.getRootNode()?.host;
+        }
+
+        return false;
+    }
+    """
+
+    allow_custom_values = active_element.evaluate(custom_values_script)
+
+    print(f"SmartRecruiters Allow Custom Values: {allow_custom_values}")
+
+    if allow_custom_values:
+        print("Going through SmartRecruiters custom quick search process")
+
+        complete, state = quick_smart_recruiters_custom_search_process(
+            current_answer=current_answer,
+            active_element=active_element,
+            dropdown=dropdown,
+            old_encoded_bytes=old_encoded_bytes,
+            old_boxes_details=old_boxes_details,
+            old_page_height=old_page_height,
+            cut_off_height=cut_off_height,
+            state=state
+        )
+
+    else:
+        print("Going through SmartRecruiters restricted quick search process")
+
+        complete, state = quick_smart_recruiters_restricted_search_process(
+            current_answer=current_answer,
+            active_element=active_element,
+            dropdown=dropdown,
+            old_encoded_bytes=old_encoded_bytes,
+            old_boxes_details=old_boxes_details,
+            old_page_height=old_page_height,
+            cut_off_height=cut_off_height,
+            state=state
+        )
+
+    return complete, state
+from datetime import date
+
+
+def quick_smart_recruiters_time_process(current_answer: list, old_encoded_bytes: str, old_boxes_details: list[dict], old_page_height: int, cut_off_height: int, state: ApplicationState):
+    page = state["current_page"]["page"]
+
+    active_element = page.locator(":focus")
+    has_type = False
+
+    check_script = """
+    (element) => {
+        return element.tagName.toLowerCase() === "input"
+            && element.type === "text"
+            && element.hasAttribute("data-input")
+            && element.classList.contains("flatpickr-input")
+            && element.getAttribute("aria-haspopup") === "grid";
+    }
+    """
+
+    if active_element.count() == 1:
+        has_type = active_element.evaluate(check_script)
+
+    if not has_type:
+        focus_script = """
+        () => {
+            let active = document.activeElement;
+
+            while (active?.shadowRoot?.activeElement) {
+                active = active.shadowRoot.activeElement;
+            }
+
+            return active;
+        }
+        """
+
+        active_element = page.evaluate_handle(focus_script).as_element()
+
+        if active_element:
+            has_type = active_element.evaluate(check_script)
+
+    if not has_type:
+        return False, state
+
+    flatpickr_script = """
+    (element) => {
+        let current = element;
+
+        while (current) {
+            if (current._flatpickr) {
+                return true;
+            }
+
+            current = current.parentElement || current.getRootNode()?.host;
+        }
+
+        return false;
+    }
+    """
+
+    has_flatpickr = active_element.evaluate(flatpickr_script)
+
+    if not has_flatpickr:
+        return False, state
+
+    date_type = "day"
+
+    year, month, day, state = adaptive_quick_time_process(
+        current_answer=current_answer,
+        date_type=date_type,
+        state=state
+    )
+
+    try:
+        year = int(year)
+        month = int(month)
+        day = int(day)
+
+        selected_date = date(year, month, day)
+        date_value = selected_date.strftime("%Y-%m-%d")
+
+    except (TypeError, ValueError, OverflowError):
+        return False, state
+
+    print(f"SmartRecruiters desired date: {date_value}")
+
+    set_date_script = """
+    (element, dateValue) => {
+        let current = element;
+
+        while (current) {
+            if (current._flatpickr) {
+                const fp = current._flatpickr;
+
+                fp.setDate(dateValue, true, "Y-m-d");
+
+                return {
+                    success: fp.selectedDates.length > 0
+                        && fp.formatDate(fp.selectedDates[0], "Y-m-d") === dateValue,
+                    value: element.value
+                };
+            }
+
+            current = current.parentElement || current.getRootNode()?.host;
+        }
+
+        return {success: false, value: null};
+    }
+    """
+
+    result = active_element.evaluate(set_date_script, date_value)
+
+    if not result["success"]:
+        return False, state
+
+    print(f"SmartRecruiters entered date: {result['value']}")
+
+    complete, state = review_quick_process(
+        current_answer=current_answer,
+        desired_text=date_value,
+        old_encoded_bytes=old_encoded_bytes,
+        old_boxes_details=old_boxes_details,
+        old_page_height=old_page_height,
+        cut_off_height=cut_off_height,
+        state=state
+    )
+
+    return complete, state
+
 def adaptive_quick_icims_select_process(current_answer: list, total_options: list[str], incorrect_searches: list, searchable: bool, state: ApplicationState):
     page = state["current_page"]["page"]
     prompt = f"""
@@ -5524,11 +6272,249 @@ If asked how the job was found, prefer "Other", "Job Board", "Website", or the c
     list_text = answer.get("list_text")
     return desired_option, list_text, state
 
+def adaptive_quick_icims_select_process(current_answer: list, total_options: list[str], incorrect_searches: list, searchable: bool, state: ApplicationState):
+
+    total = []
+
+    for i in range(len(total_options)):
+        total.append({
+            "option": i,
+            "option_text": total_options[i]
+        })
+
+    print("Starting adaptive quick iCIMS select process")
+    print(f"Adaptive iCIMS current question: {current_answer}")
+    print(f"Adaptive iCIMS total options: {total}")
+    print(f"Adaptive iCIMS incorrect searches: {incorrect_searches}")
+    print(f"Adaptive iCIMS searchable: {searchable}")
+
+    prompt = f"""
+You're an AI Applicant Helper in the adaptive quick iCIMS select process.
+
+You will look at the current question, total options, and user profile,
+and determine whether any of the available options correctly answer
+the current question based on the user profile.
+
+Current Question: {current_answer}
+
+Total Options: {total}
+
+Incorrect Searches: {incorrect_searches}
+
+Searchable: {searchable}
+
+IMPORTANT:
+
+The available options may represent only a limited subset of all
+possible dropdown options.
+
+For example, the dropdown may initially display only the first
+25 options even though hundreds of options are available.
+
+Do not assume that the desired option does not exist simply because
+it is missing from Total Options.
+
+OPTION SELECTION:
+
+1. Determine the correct answer based on the current question
+   and user profile.
+
+2. If an available option correctly answers the current question,
+   return its exact zero-based option index.
+
+3. Use the provided option number. Do not create your own index.
+
+4. If Searchable is True and the correct option is not available,
+   generate a search term to find the correct option.
+
+5. Never select an incorrect option simply because the correct
+   option is not currently displayed.
+
+6. If Searchable is False, select the available option that best
+   truthfully answers the question. If no suitable option exists,
+   return null for desired_option and an empty list_text.
+
+SEARCH INSTRUCTIONS:
+
+1. Only search if Searchable is True.
+
+2. The search must be one word that has the highest probability
+   of finding the desired option.
+
+3. Prefer a distinctive word from the desired answer.
+
+4. Look at Incorrect Searches and never repeat a previous search.
+
+5. If previous searches were unsuccessful, try a different word
+   that could retrieve the desired option.
+
+6. If no options are currently available, you may still generate
+   a search term if Searchable is True.
+
+7. Return only one search term at a time.
+
+8. Do not return both a desired option and a search term.
+
+SEARCH EXAMPLES:
+
+Desired Answer: North Carolina
+Available Options: Alabama through Michigan
+Incorrect Searches: []
+Desired Search: north
+
+Desired Answer: North Carolina
+Incorrect Searches: ["north"]
+Desired Search: carolina
+
+Desired Answer: Computer Science
+Incorrect Searches: []
+Desired Search: computer
+
+Desired Answer: Computer Science
+Incorrect Searches: ["computer"]
+Desired Search: science
+
+Desired Answer: University of North Carolina at Charlotte
+Incorrect Searches: []
+Desired Search: charlotte
+
+Desired Answer: University of North Carolina at Charlotte
+Incorrect Searches: ["charlotte"]
+Desired Search: carolina
+
+EXAMPLE RESPONSES:
+
+Example Response 1 - Correct option is available:
+
+{{"desired_option": 20, "list_text": []}}
+
+Example Response 2 - Correct option is not available and searching is allowed:
+
+{{"desired_option": null, "list_text": ["north"]}}
+
+Example Response 3 - Previous search was unsuccessful:
+
+{{"desired_option": null, "list_text": ["carolina"]}}
+
+Example Response 4 - No suitable option or search is available:
+
+{{"desired_option": null, "list_text": []}}
+
+USER PROFILE
+
+Account:
+
+email={state["email"]}
+
+Personal:
+
+first_name={state["first_name"]}
+
+last_name={state["last_name"]}
+
+phone={state["phone_number"]}
+
+Address:
+
+address1={state["address_line1"]}
+
+address2={state["address_line2"]}
+
+city={state["city"]}
+
+state={state["user_state"]}
+
+zip={state["zip_code"]}
+
+country={state["country"]}
+
+date={state["date"]}
+
+Eligibility:
+
+work_authorized={state["work_authorized"]}
+
+requires_sponsorship={state["requires_sponsorship"]}
+
+Self-ID:
+
+veteran={state["veteran"]}
+
+disability={state["disability"]}
+
+Professional:
+
+linkedin={state["linkedin_url"]}
+
+github={state["github_url"]}
+
+portfolio={state["portfolio_url"]}
+
+Work Experience:
+
+{state["work_experience"]}
+
+Education:
+
+{state["education"]}
+
+Resume:
+
+{state["resume_text"]}
+
+Cover Letter:
+
+{state["cover_letter_text"]}
+
+If asked how the job was found, prefer "Other", "Job Board",
+"Website", or the closest equivalent.
+"""
+
+    response = quick_select_process_llm2.invoke([
+        {
+            "role": "user",
+            "content": [
+                {"type": "text", "text": prompt}
+            ]
+        }
+    ])
+
+    state["total_ai_calls"] += 1
+
+    print(f"total ai calls: {state['total_ai_calls']}")
+
+    details = response["raw"]
+
+    new_tokens, model_name = details_process(
+        details=details
+    )
+
+    state = ai_token_tracker(
+        new_tokens=new_tokens,
+        model_name=model_name,
+        state=state
+    )
+
+    answer = response["parsed"]
+
+    print(f"Adaptive iCIMS parsed answer: {answer}")
+
+    desired_option = answer.get("desired_option")
+    list_text = answer.get("list_text")
+
+    print(f"Adaptive iCIMS desired option: {desired_option}")
+    print(f"Adaptive iCIMS list text: {list_text}")
+
+    return desired_option, list_text, state
+
 def quick_icimis_select_or_search_process(current_answer: list, old_encoded_bytes: str, old_boxes_details: list[dict], old_page_height: int, cut_off_height: int, state: ApplicationState):
     page = state["current_page"]["page"]
 
-    # First method: Find the focused element through Playwright.
-    active_element = page.locator(":focus")
+    print("Starting quick iCIMS select or search process")
+    print(f"Current answer: {current_answer}")
+
+    active_element = None
+    active_frame = None
     has_type = False
 
     check_script = """
@@ -5538,13 +6524,34 @@ def quick_icimis_select_or_search_process(current_answer: list, old_encoded_byte
     }
     """
 
-    if active_element.count() == 1:
-        has_type = active_element.evaluate(check_script)
+    # First method: Find the focused element through Playwright.
+    for frame in page.frames:
+        try:
+            if not frame.evaluate("() => document.hasFocus()"):
+                continue
+
+            focused = frame.locator(":focus")
+
+            if focused.count() == 1:
+                has_type = focused.evaluate(check_script)
+
+                if has_type:
+                    active_element = focused
+                    active_frame = frame
+                    print("iCIMS active element found through Playwright")
+                    break
+
+        except Exception as e:
+            print(f"iCIMS Playwright focus error: {e}")
 
     # Second method: Find the deeply focused element.
     if not has_type:
         focus_script = """
         () => {
+            if (!document.hasFocus()) {
+                return null;
+            }
+
             let active = document.activeElement;
 
             while (active?.shadowRoot?.activeElement) {
@@ -5555,34 +6562,107 @@ def quick_icimis_select_or_search_process(current_answer: list, old_encoded_byte
         }
         """
 
-        active_element = page.evaluate_handle(focus_script).as_element()
+        for frame in page.frames:
+            try:
+                focused = frame.evaluate_handle(focus_script).as_element()
 
-        if active_element:
-            has_type = active_element.evaluate(check_script)
+                if focused is not None:
+                    has_type = focused.evaluate(check_script)
+
+                    if has_type:
+                        active_element = focused
+                        active_frame = frame
+                        print("iCIMS active element found through JavaScript")
+                        break
+
+            except Exception as e:
+                print(f"iCIMS JavaScript focus error: {e}")
+
+    print(f"iCIMS has type: {has_type}")
+
+    if not has_type or active_element is None or active_frame is None:
+        print("No compatible iCIMS active element found")
+        return False, state
+
+    print(f"iCIMS active frame URL: {active_frame.url}")
 
     # Find the currently visible iCIMS dropdown.
     dropdown_script = """
-    () => {
-        const results = [...document.querySelectorAll("ul.dropdown-results")]
-            .find(element => {
-                const style = getComputedStyle(element);
+    (element) => {
+        const isVisible = (el) => {
+            if (!el) return false;
 
-                return element.getClientRects().length > 0
-                    && style.visibility !== "hidden"
-                    && style.display !== "none";
-            });
+            const style = getComputedStyle(el);
 
-        if (!results) return null;
+            return el.getClientRects().length > 0
+                && style.visibility !== "hidden"
+                && style.display !== "none";
+        };
 
-        const searchInput = [...document.querySelectorAll("input.dropdown-search")]
-            .find(input => {
-                const style = getComputedStyle(input);
+        const visibleResults = [
+            ...document.querySelectorAll("ul.dropdown-results")
+        ].filter(isVisible);
 
-                return input.getAttribute("aria-controls") === results.id
-                    && input.getClientRects().length > 0
-                    && style.visibility !== "hidden"
-                    && style.display !== "none";
-            });
+        let results = null;
+
+        // First method: Find results using aria-controls.
+        const controls = element.getAttribute("aria-controls");
+
+        if (controls) {
+            const controlled = document.getElementById(controls);
+
+            if (
+                controlled &&
+                controlled.matches("ul.dropdown-results") &&
+                isVisible(controlled)
+            ) {
+                results = controlled;
+            }
+        }
+
+        // Second method: Check if active element is inside results.
+        if (!results) {
+            const closestResults = element.closest("ul.dropdown-results");
+
+            if (isVisible(closestResults)) {
+                results = closestResults;
+            }
+        }
+
+        // Third method: Find results inside dropdown container.
+        if (!results) {
+            const container = element.closest(
+                ".dropdown-container, .icimsDropdown"
+            );
+
+            if (container) {
+                const containerResults = [
+                    ...container.querySelectorAll("ul.dropdown-results")
+                ].filter(isVisible);
+
+                if (containerResults.length === 1) {
+                    results = containerResults[0];
+                }
+            }
+        }
+
+        // Fourth method: Use the only visible dropdown.
+        if (!results && visibleResults.length === 1) {
+            results = visibleResults[0];
+        }
+
+        if (!results || !results.id) {
+            return null;
+        }
+
+        const searchInput = [
+            ...document.querySelectorAll("input.dropdown-search")
+        ].find(input => {
+            return input.getAttribute("aria-controls") === results.id
+                && isVisible(input)
+                && !input.disabled
+                && !input.readOnly;
+        });
 
         return {
             results_id: results.id,
@@ -5591,33 +6671,67 @@ def quick_icimis_select_or_search_process(current_answer: list, old_encoded_byte
     }
     """
 
-    dropdown_details = page.evaluate(dropdown_script)
+    try:
+        dropdown_details = active_element.evaluate(dropdown_script)
+
+    except Exception as e:
+        print(f"iCIMS dropdown detection error: {e}")
+        return False, state
+
+    print(f"iCIMS dropdown details: {dropdown_details}")
 
     if not dropdown_details:
+        print("No compatible visible iCIMS dropdown found")
         return False, state
 
     results_id = dropdown_details["results_id"]
     searchable = dropdown_details["searchable"]
 
-    # Retrieve all available options from the active dropdown.
+    print(f"iCIMS results ID: {results_id}")
+    print(f"iCIMS searchable: {searchable}")
+
+    # Retrieve all selectable DOM options.
+    # Do not limit retrieval to visible options.
     options_script = """
     (resultsId) => {
         const results = document.getElementById(resultsId);
 
         if (!results) return [];
 
-        return [...results.querySelectorAll("li.dropdown-result.result-selectable")]
-            .filter(element => {
-                const style = getComputedStyle(element);
+        return [
+            ...results.querySelectorAll(
+                "li.dropdown-result.result-selectable"
+            )
+        ]
+        .filter(element => {
+            return element.getAttribute("aria-disabled") !== "true"
+                && element.textContent.trim() !== "";
+        })
+        .map(element => ({
+            text: element.textContent.trim(),
+            id: element.id
+        }));
+    }
+    """
 
-                return element.getClientRects().length > 0
-                    && style.visibility !== "hidden"
-                    && style.display !== "none";
-            })
-            .map(element => ({
-                text: element.textContent.trim(),
-                id: element.id
-            }));
+    # Additional dropdown information for debugging.
+    dropdown_debug_script = """
+    (resultsId) => {
+        const results = document.getElementById(resultsId);
+
+        if (!results) return null;
+
+        return {
+            total_children: results.children.length,
+            total_li: results.querySelectorAll("li").length,
+            total_selectable: results.querySelectorAll(
+                "li.dropdown-result.result-selectable"
+            ).length,
+            scroll_height: results.scrollHeight,
+            client_height: results.clientHeight,
+            scroll_top: results.scrollTop,
+            scrollable: results.scrollHeight > results.clientHeight
+        };
     }
     """
 
@@ -5625,87 +6739,688 @@ def quick_icimis_select_or_search_process(current_answer: list, old_encoded_byte
 
     # Initial evaluation + maximum of 3 searches.
     for attempt in range(4):
-        time.sleep(5)
 
-        options = page.evaluate(options_script, results_id)
-        total_options = [option["text"] for option in options]
+        print(f"iCIMS attempt: {attempt + 1}/4")
+        print(f"iCIMS incorrect searches: {incorrect_searches}")
 
-        if not total_options and not searchable:
+        if attempt == 0:
+            time.sleep(5)
+
+        try:
+            options = active_frame.evaluate(
+                options_script,
+                results_id
+            )
+
+            dropdown_debug = active_frame.evaluate(
+                dropdown_debug_script,
+                results_id
+            )
+
+        except Exception as e:
+            print(f"iCIMS option retrieval error: {e}")
             return False, state
 
-        desired_option, list_text, state = adaptive_quick_icims_select_process(current_answer=current_answer, total_options=total_options, incorrect_searches=incorrect_searches, searchable=searchable, state=state)
+        total_options = [option["text"] for option in options]
+
+        print(f"iCIMS dropdown debug: {dropdown_debug}")
+        print(f"iCIMS total options count: {len(total_options)}")
+        print(f"iCIMS total options: {total_options}")
+
+        if not total_options and not searchable:
+            print("No options available and dropdown is not searchable")
+            return False, state
+
+        desired_option, list_text, state = adaptive_quick_icims_select_process(
+            current_answer=current_answer,
+            total_options=total_options,
+            incorrect_searches=incorrect_searches,
+            searchable=searchable,
+            state=state
+        )
+
+        print(f"iCIMS desired option: {desired_option}")
+        print(f"iCIMS list text: {list_text}")
 
         # Select one of the available options.
         if desired_option is not None:
+
+            if isinstance(desired_option, bool):
+                print("Invalid iCIMS desired option")
+                return False, state
+
             try:
+                if isinstance(desired_option, float) and not desired_option.is_integer():
+                    return False, state
+
                 desired_option = int(desired_option)
+
             except (TypeError, ValueError):
+                print("Could not convert desired option to integer")
                 return False, state
 
             if not 0 <= desired_option < len(options):
+                print(f"iCIMS desired option out of range: {desired_option}")
                 return False, state
 
             selected_option = options[desired_option]
             desired_text = selected_option["text"]
             option_id = selected_option["id"]
 
-            clicked = page.evaluate("""
-            ({resultsId, optionId, desiredText}) => {
-                const results = document.getElementById(resultsId);
-                const option = document.getElementById(optionId);
+            print(f"iCIMS selected option: {selected_option}")
+            print(f"iCIMS desired text: {desired_text}")
+            print(f"iCIMS option ID: {option_id}")
 
-                if (!results || !option || !results.contains(option)) return false;
-                if (option.textContent.trim() !== desiredText) return false;
-
-                option.click();
-                return true;
-            }
-            """, {"resultsId": results_id, "optionId": option_id, "desiredText": desired_text})
-
-            if not clicked:
+            if not desired_text:
+                print("iCIMS desired text is empty")
                 return False, state
 
-            complete, state = review_quick_process(current_answer=current_answer, desired_text=desired_text, old_encoded_bytes=old_encoded_bytes, old_boxes_details=old_boxes_details, old_page_height=old_page_height, cut_off_height=cut_off_height, state=state)
+            try:
+                clicked = active_frame.evaluate("""
+                    ({resultsId, optionId, desiredText, desiredIndex}) => {
+                        const results = document.getElementById(resultsId);
+
+                        if (!results) return false;
+
+                        const options = [
+                            ...results.querySelectorAll(
+                                "li.dropdown-result.result-selectable"
+                            )
+                        ].filter(element => {
+                            return element.getAttribute("aria-disabled") !== "true"
+                                && element.textContent.trim() !== "";
+                        });
+
+                        let option = null;
+
+                        // First method: Select using the option ID.
+                        if (optionId) {
+                            option = document.getElementById(optionId);
+
+                            if (!options.includes(option)) {
+                                option = null;
+                            }
+                        }
+
+                        // Second method: Select using the option index.
+                        if (!option) {
+                            option = options[desiredIndex];
+                        }
+
+                        if (!option || !results.contains(option)) {
+                            return false;
+                        }
+
+                        if (option.textContent.trim() !== desiredText) {
+                            return false;
+                        }
+
+                        // Bring the option into view.
+                        option.scrollIntoView({
+                            block: "nearest",
+                            inline: "nearest"
+                        });
+
+                        const style = getComputedStyle(option);
+
+                        if (
+                            option.getClientRects().length === 0 ||
+                            style.visibility === "hidden" ||
+                            style.display === "none"
+                        ) {
+                            return false;
+                        }
+
+                        option.click();
+
+                        return true;
+                    }
+                """, {
+                    "resultsId": results_id,
+                    "optionId": option_id,
+                    "desiredText": desired_text,
+                    "desiredIndex": desired_option
+                })
+
+            except Exception as e:
+                print(f"iCIMS option click error: {e}")
+                return False, state
+
+            print(f"iCIMS option clicked: {clicked}")
+
+            if not clicked:
+                print("Failed to click iCIMS desired option")
+                return False, state
+
+            print("Going through iCIMS review quick process")
+
+            complete, state = review_quick_process(
+                current_answer=current_answer,
+                desired_text=desired_text,
+                old_encoded_bytes=old_encoded_bytes,
+                old_boxes_details=old_boxes_details,
+                old_page_height=old_page_height,
+                cut_off_height=cut_off_height,
+                state=state
+            )
+
+            print(f"iCIMS quick process complete: {complete}")
 
             return complete, state
 
-        # Stop if searching is unavailable or all 3 searches have been used.
-        if not searchable or attempt == 3:
+        # Stop if searching is unavailable.
+        if not searchable:
+            print("iCIMS dropdown is not searchable")
+            return False, state
+
+        # Stop if all 3 searches have been used.
+        if attempt == 3:
+            print("iCIMS maximum search attempts reached")
             return False, state
 
         if not isinstance(list_text, list) or not list_text:
+            print("No valid iCIMS search text returned")
             return False, state
 
-        search_text = str(list_text[0]).strip().lower()
-
-        if not search_text or search_text in incorrect_searches:
+        if not isinstance(list_text[0], str):
+            print("Invalid iCIMS search text type")
             return False, state
 
-        # Clear the current search using keyboard actions.
-        for i in range(1000):
-            page.keyboard.press("ArrowRight")
+        search_text = list_text[0].strip().lower()
 
-        for i in range(1000):
-            page.keyboard.press("Backspace")
+        print(f"iCIMS desired search text: {search_text}")
 
-        # Type the new search term.
-        page.keyboard.type(search_text)
+        if not search_text:
+            print("iCIMS search text is empty")
+            return False, state
+
+        if search_text in incorrect_searches:
+            print(f"iCIMS search already attempted: {search_text}")
+            return False, state
+
+        # Find the search input associated with the dropdown.
+        try:
+            search_input = active_frame.locator(
+                "input.dropdown-search:visible"
+            )
+
+            desired_search_input = None
+
+            print(f"iCIMS visible search inputs: {search_input.count()}")
+
+            for i in range(search_input.count()):
+                current_input = search_input.nth(i)
+
+                controls = current_input.get_attribute("aria-controls")
+
+                print(f"iCIMS search input {i} controls: {controls}")
+
+                if controls == results_id:
+                    desired_search_input = current_input
+                    break
+
+            if desired_search_input is None:
+                print("Could not locate associated iCIMS search input")
+                return False, state
+
+            if not desired_search_input.is_editable():
+                print("iCIMS search input is not editable")
+                return False, state
+
+            print("Found associated iCIMS search input")
+
+            before_text = desired_search_input.input_value()
+
+            print(f"iCIMS previous search text: {before_text}")
+            print(f"iCIMS options before search: {total_options}")
+
+            # Focus the actual search input.
+            desired_search_input.click(timeout=3000)
+
+            # Clear the current search.
+            desired_search_input.press("ControlOrMeta+a")
+            desired_search_input.press("Backspace")
+
+            cleared_text = desired_search_input.input_value()
+
+            print(f"iCIMS search after clearing: {cleared_text}")
+
+            if cleared_text:
+                print("iCIMS keyboard clearing failed, using fill")
+                desired_search_input.fill("", timeout=3000)
+
+            if desired_search_input.input_value():
+                print("Could not clear iCIMS search input")
+                return False, state
+
+            # Enter search through individual keyboard events.
+            desired_search_input.press_sequentially(
+                search_text,
+                delay=100,
+                timeout=5000
+            )
+
+            entered_text = desired_search_input.input_value()
+
+            print(f"iCIMS desired search text: {search_text}")
+            print(f"iCIMS actual entered text: {entered_text}")
+
+            if entered_text.strip().lower() != search_text:
+                print("iCIMS search text verification failed")
+                return False, state
+
+            # Wait for iCIMS to update the dropdown.
+            print("Waiting for iCIMS search results")
+
+            time.sleep(5)
+
+            new_options = active_frame.evaluate(
+                options_script,
+                results_id
+            )
+
+            new_total_options = [
+                option["text"] for option in new_options
+            ]
+
+            print(f"iCIMS options after search: {new_total_options}")
+            print(f"iCIMS new options count: {len(new_total_options)}")
+
+            options_changed = new_total_options != total_options
+
+            print(f"iCIMS search changed options: {options_changed}")
+
+            # Give delayed search results additional time.
+            if not options_changed:
+                print("iCIMS results unchanged, waiting an additional 3 seconds")
+
+                time.sleep(3)
+
+                new_options = active_frame.evaluate(
+                    options_script,
+                    results_id
+                )
+
+                new_total_options = [
+                    option["text"] for option in new_options
+                ]
+
+                options_changed = new_total_options != total_options
+
+                print(f"iCIMS delayed options: {new_total_options}")
+                print(f"iCIMS delayed options count: {len(new_total_options)}")
+                print(f"iCIMS delayed options changed: {options_changed}")
+
+            if not options_changed:
+                print("WARNING: iCIMS search did not change dropdown results")
+
+            if not new_total_options:
+                print("iCIMS search returned no options")
+
+        except Exception as e:
+            print(f"iCIMS search input error: {e}")
+            return False, state
 
         incorrect_searches.append(search_text)
 
+        print(f"iCIMS updated incorrect searches: {incorrect_searches}")
+
+    print("iCIMS quick process complete: False")
+
     return False, state
+
+def quick_icims_select_process(current_answer: list, old_encoded_bytes: str, old_boxes_details: list[dict], old_page_height: int, cut_off_height: int, state: ApplicationState):
+    page = state["current_page"]["page"]
+
+    print("Starting quick iCIMS select process")
+    print(f"Current answer: {current_answer}")
+
+    active_frame = None
+    dropdown_details = None
+
+    # Find the active iCIMS dropdown and its associated options.
+    dropdown_script = """
+    () => {
+        if (!document.hasFocus()) {
+            return null;
+        }
+
+        let active = document.activeElement;
+
+        while (active?.shadowRoot?.activeElement) {
+            active = active.shadowRoot.activeElement;
+        }
+
+        if (!active) return null;
+
+        const dropdown = active.closest(
+            'a.dropdown-select[role="combobox"]'
+        );
+
+        if (!dropdown) return null;
+
+        if (dropdown.getAttribute("aria-expanded") !== "true") {
+            return null;
+        }
+
+        const dropdownId = dropdown.id;
+
+        if (!dropdownId.endsWith("_icimsDropdown")) {
+            return null;
+        }
+
+        const baseId = dropdownId.replace(/_icimsDropdown$/, "");
+        const optionPrefix = `result-selectable_${baseId}_`;
+
+        const allOptions = [
+            ...document.querySelectorAll(
+                'li.dropdown-result.result-selectable[role="option"]'
+            )
+        ];
+
+        const matchingOptions = allOptions.filter(option => {
+            return option.id.startsWith(optionPrefix);
+        });
+
+        if (!matchingOptions.length) {
+            return null;
+        }
+
+        // Determine whether this dropdown has a search input.
+        const results = matchingOptions[0].closest("ul")
+            || matchingOptions[0].parentElement;
+
+        const searchable = [
+            ...document.querySelectorAll("input.dropdown-search")
+        ].some(input => {
+            const style = getComputedStyle(input);
+
+            return results
+                && results.id
+                && input.getAttribute("aria-controls") === results.id
+                && input.getClientRects().length > 0
+                && style.visibility !== "hidden"
+                && style.display !== "none"
+                && !input.disabled
+                && !input.readOnly;
+        });
+
+        const options = matchingOptions
+            .filter(option => {
+                return option.getAttribute("aria-disabled") !== "true"
+                    && option.getAttribute("dropdown-index") !== "-1"
+                    && option.textContent.trim() !== "";
+            })
+            .map(option => ({
+                id: option.id,
+                text: option.textContent.trim(),
+                dropdown_index: option.getAttribute("dropdown-index")
+            }));
+
+        return {
+            dropdown_id: dropdownId,
+            base_id: baseId,
+            option_prefix: optionPrefix,
+            all_options_count: allOptions.length,
+            searchable: searchable,
+            options: options
+        };
+    }
+    """
+
+    # Check the main page and all iframes.
+    for frame in page.frames:
+        try:
+            details = frame.evaluate(dropdown_script)
+
+            if details is not None:
+                active_frame = frame
+                dropdown_details = details
+                break
+
+        except Exception as e:
+            print(f"Quick iCIMS select detection error: {e}")
+
+    if active_frame is None or dropdown_details is None:
+        print("No compatible iCIMS select dropdown found")
+        return False, state
+
+    print(f"iCIMS active frame URL: {active_frame.url}")
+    print(f"iCIMS dropdown ID: {dropdown_details['dropdown_id']}")
+    print(f"iCIMS base ID: {dropdown_details['base_id']}")
+    print(f"iCIMS option prefix: {dropdown_details['option_prefix']}")
+    print(f"iCIMS all DOM options count: {dropdown_details['all_options_count']}")
+    print(f"iCIMS searchable: {dropdown_details['searchable']}")
+
+    # Searchable dropdowns should go through the other iCIMS process.
+    if dropdown_details["searchable"]:
+        print("iCIMS dropdown is searchable, exiting select process")
+        return False, state
+
+    dropdown_id = dropdown_details["dropdown_id"]
+    option_prefix = dropdown_details["option_prefix"]
+    options = dropdown_details["options"]
+
+    total_options = [option["text"] for option in options]
+
+    print(f"iCIMS total options count: {len(total_options)}")
+    print(f"iCIMS total options: {total_options}")
+    print(f"iCIMS option details: {options}")
+
+    if not total_options:
+        print("No selectable iCIMS options found")
+        return False, state
+
+    # Determine the desired option.
+    desired_option, list_text, state = adaptive_quick_icims_select_process(
+        current_answer=current_answer,
+        total_options=total_options,
+        incorrect_searches=[],
+        searchable=False,
+        state=state
+    )
+
+    print(f"iCIMS desired option: {desired_option}")
+    print(f"iCIMS list text: {list_text}")
+
+    if desired_option is None:
+        print("No suitable iCIMS option found")
+        return False, state
+
+    if isinstance(desired_option, bool):
+        print("Invalid iCIMS desired option")
+        return False, state
+
+    try:
+        if isinstance(desired_option, float) and not desired_option.is_integer():
+            print("Invalid iCIMS desired option index")
+            return False, state
+
+        desired_option = int(desired_option)
+
+    except (TypeError, ValueError):
+        print("Could not convert iCIMS desired option to integer")
+        return False, state
+
+    if not 0 <= desired_option < len(options):
+        print(f"iCIMS desired option out of range: {desired_option}")
+        return False, state
+
+    selected_option = options[desired_option]
+
+    desired_text = selected_option["text"]
+    option_id = selected_option["id"]
+    dropdown_index = selected_option["dropdown_index"]
+
+    print(f"iCIMS selected option: {selected_option}")
+    print(f"iCIMS desired text: {desired_text}")
+    print(f"iCIMS option ID: {option_id}")
+    print(f"iCIMS dropdown index: {dropdown_index}")
+
+    # Click the desired option using the tested ID-matching logic.
+    click_script = """
+    ({dropdownId, optionPrefix, optionId, desiredText, desiredIndex}) => {
+        const dropdown = document.getElementById(dropdownId);
+
+        if (!dropdown) return false;
+
+        if (dropdown.getAttribute("aria-expanded") !== "true") {
+            return false;
+        }
+
+        const options = [
+            ...document.querySelectorAll(
+                'li.dropdown-result.result-selectable[role="option"]'
+            )
+        ].filter(option => {
+            return option.id.startsWith(optionPrefix)
+                && option.getAttribute("aria-disabled") !== "true"
+                && option.getAttribute("dropdown-index") !== "-1"
+                && option.textContent.trim() !== "";
+        });
+
+        // First method: Find the exact option ID.
+        let selectedOption = document.getElementById(optionId);
+
+        if (!options.includes(selectedOption)) {
+            selectedOption = null;
+        }
+
+        // Second method: Find the option using its array index.
+        if (!selectedOption) {
+            selectedOption = options[desiredIndex];
+        }
+
+        if (!selectedOption) {
+            return false;
+        }
+
+        // Verify that the option belongs to the correct dropdown.
+        if (!selectedOption.id.startsWith(optionPrefix)) {
+            return false;
+        }
+
+        // Verify that the option text has not changed.
+        if (selectedOption.textContent.trim() !== desiredText) {
+            return false;
+        }
+
+        selectedOption.scrollIntoView({
+            block: "nearest",
+            inline: "nearest"
+        });
+
+        const style = getComputedStyle(selectedOption);
+
+        if (
+            selectedOption.getClientRects().length === 0 ||
+            style.visibility === "hidden" ||
+            style.display === "none"
+        ) {
+            return false;
+        }
+
+        selectedOption.click();
+
+        return true;
+    }
+    """
+
+    try:
+        clicked = active_frame.evaluate(
+            click_script,
+            {
+                "dropdownId": dropdown_id,
+                "optionPrefix": option_prefix,
+                "optionId": option_id,
+                "desiredText": desired_text,
+                "desiredIndex": desired_option
+            }
+        )
+
+    except Exception as e:
+        print(f"iCIMS select click error: {e}")
+        return False, state
+
+    print(f"iCIMS option clicked: {clicked}")
+
+    if not clicked:
+        print("Could not click desired iCIMS option")
+        return False, state
+
+    print("Going through iCIMS review quick process")
+
+    complete, state = review_quick_process(
+        current_answer=current_answer,
+        desired_text=desired_text,
+        old_encoded_bytes=old_encoded_bytes,
+        old_boxes_details=old_boxes_details,
+        old_page_height=old_page_height,
+        cut_off_height=cut_off_height,
+        state=state
+    )
+
+    print(f"Quick iCIMS select process complete: {complete}")
+
+    return complete, state
 
 def review_quick_process(current_answer: list, desired_text: str, old_encoded_bytes: str, old_boxes_details: list[dict], old_page_height: int, cut_off_height: int, state: ApplicationState):
     page = state["current_page"]["page"]
+
     encoded_bytes, full_page_width, full_page_height = screenshot_process(state=state)
-    do_not_use_bytes, boxes_details, full_page_width, full_page_height = omniparser_process(state=state)
+    decoded_bytes = base64.b64decode(encoded_bytes.encode("utf-8"))
+    buffer = io.BytesIO(decoded_bytes)
+    image = Image.open(buffer)
+    image.show()
+
     if full_page_height == old_page_height:
-        encoded_bytes, cut_off_bottom_height, cut_off_top_height = pixel_image_cropping(encoded_bytes1=old_encoded_bytes, encoded_bytes2=encoded_bytes)
+        print("used pixel image cropping in review quick process")
+
+        encoded_bytes, min_cut_off_height, max_cut_off_height = pixel_image_cropping(
+            encoded_bytes1=old_encoded_bytes,
+            encoded_bytes2=encoded_bytes
+        )
+
     else:
-        encoded_bytes, cut_off_bottom_height, cut_off_top_height = cropped_image_process(encoded_bytes1=old_encoded_bytes, boxes_details1=old_boxes_details, encoded_bytes2=encoded_bytes, boxes_details2=old_boxes_details, full_page_width=full_page_width, old_page_height=old_page_height, cut_off_height=cut_off_height, state=state)
-    encoded_bytes, boxes_details = expand_image(encoded_bytes=encoded_bytes, state=state)
+        print("used cropped image process in review quick process")
+
+        do_not_use_bytes, boxes_details, full_page_width, full_page_height = omniparser_process(state=state)
+
+        encoded_bytes, min_cut_off_height, max_cut_off_height = cropped_image_process(
+            encoded_bytes1=old_encoded_bytes,
+            boxes_details1=old_boxes_details,
+            encoded_bytes2=encoded_bytes,
+            boxes_details2=boxes_details,
+            cut_off_height=cut_off_height,
+            full_page_width=full_page_width,
+            old_page_height=old_page_height,
+            state=state
+        )
+
+    decoded_bytes = base64.b64decode(encoded_bytes.encode("utf-8"))
+    buffer = io.BytesIO(decoded_bytes)
+    image = Image.open(buffer)
+    # image.show()
+
+    """encoded_bytes, boxes_details, do_not_use1, do_not_use2 = omniparser_process(
+        encoded_bytes=encoded_bytes,
+        state=state
+    )
+
+    decoded_bytes = base64.b64decode(encoded_bytes.encode("utf-8"))
+    buffer = io.BytesIO(decoded_bytes)
+    image = Image.open(buffer)
+    # image.show()
+
+    comparison_page_width2, comparison_page_height2 = image.size
+
+    encoded_bytes = boxes_only_process(
+        encoded_bytes=encoded_bytes,
+        boxes_details=boxes_details
+    )
 
     page_elements = []
+
     for i in range(len(boxes_details)):
         current_box = boxes_details[i]
         icon = current_box["icon"]
@@ -5713,7 +7428,8 @@ def review_quick_process(current_answer: list, desired_text: str, old_encoded_by
         bbox = current_box["bbox"]
         coordinates = [round(bbox[0], 4), round(bbox[1], 4), round(bbox[2], 4), round(bbox[3], 4)]
         content = current_box["content"]
-        page_elements.append([icon, box_type, coordinates, content])
+
+        page_elements.append([icon, box_type, coordinates, content])"""
 
     prompt = f"""
 
@@ -5723,22 +7439,12 @@ Current Question: {current_answer}
 
 Desired Answer: {desired_text}
 
-You have to look at the current question and it's if answer, if there is no answer or the answer is incorrect to the desired text stop and return.
-- {{“action”: None, complete: False}}
+You have to look at the current question and its answer. If there is no answer or the answer is incorrect compared to the desired text, stop and return.
+- {{"action": null, "complete": false}}
 
 If the answer is correctly answered follow this subprocess.
 
-If the image does not have some exit button to leave the current question then return this.
-{{action: white_pixel, icon: -1, complete: True}} 
-
-Page Elements Format:
-[icon, type, coordinates, content]
-
-Page Elements: {page_elements}
-
-If the image does have some exit button to leave the current question then return something like this.
-- look at the image and the Page Elements to find the icon to click to exit.
-- {{action: click, icon: 8, complete: True}}
+{{"action": "white_pixel", "icon": -1, "complete": true}}
 
 """
 
@@ -5779,7 +7485,7 @@ If the image does have some exit button to leave the current question then retur
     icon = answer.get("icon")
     complete = answer.get("complete")
 
-    if not action:
+    if not action or not complete:
         return False, state
 
     context = state.get("context")
@@ -5806,16 +7512,37 @@ If the image does have some exit button to leave the current question then retur
         ):
             return False, state
 
-        current_box = boxes_details[icon]
+        print("used exit icon in review quick process")
+
+        new_answer = ["click", icon]
+
+        current_box = boxes_details[icon].copy()
+        current_bbox = current_box["bbox"]
+
+        if min_cut_off_height is None or max_cut_off_height is None:
+            desired_box = current_bbox
+
+        else:
+            new_page_height = max_cut_off_height - min_cut_off_height
+
+            desired_box = cropped_coordinates_process(
+                min_cut_off_height=min_cut_off_height,
+                full_page_height1=full_page_height,
+                full_page_height2=new_page_height,
+                desired_bbox=current_bbox
+            )
+
+        current_box["bbox"] = desired_box
 
         state = execute_action(
-            current_answer=["click", icon],
+            current_answer=new_answer,
             current_box=current_box,
             full_page_width=full_page_width,
             full_page_height=full_page_height,
             page_count=page_count,
             state=state
         )
+
         return True, state
 
     return False, state
@@ -5847,44 +7574,205 @@ def workday_select_options(state: ApplicationState):
 
     return []
 
-def extra_steps_process(current_answer: list, old_encoded_bytes: str, old_boxes_details: list[dict], old_page_width: int, old_page_height: int, cut_off_height: int, page_x: int, page_y: int, state: ApplicationState):
+def shortcut_process(current_answer: list, old_encoded_bytes: str, old_boxes_details: list[dict], old_page_height: int, cut_off_height: int, state: ApplicationState):
     page = state["current_page"]["page"]
-    active_element = get_active_element(state=state)
+    url = page.url.lower()
 
+    complete = False
     select_tag = False
     date_type = None
 
-    if active_element is not None:
-        soup = BeautifulSoup(active_element, "html.parser")
-        element = soup.find()
+    # Get active element details
+    active_element_details = None
 
-        if element is not None:
-            select_tag = element.name == "select"
+    for frame in page.frames:
+        try:
+            details = frame.evaluate("""
+                () => {
+                    if (!document.hasFocus()) {
+                        return null;
+                    }
 
-            input_type = element.get("type")
+                    let element = document.activeElement;
 
-            if input_type in ["date", "month"]:
-                date_type = input_type
+                    while (element?.shadowRoot?.activeElement) {
+                        element = element.shadowRoot.activeElement;
+                    }
 
-    # Quick select process
+                    if (!element) {
+                        return null;
+                    }
+
+                    const tagName = element.tagName.toLowerCase();
+
+                    if (["iframe", "frame", "body", "html"].includes(tagName)) {
+                        return null;
+                    }
+
+                    return {
+                        tag_name: tagName,
+                        input_type: element.getAttribute("type")
+                    };
+                }
+            """)
+
+            if details is not None:
+                active_element_details = details
+                break
+
+        except Exception as e:
+            print(f"Shortcut active element error: {e}")
+
+    print(f"Active element in shortcut: {active_element_details}")
+
+    # Check universal HTML shortcuts
+    if active_element_details is not None:
+        tag_name = active_element_details.get("tag_name")
+        input_type = active_element_details.get("input_type")
+
+        select_tag = tag_name == "select"
+
+        if tag_name == "input" and input_type in ["date", "month"]:
+            date_type = input_type
+
+    print(f"Shortcut select tag: {select_tag}")
+    print(f"Shortcut date type: {date_type}")
+
+    # Continue with existing quick processes
     if select_tag:
-        print("going through quick select")
+        print("Going through quick select process")
 
-        complete, state = quick_select_process(current_answer=current_answer, old_encoded_bytes=old_encoded_bytes, old_boxes_details=old_boxes_details, old_page_height=old_page_height, cut_off_height=cut_off_height, state=state)
-
-        if complete:
-            return state
-
-    # Quick time process
-    elif date_type is not None:
-        print(f"going through quick time process: {date_type}")
-
-        complete, state = quick_time_process(current_answer=current_answer, date_type=date_type, old_encoded_bytes=old_encoded_bytes, old_boxes_details=old_boxes_details, old_page_height=old_page_height, cut_off_height=cut_off_height, state=state)
+        complete, state = quick_select_process(
+            current_answer=current_answer,
+            old_encoded_bytes=old_encoded_bytes,
+            old_boxes_details=old_boxes_details,
+            old_page_height=old_page_height,
+            cut_off_height=cut_off_height,
+            state=state
+        )
 
         if complete:
-            return state
-    active_element_extra = get_active_element(state=state)
-    print(f"active element extra: {active_element_extra}")
+            return complete, state
+
+    # Universal time process
+    if date_type is not None:
+        print("Going through quick time process")
+
+        complete, state = quick_time_process(
+            current_answer=current_answer,
+            date_type=date_type,
+            old_encoded_bytes=old_encoded_bytes,
+            old_boxes_details=old_boxes_details,
+            old_page_height=old_page_height,
+            cut_off_height=cut_off_height,
+            state=state
+        )
+
+        if complete:
+            return complete, state
+
+    # Workday
+    if "workday" in url:
+        print("Going through quick Workday select process")
+
+        complete, state = quick_workday_select_process(
+            current_answer=current_answer,
+            old_encoded_bytes=old_encoded_bytes,
+            old_boxes_details=old_boxes_details,
+            old_page_height=old_page_height,
+            cut_off_height=cut_off_height,
+            state=state
+        )
+
+    # Greenhouse
+    elif "greenhouse" in url:
+        print("Going through quick Greenhouse select process")
+
+        complete, state = quick_greenhouse_select_process(
+            current_answer=current_answer,
+            old_encoded_bytes=old_encoded_bytes,
+            old_boxes_details=old_boxes_details,
+            old_page_height=old_page_height,
+            cut_off_height=cut_off_height,
+            state=state
+        )
+
+    # Rippling
+    elif "rippling" in url:
+        print("Going through quick Rippling select process")
+
+        complete, state = quick_rippling_select_process(
+            current_answer=current_answer,
+            old_encoded_bytes=old_encoded_bytes,
+            old_boxes_details=old_boxes_details,
+            old_page_height=old_page_height,
+            cut_off_height=cut_off_height,
+            state=state
+        )
+
+    # SmartRecruiters
+    elif "smartrecruiters" in url:
+        print("Going through quick SmartRecruiters time process")
+
+        complete, state = quick_smart_recruiters_time_process(
+            current_answer=current_answer,
+            old_encoded_bytes=old_encoded_bytes,
+            old_boxes_details=old_boxes_details,
+            old_page_height=old_page_height,
+            cut_off_height=cut_off_height,
+            state=state
+        )
+
+        if complete:
+            return complete, state
+
+        print("Going through quick SmartRecruiters select or search process")
+
+        complete, state = quick_smart_recruiters_select_or_search_process(
+            current_answer=current_answer,
+            old_encoded_bytes=old_encoded_bytes,
+            old_boxes_details=old_boxes_details,
+            old_page_height=old_page_height,
+            cut_off_height=cut_off_height,
+            state=state
+        )
+
+    # iCIMS
+    elif "icims" in url:
+        print("Going through quick iCIMS select process")
+
+        complete, state = quick_icims_select_process(
+            current_answer=current_answer,
+            old_encoded_bytes=old_encoded_bytes,
+            old_boxes_details=old_boxes_details,
+            old_page_height=old_page_height,
+            cut_off_height=cut_off_height,
+            state=state
+        )
+
+        if complete:
+            return complete, state
+
+        print("Going through quick iCIMS select or search process")
+
+        complete, state = quick_icimis_select_or_search_process(
+            current_answer=current_answer,
+            old_encoded_bytes=old_encoded_bytes,
+            old_boxes_details=old_boxes_details,
+            old_page_height=old_page_height,
+            cut_off_height=cut_off_height,
+            state=state
+        )
+
+    print(f"Shortcut Process Complete: {complete}")
+
+    return complete, state
+
+def extra_steps_process(current_answer: list, old_encoded_bytes: str, old_boxes_details: list[dict], old_page_width: int, old_page_height: int, cut_off_height: int, page_x: int, page_y: int, state: ApplicationState):
+    page = state["current_page"]["page"]
+    complete, state = shortcut_process(current_answer=current_answer, old_encoded_bytes=old_encoded_bytes, old_boxes_details=old_boxes_details, old_page_height=old_page_height, cut_off_height=cut_off_height, state=state)
+    if complete:
+        return state
     print("------------------------------------------------------------------------------------------------------------")
     time.sleep(5)
     pyautogui_image = pyautogui.screenshot(region=(10, 40, old_page_width, 910))
@@ -5909,7 +7797,7 @@ def extra_steps_process(current_answer: list, old_encoded_bytes: str, old_boxes_
     screenshot = page.screenshot()
     buffer = io.BytesIO(screenshot)
     image = Image.open(buffer)
-    if current_height != old_page_height:
+    if current_height == old_page_height:
         print("used pixel image cropping in extra steps")
         encoded_bytes, min_cut_off_height, max_cut_off_height = pixel_image_cropping(encoded_bytes1=old_encoded_bytes, encoded_bytes2=encoded_bytes)
     else:
@@ -6153,7 +8041,8 @@ If asked how the job was found, prefer "Other", "Job Board", "Website", or the c
             if (image1 == False or image1 is None) and (image2 == False or image2 is None):
                 state = text_time_process(current_answer=current_answer, desired_date=desired_date, old_encoded_bytes=old_encoded_bytes, old_boxes_details=old_boxes_details, old_page_height=old_page_height, cut_off_height=cut_off_height, state=state)
             else:
-                state = time_process(current_answer=current_answer, desired_date=desired_date, old_encoded_bytes=old_encoded_bytes, old_boxes_details=old_boxes_details, old_page_height=old_page_height, cut_off_height=cut_off_height, full_page_width=full_page_width, page_x=page_x, page_y=page_y, image1=image1, image2=image2, state=state)
+                state = text_time_process(current_answer=current_answer, desired_date=desired_date, old_encoded_bytes=old_encoded_bytes, old_boxes_details=old_boxes_details, old_page_height=old_page_height, cut_off_height=cut_off_height, state=state)
+                # state = time_process(current_answer=current_answer, desired_date=desired_date, old_encoded_bytes=old_encoded_bytes, old_boxes_details=old_boxes_details, old_page_height=old_page_height, cut_off_height=cut_off_height, full_page_width=full_page_width, page_x=page_x, page_y=page_y, image1=image1, image2=image2, state=state)
     elif action == "search":
         if icon is not None and icon >= 0 and icon < len(boxes_details) and len(boxes_details) != 0:
             print("used icon in extra steps search action")
@@ -6194,7 +8083,8 @@ If asked how the job was found, prefer "Other", "Job Board", "Website", or the c
         if (image1 == False or image1 is None) and (image2 == False or image2 is None):
             state = text_time_process(current_answer=current_answer, desired_date=desired_date, old_encoded_bytes=old_encoded_bytes, old_boxes_details=old_boxes_details, old_page_height=old_page_height, cut_off_height=cut_off_height, state=state)
         else:
-            state = time_process(current_answer=current_answer, desired_date=desired_date, old_encoded_bytes=old_encoded_bytes, old_boxes_details=old_boxes_details, old_page_height=old_page_height, cut_off_height=cut_off_height, full_page_width=full_page_width, page_x=page_x, page_y=page_y, image1=image1, image2=image2, state=state)
+            state = text_time_process(current_answer=current_answer, desired_date=desired_date, old_encoded_bytes=old_encoded_bytes, old_boxes_details=old_boxes_details, old_page_height=old_page_height, cut_off_height=cut_off_height, state=state)
+            # state = time_process(current_answer=current_answer, desired_date=desired_date, old_encoded_bytes=old_encoded_bytes, old_boxes_details=old_boxes_details, old_page_height=old_page_height, cut_off_height=cut_off_height, full_page_width=full_page_width, page_x=page_x, page_y=page_y, image1=image1, image2=image2, state=state)
     return state
 
 def extra_steps_action(current_answer: list, full_page_width: int, full_page_height: int, state: ApplicationState, boxes_details=None):
@@ -6628,6 +8518,9 @@ def scroll_process(current_answer: dict, old_encoded_bytes: str, old_boxes_detai
 
 def time_process(current_answer: str, desired_date: str, old_encoded_bytes: str, old_boxes_details: list[dict], old_page_height: int, cut_off_height: int, full_page_width: int, page_x: int, page_y: int, image1: bool, image2: bool, state: ApplicationState):
     page = state["current_page"]["page"]
+    complete, state = shortcut_process(current_answer=current_answer, state=state)
+    if complete:
+        return state
     """state, desired_date, image1, image2 = text_time_process(current_question=current_question, full_page_width=full_page_width, state=state)
     has_type = False
     active_element = page.locator(":focus")
@@ -7601,7 +9494,9 @@ def text_time_process(
     previous_answers = []
 
     for i in range(4):
-
+        complete, state = shortcut_process(current_answer=current_answer, old_encoded_bytes=old_encoded_bytes, old_boxes_details=old_boxes_details, old_page_height=old_page_height, cut_off_height=cut_off_height, state=state)
+        if complete:
+            return state
         print(f"Text Time Process Attempt: {i + 1}")
 
         body_text = page.locator("body").inner_text() or ""
@@ -7670,14 +9565,66 @@ def text_time_process(
     You will have to determine what type of action we will use and then answer the extra details that come with that action.
     You will also have your previous answers to the time question to help you understand the context.
 
-    You will Follow the Text Time Process to answer the current question.
+    You will follow the Text Time Process to answer the current question.
 
     Current Question: {current_answer}
 
     Desired Date: {desired_date}
 
+    IMPORTANT DATE FORMATTING RULE:
+
+    - If there is already a date inputted into the current question in the image, format the Desired Date EXACTLY like the date that is already inputted.
+    - Even if the currently inputted date is incorrect, use its formatting as a reference.
+    - Match the order, separators, spacing, and number of digits used in the existing date.
+    - Only change the actual day, month, and year to match the Desired Date. Do not change the formatting.
+    - If there is a partial date already inputted, use the visible formatting and remaining placeholders to determine the correct formatting.
+    - If there is no date already inputted, look at the placeholder text, formatting instructions, and structure of the date input.
+    - Do not assume that every date uses American date formatting.
+    - Do not assume that every date uses / as a separator.
+    - The Desired Date determines the actual date values.
+    - The current question in the image determines the formatting of those values.
+
+    Formatting Examples:
+
+    Example 1:
+    Existing Date: 10/31/2024
+    Desired Date: August 25, 2025
+    formatted_date: "08/25/2025"
+
+    Example 2:
+    Existing Date: 2024-10-31
+    Desired Date: August 25, 2025
+    formatted_date: "2025-08-25"
+
+    Example 3:
+    Existing Date: 31.10.2024
+    Desired Date: August 25, 2025
+    formatted_date: "25.08.2025"
+
+    Example 4:
+    Existing Date: 10/2024
+    Desired Date: August 2025
+    formatted_date: "08/2025"
+
+    Example 5:
+    Existing Date: 2024-10
+    Desired Date: August 2025
+    formatted_date: "2025-08"
+
+    Example 6:
+    Existing Date: 10     2024
+    Desired Date: August 2025
+    spaced_out: True
+    date_order: [month, year]
+
+    Example 7:
+    Existing Date: 2024     10     31
+    Desired Date: August 25, 2025
+    spaced_out: True
+    date_order: [year, month, day]
+
     Look at the Previous Answers to help not make the same mistakes.
-    previous answers: {previous_answers}
+    Previous Answers: {previous_answers}
 
     Body Text: {body_text}
 
@@ -7686,7 +9633,8 @@ def text_time_process(
 
     Page Elements: {page_elements}
 
-    Text Time choices
+    Text Time Choices:
+
     1. white_pixel - use this when the current question is answered correctly and there is no exit icon.
     2. click - use this when you need to click something.
     3. text - use this when you need to enter text to answer the current time question.
@@ -7695,14 +9643,26 @@ def text_time_process(
 
     1. First find the current question in the photo.
 
-    2. If the current question's answer is the desired date, stop and follow this subprocess.
+    - Make sure you are looking at the correct date input.
+    - Do not confuse the From and To date inputs.
+    - Look at the date that is already inputted into the current question, if there is one.
+    - Use the formatting of the existing date to determine how the Desired Date should be entered.
 
-    - If there are other questions on the screen or there is no exit icon stop and return something like this.
-    - Ex: {{action: white_pixel, icon: -1, complete: True}}
-    - If there is some type of exit icon that is needed to click to leave the current question then return something like this.
-    - Ex: {{action: click, icon: 8, complete: True}}
+    2. If the current question's answer is the Desired Date, stop and follow this subprocess.
 
-    3. If we are able to enter text into the current question follow this subprocess.
+    - If there are other questions on the screen or there is no exit icon, stop and return something like this.
+
+    Example Response - Complete Without Exit Icon:
+
+    {{action: white_pixel, icon: -1, complete: True}}
+
+    - If there is some type of exit icon that is needed to click to leave the current question, return something like this.
+
+    Example Response - Complete With Exit Icon:
+
+    {{action: click, icon: 8, complete: True}}
+
+    3. If we are able to enter text into the current question, follow this subprocess.
 
     - Determine the calendar_type based on what the current question requires.
         - day: The current question requires a day, month, and year.
@@ -7711,13 +9671,21 @@ def text_time_process(
         - None: The calendar type cannot be determined.
 
     - Determine if the text is spaced out or not.
+
         - spaced_out is True when the date has separate segments that require us to enter each part individually and move between them using the arrow keys.
+
         - spaced_out is False when we are able to enter the entire date as one formatted string.
+
         - If there is a large gap between the individual date segments and they need to be entered separately, spaced_out is True.
+
         - If the date uses separators such as /, -, or . and accepts the entire date as text, spaced_out is False.
+
+        - Look at the existing date inputted into the current question in the image to help determine whether spaced_out is True or False.
+
         - Do not assume that every date uses the same formatting.
 
     - Regardless of whether spaced_out is True or False, look at which part of the date is currently highlighted and determine how many times we need to move left to get to the first part of the date.
+
         - If the first part of the date is highlighted, move_left is 0.
         - If the second part of the date is highlighted, move_left is 1.
         - If the third part of the date is highlighted, move_left is 2.
@@ -7729,7 +9697,9 @@ def text_time_process(
 
     - If spaced_out is True, follow this subprocess.
 
-        - Determine the date_order based on the order of the individual date segments from left to right.
+        - Determine the date_order based on the order of the individual date segments from left to right in the image.
+
+        - If there is already a date inputted, use the order of the existing date to determine date_order.
 
         - The date_order can be any order that matches the current question.
 
@@ -7759,13 +9729,23 @@ def text_time_process(
 
     - If spaced_out is False, follow this subprocess.
 
-        - Determine the exact formatting that the current question requires.
+        - Look at the current question in the image to determine the exact formatting that the current question requires.
+
+        - If there is already a date inputted into the current question, format the Desired Date EXACTLY like the date that is already inputted.
+
+        - Match the exact order, separators, and formatting of the existing date.
+
+        - Even if the existing date is incorrect, its formatting can still be correct.
+
+        - If there is no existing date, use the placeholder text, formatting instructions, and structure of the date input to determine the correct formatting.
 
         - Look at the Desired Date and convert it into the formatting that the current question requires.
 
         - Return the entire formatted date as a string in formatted_date.
 
-        - We will enter formatted_date exactly as you provide it.
+        - We will enter formatted_date EXACTLY as you provide it.
+
+        - We will not change the formatting of formatted_date before entering it.
 
         - Do not assume that the date uses / as a separator.
 
@@ -7788,7 +9768,7 @@ def text_time_process(
 
     Example Response 1 - Spaced Out Month and Year:
 
-    {{action: text, calendar_type: month, move_left: 1, spaced_out: True, date_order: [month, year], day: None, month: 8, year: 2025, formatted_date: None, complete: False, reason: The year is highlighted so we need to move left once, enter the month, move right once, and enter the year.}}
+    {{action: text, calendar_type: month, move_left: 1, spaced_out: True, date_order: [month, year], day: None, month: 8, year: 2025, formatted_date: None, complete: False, reason: The year is highlighted so we need to move left once and enter the month and year individually.}}
 
     Example Response 2 - Spaced Out Month, Day, and Year:
 
@@ -7796,45 +9776,67 @@ def text_time_process(
 
     Example Response 3 - Spaced Out Year, Month, and Day:
 
-    {{action: text, calendar_type: day, move_left: 0, spaced_out: True, date_order: [year, month, day], day: 25, month: 8, year: 2025, formatted_date: None, complete: False, reason: The year is highlighted and the date segments are ordered by year, month, and day.}}
+    {{action: text, calendar_type: day, move_left: 0, spaced_out: True, date_order: [year, month, day], day: 25, month: 8, year: 2025, formatted_date: None, complete: False, reason: The existing date in the image is ordered by year, month, and day, and the year is highlighted.}}
 
     Example Response 4 - Spaced Out Day, Month, and Year:
 
-    {{action: text, calendar_type: day, move_left: 1, spaced_out: True, date_order: [day, month, year], day: 25, month: 8, year: 2025, formatted_date: None, complete: False, reason: The month is highlighted so we need to move left once and enter the day, month, and year individually.}}
+    {{action: text, calendar_type: day, move_left: 1, spaced_out: True, date_order: [day, month, year], day: 25, month: 8, year: 2025, formatted_date: None, complete: False, reason: The existing date is ordered by day, month, and year, and the month is highlighted.}}
 
     Example Response 5 - Slash Formatting:
 
-    {{action: text, calendar_type: day, move_left: 0, spaced_out: False, date_order: None, day: None, month: None, year: None, formatted_date: "08/25/2025", complete: False, reason: The current question requires MM/DD/YYYY formatting.}}
+    {{action: text, calendar_type: day, move_left: 0, spaced_out: False, date_order: None, day: None, month: None, year: None, formatted_date: "08/25/2025", complete: False, reason: The existing date in the image uses MM/DD/YYYY formatting.}}
 
     Example Response 6 - Hyphen Formatting:
 
-    {{action: text, calendar_type: day, move_left: 0, spaced_out: False, date_order: None, day: None, month: None, year: None, formatted_date: "2025-08-25", complete: False, reason: The current question requires YYYY-MM-DD formatting.}}
+    {{action: text, calendar_type: day, move_left: 0, spaced_out: False, date_order: None, day: None, month: None, year: None, formatted_date: "2025-08-25", complete: False, reason: The existing date in the image uses YYYY-MM-DD formatting.}}
 
     Example Response 7 - Period Formatting:
 
-    {{action: text, calendar_type: day, move_left: 0, spaced_out: False, date_order: None, day: None, month: None, year: None, formatted_date: "25.08.2025", complete: False, reason: The current question requires DD.MM.YYYY formatting.}}
+    {{action: text, calendar_type: day, move_left: 0, spaced_out: False, date_order: None, day: None, month: None, year: None, formatted_date: "25.08.2025", complete: False, reason: The existing date in the image uses DD.MM.YYYY formatting.}}
 
     Example Response 8 - Month and Year Formatting:
 
-    {{action: text, calendar_type: month, move_left: 1, spaced_out: False, date_order: None, day: None, month: None, year: None, formatted_date: "08/2025", complete: False, reason: The year is highlighted so we need to move left once and enter the entire date using MM/YYYY formatting.}}
+    {{action: text, calendar_type: month, move_left: 1, spaced_out: False, date_order: None, day: None, month: None, year: None, formatted_date: "08/2025", complete: False, reason: The existing date uses MM/YYYY formatting and the year is highlighted.}}
 
-    Example Response 9 - Year Formatting:
+    Example Response 9 - Year and Month Formatting:
+
+    {{action: text, calendar_type: month, move_left: 0, spaced_out: False, date_order: None, day: None, month: None, year: None, formatted_date: "2025-08", complete: False, reason: The existing date in the image uses YYYY-MM formatting.}}
+
+    Example Response 10 - Year Formatting:
 
     {{action: text, calendar_type: year, move_left: 0, spaced_out: False, date_order: None, day: None, month: None, year: None, formatted_date: "2025", complete: False, reason: The current question only requires a year.}}
 
-    - Look at the Previous Answers to determine if we previously entered text incorrectly and what we need to do differently to answer the current question. Your reason helps future answers.
+    - Look at the Previous Answers to determine if we previously entered text incorrectly and what we need to do differently to answer the current question.
 
-    4. If we are not currently able to enter text into the current question follow this route.
+    - If a previous attempt entered the date incorrectly, look at the resulting date in the current image and compare it to the Previous Answers.
+
+    - Determine whether the previous attempt failed because of incorrect formatting, incorrect date_order, incorrect move_left, or incorrect keyboard navigation.
+
+    - Do not repeat the same action if the previous attempt was unsuccessful and the current question has not changed.
+
+    - Your reason helps future answers understand what we are doing and why.
+
+    4. If we are not currently able to enter text into the current question, follow this route.
 
     - Find the icon that is going to allow us to enter text into the current question.
     - If multiple date segments are available to click, prioritize clicking the first part of the date.
     - If no part of the current date input is focused, click the date input before attempting to enter text.
     - Do not click the calendar icon, we are strictly answering the current question through text.
-    - Ex: {{action: click, icon: 20, complete: False, reason: We need to click the first portion of the current question to enter text.}}
 
-    Only focus on the current question and make sure we are entering the Desired Date into the correct date input.
-    Do not confuse the From and To date inputs.
-    Do not mark complete as True just because we previously entered text. Look at the current question to determine if the date was entered correctly.
+    Example Response 11 - Click Date Input:
+
+    {{action: click, icon: 20, complete: False, reason: We need to click the first portion of the current question to enter text.}}
+
+    FINAL RULES:
+
+    - Only focus on the current question.
+    - Make sure we are entering the Desired Date into the correct date input.
+    - Do not confuse the From and To date inputs.
+    - Do not mark complete as True just because we previously entered text.
+    - Look at the current question in the image to determine if the date was entered correctly.
+    - If there is already a date inputted into the current question, ALWAYS use its formatting as the reference for formatting the Desired Date.
+    - The Desired Date determines the date values.
+    - The current question in the image determines the date formatting.
 """
 
         response = text_time_process_llm2.invoke([
@@ -8242,6 +10244,9 @@ def month_calculator(current_month: int, current_year: int, desired_month: int, 
 def calendar_time_process(current_answer: list, desired_date: str, image1: bool, image2: bool, full_page_width: int, page_x: int, page_y: int, current_attempt: int, previous_attempt: False, state: ApplicationState):
     page = state["current_page"]["page"]
     active_element = page.locator(":focus")
+    complete, state = shortcut_process(current_answer=current_answer, state=state)
+    if complete:
+        return state
     print(f"calendar active element: {active_element}")
     active_element = page.evaluate_handle("document.activeElement")
     print(f"calendar document active element: {active_element}")
@@ -9050,6 +11055,9 @@ If asked how the job was found, prefer "Other", "Job Board", "Website", or the c
 def dropdown_process(current_answer: list, previous_action: str, old_encoded_bytes: str, old_boxes_details: list[dict], old_page_height: int, cut_off_height: int, page_x: int, page_y: int, first_text: str, desired_text: str, desired_option: str, total_options: int, image1: bool, image2: bool, state: ApplicationState):
     print("we are at dropdown process")
     print(f"current answer: {current_answer}")
+    complete, state = shortcut_process(current_answer=current_answer, old_encoded_bytes=old_encoded_bytes, old_boxes_details=old_boxes_details, old_page_height=old_page_height, cut_off_height=cut_off_height, state=state)
+    if complete:
+        return state
     page = state["current_page"]["page"]
     context = state.get("context")
     page_count = len(context.pages)
@@ -9058,7 +11066,10 @@ def dropdown_process(current_answer: list, previous_action: str, old_encoded_byt
     needs_scroll = False
     previous_answers = []
     for i in range(6):
-        if not image1:
+        complete, state = shortcut_process(current_answer=current_answer, old_encoded_bytes=old_encoded_bytes, old_boxes_details=old_boxes_details, old_page_height=old_page_height, cut_off_height=cut_off_height, state=state)
+        if complete:
+            return state
+        if image1 == False:
             full_page_width = page.evaluate("""() => { return Math.max( document.body.scrollWidth, document.documentElement.scrollWidth, document.body.offsetWidth, document.documentElement.offsetWidth, document.body.clientWidth, document.documentElement.clientWidth ); }""")
             pyautogui_image = pyautogui.screenshot(region=(10, 40, full_page_width, 910))
             buffer = io.BytesIO()
@@ -9092,7 +11103,7 @@ def dropdown_process(current_answer: list, previous_action: str, old_encoded_byt
         decoded_bytes = base64.b64decode(encoded_bytes.encode("utf-8"))
         buffer1 = io.BytesIO(decoded_bytes)
         image1 = Image.open(buffer1)
-        image1.show()
+        # image1.show()
         page_elements = []
         for i in range(len(boxes_details)):
             current_box = boxes_details[i]
@@ -10682,7 +12693,9 @@ def search_process(current_answer: list[str], list_text: list[str], old_encoded_
         if not process:
             state = exit_process(current_answer=current_answer, old_encoded_bytes=old_encoded_bytes, old_boxes_details=old_boxes_details, old_page_height=old_page_height, cut_off_height=cut_off_height, state=state)
         return state
-
+    complete, state = shortcut_process(current_answer=current_answer, old_encoded_bytes=old_encoded_bytes, old_boxes_details=old_boxes_details, old_page_height=old_page_height, cut_off_height=cut_off_height, state=state)
+    if complete:
+        return state
     if len(list_text) > 7:
         list_text = list_text[0:7]
 
@@ -10781,6 +12794,7 @@ def search_process(current_answer: list[str], list_text: list[str], old_encoded_
     need_to_leave = len(typing_text) == 0
 
     for iteration in range(max_iterations):
+        complete, state = shortcut_process(current_answer=current_answer, old_encoded_bytes=old_encoded_bytes, old_boxes_details=old_boxes_details, old_page_height=old_page_height, cut_off_height=cut_off_height, state=state)
 
         print(f"Search iteration: {iteration + 1}/{max_iterations}")
         print(f"Desired text: {most_recent_search}")
@@ -11839,7 +13853,8 @@ def click_and_view_process(current_questions: list, state: ApplicationState):
     page = state["current_page"]["page"]
     context = state.get("context")
     page_count = len(context.pages)
-
+    print(f"current questions: {current_questions}")
+    previous_answers = []
     for attempt in range(5):
         encoded_bytes, full_page_width, full_page_height = screenshot_process(state=state, viewport=True)
         encoded_bytes2, boxes_details, full_page_width, full_page_height = omniparser_process(state=state, viewport=True)
@@ -11867,6 +13882,9 @@ You are an AI job-application assistant completing fields revealed by an
 
 Current Questions + guidance to answering the questions: {current_questions}
 Answer these questions with the logic and common sense.
+
+Look at your previous answers to avoid making the same mistakes.
+Previous Answers: {previous_answers}
 
 GOAL
 - Correctly answer every relevant visible question.
@@ -11897,6 +13915,7 @@ click: Select/unselect an immediately answerable option. Requires icon.
 upload_resume: Resume upload field. Requires icon.
 upload_cover_letter: Cover-letter upload field. Requires icon.
 extra_steps: we use this for time questions, dropdown questions, or when we need to search to answer the question. Requires icon + Current Question with guidance between (search, dropdown, time).
+save: we use this to click and save an entry
 add_more: add another option will add more items for examples like add more education, add more experience, things of that nature
 
 
@@ -11924,11 +13943,13 @@ upload_cover_letter: [action, icon, reason]
 
 extra_steps: [action, icon, current_question, reason]
 
+save: [action, icon, reason]
+
 add_more: [action, icon, submit_text]
 
 
 Example:
-items: [["skip"], ["fill", 28, {state["email"]}], ["delete", 5] ["delete_and_fill", 75, "{state["country"]}], ["click", 32], ["upload_resume", 50], ["upload_cover_letter", 52], ["extra_steps", 20, "What skills do you have"] ["click_and_view", 22, "Add More Work Experience"], ["add_more", 30], ["add_more", 50]]
+items: [["skip"], ["fill", 28, {state["email"]}], ["delete", 5] ["delete_and_fill", 75, "{state["country"]}], ["click", 32], ["upload_resume", 50], ["upload_cover_letter", 52], ["extra_steps", 20, "What skills do you have"] ["click_and_view", 22, "Add More Work Experience"], ["save", 52], ["save", 20] ["add_more", 30], ["add_more", 50]]
 
 USER PROFILE
 Account:
@@ -12011,6 +14032,7 @@ If asked how the job was found, prefer "Other", "Job Board", "Website", or the c
 
         answers = response["parsed"]
         ai_answers = answers["items"]
+        previous_answers.append(ai_answers)
 
         print(f"Click and view AI answers: {ai_answers}")
 
@@ -12071,7 +14093,7 @@ def load_test_user(state: ApplicationState):
     state["portfolio_url"] = "https://johndoe.dev"
     state["date"] = "August 8th 2025"
     state["work_experience"] = [{"company": "google", "position": "software engineer intern", "start_date": "May 2026", "end_date": "August 2026"}]
-    state["education"] = [{"school": "UNC Charlotte", "major": "computer science", "start_date": "August 2025", "end_date": "May 2029"}, {"school": "UNC", "major": "mechanical engineer", "start_date": "August 2029", "end_date": "May 2033"}]
+    state["education"] = [{"school": "UNC Charlotte", "major": "computer science", "start_date": "August 2025", "end_date": "May 2029"}, {"school": "UNC", "major": "mechanical engineer", "start_date": "August 2021", "end_date": "May 2025"}]
 
 
     state["resume_text"] = """
@@ -12146,7 +14168,7 @@ mapping = graph.compile()
 
 def complete_application(url2: str):
     with Stealth().use_sync(sync_playwright()) as p:
-        browser = p.chromium.launch(channel="chrome", headless=False)
+        browser = p.chromium.launch(channel="chrome", headless=False, ignore_default_args=["--enable-automation"], args=["--disable-blink-features=AutomationControlled"])
         context = browser.new_context()
 
         context.add_init_script("""

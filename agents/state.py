@@ -136,7 +136,7 @@ class ApplyProcess(TypedDict):
     reason: str
 
 class DecidePage(TypedDict):
-    action: Literal["apply", "signup", "forms", "cookies", "verification", "exit", "wait"]
+    action: Literal["apply", "signup", "forms", "exit", "wait"]
     action_reason: Annotated[str, "Maximum 5 words."]
 
 class WaitProcess(TypedDict):
@@ -194,6 +194,7 @@ class NewCookiesProcess(TypedDict):
 
 class CookiesProcess(TypedDict):
     icon: int | None
+    reason: str
 
 class PageAction(TypedDict):
     action: Literal[
