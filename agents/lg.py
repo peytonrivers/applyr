@@ -23,7 +23,7 @@ import json
 import time
 import base64
 from datetime import datetime
-from agents.state import ApplicationState, MiddlePageDecision, ClickAction, MultipleQuestionItem, MultipleQuestionGrouping, MultipleQuestion, AllElementsItem, AllElementsGrouping, AllElements, CurrentPage, CookiesProcess, DecidePage, ApplyProcess, SignupProcess, FormsAction, PageAction, PageDecision, NewCookiesProcess, AITokens, QuestionProcess, AnswerItem, MarkdownProcess, ReviewMarkdownProcess, CompleteMarkdownProcess, ReviewClickAndViewProcess, FindIcon, ReviewQuestionProcess, SearchProcess, ReviewSearchProcess, CompleteSearchProcess, FindTimeProcess, TextTimeProcess, ReviewTimeProcess, CalendarTimeProcess, ReviewFindTimeProcess, ExtraStepsProcess, SetupSelectProcess, QuickSelectProcess, ReviewQuickProcess, QuickTimeProcess, DropdownProcess, QuickSearchProcess, QuickSearchOptions, CheckUsedEnter, FindResumeProcess, TextTimeProcess, WaitProcess, ReviewWorkdaySearchProcess
+from agents.state import ApplicationState, MiddlePageDecision, ClickAction, MultipleQuestionItem, MultipleQuestionGrouping, MultipleQuestion, AllElementsItem, AllElementsGrouping, AllElements, CurrentPage, CookiesProcess, DecidePage, ApplyProcess, SignupProcess, FormsAction, PageAction, PageDecision, NewCookiesProcess, AITokens, QuestionProcess, AnswerItem, MarkdownProcess, ReviewMarkdownProcess, CompleteMarkdownProcess, ReviewClickAndViewProcess, FindIcon, ReviewQuestionProcess, SearchProcess, ReviewSearchProcess, CompleteSearchProcess, FindTimeProcess, TextTimeProcess, ReviewTimeProcess, CalendarTimeProcess, ReviewFindTimeProcess, ExtraStepsProcess, SetupSelectProcess, QuickSelectProcess, ReviewQuickProcess, QuickTimeProcess, DropdownProcess, QuickSearchProcess, QuickSearchOptions, CheckUsedEnter, FindResumeProcess, TextTimeProcess, WaitProcess, ReviewWorkdaySearchProcess, VerificationProcess, EmailVerificationProcess, CaptchaVerificationProcess, CloudflareVerificationProcess, ReviewWorkdaySearchProcess
 import io
 from io import BytesIO
 from PIL import Image, ImageDraw, ImageFont
@@ -101,7 +101,11 @@ find_resume_process_llm2 = llm2.with_structured_output(FindResumeProcess, includ
 text_time_process_llm2 = llm2.with_structured_output(TextTimeProcess, include_raw=True)
 wait_process_llm2 = llm2.with_structured_output(WaitProcess, include_raw=True)
 review_workday_search_process_llm2 = llm2.with_structured_output(ReviewWorkdaySearchProcess, include_raw=True)
-
+verification_process_llm2 = llm2.with_structured_output(VerificationProcess, include_raw=True)
+email_verification_process_llm2 = llm2.with_structured_output(EmailVerificationProcess, include_raw=True)
+phone_verification_process_llm2 = llm2.with_structured_output(PhoneVerificationProcess, include_raw=True)
+captcha_verification_process_llm2 = llm2.with_structured_output(CaptchaVerificationProcess, include_raw=True)
+cloudflare_verification_process_llm2 = llm2.with_structured_output(CloudflareVerificationProcess, include_raw=True)
 
 url = "https://www.allstate.jobs/job/23890328/software-engineering-manager-java-/"
 url = "https://www.allstate.jobs/job/23927829/software-engineer-all-levels-/"
@@ -139,6 +143,14 @@ url = "https://boeing.wd1.myworkdayjobs.com/en-US/EXTERNAL_CAREERS/job/Associate
 url = "https://motorolasolutions.wd5.myworkdayjobs.com/en-US/Careers/job/Chicago-IL/AI-Software-Engineer--Proposal-Tools-_R70918?utm_source=chatgpt.com"
 url = "https://motorolasolutions.wd5.myworkdayjobs.com/en-US/Careers/job/Chicago%2C-IL/AI-Software-Engineer--Proposal-Tools-_R70918/apply/applyManually?utm_source=chatgpt.com"
 url = "https://alkami.wd12.myworkdayjobs.com/Alkami/job/US-Remote/Sr-Software-Engineer--Activations--MANTL-_JR-000927?utm_source=chatgpt.com"
+url = "https://jobs.lever.co/ro/0051c5e2-3ce3-48db-a6ca-3f06322d06c5/apply?utm_source=chatgpt.com"
+url = "https://medtronic.wd1.myworkdayjobs.com/en-US/MedtronicCareers/job/Fridley-Minnesota-United-States-of-America/Software-Engineer_R83165-1/apply?utm_source=chatgpt.com"
+url = "https://www.google.com/about/careers/applications/jobs/results/78213568838673094-software-engineer-manager-ii-diagnostics-infrastructure?utm_source=chatgpt.com&q=software"
+url = "https://careers.epic.com/jobs/softwaredevelopment/?utm_source=chatgpt.com"
+url = "https://searchcareers.caci.com/careers?utm_source=chatgpt.com&query=software&start=0&pid=1443152875554&sort_by=relevance"
+url = "https://careers.garmin.com/jobs/20524?lang=en-us&utm_source=chatgpt.com"
+url = "https://tylertechcareers.ttcportals.com/jobs/18531080-lead-software-engineer?utm_source=chatgpt.com"
+url = "https://www.mathworks.com/company/jobs/opportunities/37773-senior-security-assurance-engineer?keywords=&location%5B%5D=US&posting_team_id%5B%5D=7"
 
 print(url.title)
 model_ratios = [["gpt-5.4-nano", 0.20 / 1000000, 1.25 / 1000000, 0.02 / 1000000], ["gpt-5.6-luna", 0.20 / 1000000, 1.20 / 1000000, 0.02 / 1000000], ["gpt-6-luna", 0.10 / 1000000, 0.50 / 1000000, 0.01 / 1000000]]
@@ -803,6 +815,8 @@ def decide_page(state: ApplicationState):
     image = Image.open(buffer)
     # image.show()
 
+    exit = "4. exit - You choose this page if there the url isn't active and there's no apply/forms/verification/forms and the page isn't blank, (this should almost never be used)."
+    promt = "1. apply - You choose this page if we need to click apply now, apply manually to start the application, or for cookies."
     body_text = page.locator("body").inner_text() or ""
     prompt = f"""Your an AI Application Helper and your job is to decide what page this is.
     Look at the Image, the page elements, and the body text to determine what page this is.
@@ -814,11 +828,11 @@ def decide_page(state: ApplicationState):
 
     You have to determine what type of page we are looking at.
 
-    1. apply - You choose this page if we need to click apply now, apply manually to start the application, or for cookies.
-    2. forms - You choose this page if there is forms that need to be filled.
-    3. wait - if the page is blank with pertty much no text.
-    4. exit - You choose this page if there the url isn't active and there's no apply/forms/verification/ and the page isn't blank, this should almost never be used.
-    5. complete - If the application is the complete and fully submitted please mark this as complete so we can tell the user that his application is fully submitted.
+    Check if you can apply for one singular job, just because there is multiple jobs doesn't mean we have to exit. (Always see if there is a singular apply for the job)
+
+    1. forms - If it is not wait or complete choose forms.
+    2. wait - if the page is blank with pertty much no text.
+    3. complete - If the application is the complete and fully submitted please mark this as complete so we can tell the user that his application is fully submitted.
 
     If cookies are present always choose the cookies option.
     """
@@ -900,6 +914,9 @@ def decide_routing(state: ApplicationState):
             state["leaving_reason"] = "Wait tracker hit 3."
             return "exit"
         return "wait"
+    elif action == "complete":
+        state["leaving_reason"] = "The application is complete."
+        return "complete"
     else:
         # Fallback for "error" or any unexpected value
         return "exit" 
@@ -1272,18 +1289,19 @@ GOAL
 - Use the input/option icon, not the question-label icon, when possible.
 
 ACTIONS
+verification: If there needs to verify account/password/captcha anything to do with verification have that in the answers.
 skip: No change needed or question should be skipped.
 fill: Fill an empty input. Requires action_text + icon. (don't use fill for time questions)
 delete: Clear incorrect/unwanted text (only meant for text). Requires icon.
 delete_and_click: Delete an incorrect/unwanted option (only for options). Requires icon.
 delete_and_fill: Delete text and fill it in with new text.
-click: Select/unselect an immediately answerable option. Requires icon.
+click: Select/unselect an immediately answerable option. Requires icon. (do not click this for applyr or cookies, use submit for those)
 upload_resume: Resume upload field. Requires icon.
 upload_cover_letter: Cover-letter upload field. Requires icon.
 extra_steps: we use this for time questions, dropdown questions, or when we need to search to answer the question. Requires icon + Current Question with guidance between (search, dropdown, time).
 click_and_view: Click only when it reveals additional fields/questions that must be completed. Requires icon + question.
 save: we use this to click and save an entry
-submit: Finalize or advance the completed page/section or submit application (you should always have except in rare situations like there is not submit/advance/continue icon on the page). Requires icon.
+submit: Finalize or advance the completed page/section or submit application (you should always have except in rare situations like there is not submit/advance/continue icon on the page). Requires icon. (use this for applyr or cookies, use submit for those)
 
 IMPORTANT
 - Use click for visible choices such as radio buttons and checkboxes.
@@ -1336,7 +1354,7 @@ ACTIONS
 
 Example:
 
-items: [["skip"], ["fill", 28, {state["user_profile"]["email"]}], ["delete", 5] ["delete_and_fill", 75, "{state["user_profile"]["country"]}], ["delete_and_click", 76, "Get rid of unwanted"], ["click", 32], ["upload_resume", 50], ["upload_cover_letter", 52], ["extra_steps", 20, "What skills do you have"] ["click_and_view", 22, "Add More Work Experience"], ["save", 88], ["submit", 30]]
+items: [["verification", "Verify your email"], ["skip"], ["fill", 28, {state["user_profile"]["email"]}], ["delete", 5] ["delete_and_fill", 75, "{state["user_profile"]["country"]}], ["delete_and_click", 76, "Get rid of unwanted"], ["click", 32], ["upload_resume", 50], ["upload_cover_letter", 52], ["extra_steps", 20, "What skills do you have"] ["click_and_view", 22, "Add More Work Experience"], ["save", 88], ["submit", 30]]
 error: yes there was an error on checking a box and I handled it by clicking a box to fix it.
 
 Current Attempt on Page: {attempt}
@@ -1363,6 +1381,7 @@ GOAL
 - Use the input/option icon, not the question-label icon, when possible.
 
 ACTIONS
+verification: if there is any verification question that needs to be answered, use this action and provide the answer in the reason field. (this is only for verification questions)
 skip: No change needed or question should be skipped.
 fill: Fill an empty input. Requires action_text + icon. (don't use fill for time questions)
 delete: Clear incorrect/unwanted text. Requires icon.
@@ -1397,6 +1416,8 @@ Body Text:
 
 ITEMS ELEMENTS
 
+verification: [action, reason]
+
 skip: [action, reason]
 
 fill: [action, icon, action_text, reason]
@@ -1423,7 +1444,7 @@ ACTIONS
 
 Example:
 
-items: [["skip"], ["fill", 28, {state["user_profile"]["email"]}], ["delete", 5] ["delete_and_fill", 75, "{state["user_profile"]["country"]}], ["delete_and_click", 76, "Get rid of unwanted"], ["click", 32], ["upload_resume", 50], ["upload_cover_letter", 52], ["extra_steps", 20, "What skills do you have"] ["click_and_view", 22, "Add More Work Experience"], ["submit", 30]]
+items: [["verification", "Verify your email"], ["skip"], ["fill", 28, {state["user_profile"]["email"]}], ["delete", 5] ["delete_and_fill", 75, "{state["user_profile"]["country"]}], ["delete_and_click", 76, "Get rid of unwanted"], ["click", 32], ["upload_resume", 50], ["upload_cover_letter", 52], ["extra_steps", 20, "What skills do you have"] ["click_and_view", 22, "Add More Work Experience"], ["submit", 30]]
 error: yes there was an error on checking a box and I handled it by clicking a box to fix it.
 
 Current Attempt on Page: {attempt}
@@ -1494,7 +1515,7 @@ def review_answer_question_process(state: ApplicationState, all_text: list[str],
     decoded_bytes = base64.b64decode(encoded_bytes.encode("utf-8"))
     buffer = io.BytesIO(decoded_bytes)
     image = Image.open(buffer)
-    image.show()
+    # image.show()
 
     full_text = page.locator("body").inner_text()
 
@@ -1557,6 +1578,7 @@ Ex 4:
         state["signup_action"] = "total_cost"
         state["leaving_reason"] = f"The cost extended above $0.10 at the review signup page process with the total being ${total_cost}"
 
+
     answers = response["parsed"]
     print(f"Review Answers: {answers}")
     decision = answers.get("decision")
@@ -1569,12 +1591,15 @@ Ex 4:
         state["leaving_reason"] = "Total cost greater than $0.10"
         state["signup_action"] = "total_cost"
         return state, "total_cost", all_reasons
+    verification_action = answers.get("verification_action")
+    if verification_action == "exit":
+        state["signup_action"] = "exit"
 
     all_reasons.append(reason)
     return state, decision, all_reasons
 
 def action_process(ai_answers: list[list], boxes_details: list[dict], state: ApplicationState, full_page_width: int, full_page_height: int, process=None, page_count=None):
-    ai_answers.sort(key=lambda x: {"skip": 0, "fill": 1, "delete_and_fill": 2, "delete": 3, "delete_and_click": 4, "click": 5, "extra_steps": 6, "upload_resume": 7, "upload_cover_letter": 8, "save": 9, "click_and_view": 10, "add_more": 11, "submit": 12}.get(x[0].lower(), 999))
+    ai_answers.sort(key=lambda x: {"verification": 0, "skip": 1, "fill": 2, "delete_and_fill": 3, "delete": 4, "delete_and_click": 5, "click": 6, "extra_steps": 7, "upload_resume": 8, "upload_cover_letter": 9, "save": 10, "click_and_view": 11, "add_more": 12, "submit": 13}.get(x[0].lower(), 999))
     click_and_view_count = 0
     print(f"ai answers: {ai_answers}")
     for l in range(len(ai_answers)):
@@ -1632,6 +1657,273 @@ def check_file_popup(state: ApplicationState) -> bool:
             detected = True
 
     return detected
+
+def verification_process(current_answer: list, state: ApplicationState):
+    page = state["current_page"]["page"]
+    encoded_bytes, full_page_width, full_page_height = screenshot_process(state=state)
+    do_not_use, boxes_details, full_page_width, full_page_height = omniparser_process(encoded_bytes=encoded_bytes, state=state)
+    encoded_bytes = boxes_only_process(encoded_bytes=encoded_bytes, boxes_details=boxes_details)
+    prompt = f""""
+You're an AI Applicant Helper in the Verification Process.
+
+Your first job is to look at the current answer and the image and determine what type of verification this is.
+
+5 Types of Verification
+1. email - This is when the user needs to verify their email address by clicking a link in an email sent to them.
+2. phone - This is when the user needs to verify their phone number by entering a code sent to them via SMS or a phone call.
+3. captcha - This is when the user needs to complete a captcha challenge to prove they are not a bot.
+4. cloudflare - This is when the user needs to complete a cloudflare challenge to prove they are not a bot.
+5. None - This is when we are not able to determine the type of verification from the current answer and the image.
+
+Look at the current answer and the image to determine what type of verification this is.
+Current Question: {current_answer}
+
+Example Response 1:
+{{
+verification_action: email
+We are verifying the user's email address by clicking a link in an email sent to them.
+}}
+
+Example Response 2:
+{{
+verification_action: phone
+We are verifying the user's phone number by entering a code sent to them via SMS or a phone call.
+}}
+
+Example Response 3:
+{{
+verification_action: captcha
+We are completing a captcha challenge to prove we are not a bot.
+}}
+
+Example Response 4:
+{{
+verification_action: cloudflare
+We are completing a cloudflare challenge to prove we are not a bot.
+}}
+
+Example Response 4:
+{{
+verification_action: None
+We are not able to determine the type of verification from the current answer and the image.
+}}
+"""
+    response = verification_process_llm2.invoke([
+        {
+            "role": "user",
+            "content": [
+                {"type": "text", "text": prompt},
+                {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{encoded_bytes}"}}
+            ]
+        }
+    ])
+    state["total_ai_calls"] += 1
+    print(f"total ai calls: {state['total_ai_calls']}")
+    details = response["raw"]
+    new_tokens, model_name = details_process(details=details)
+    state = ai_token_tracker(new_tokens=new_tokens, model_name=model_name, state=state)
+    answer = response["parsed"]
+    print(f"verification answer: {answer}")
+    verification_type = answer.get("verification_action")
+    if verification_type == "email":
+        state = email_verification_process(current_answer=current_answer, state=state)
+    elif verification_type == "phone":
+        state["action"] = "exit"
+        state["leaving_reason"] = "We are not able to verify the user's phone number"
+    elif verification_type == "captcha":
+        state = captcha_verification_process(current_answer=current_answer, state=state)
+    elif verification_type == "cloudflare":
+        state = cloudflare_verification_process(current_answer=current_answer, state=state)
+    elif verification_type == "None" or verification_type is None:
+        state["action"] = "exit"
+        state["leaving_reason"] = "We are not able to determine the type of verification"
+    return state
+
+def email_verification_process(current_answer: list, state: ApplicationState):
+    # Implement the email verification process here
+    prompt = f"""
+You're an AI Applicant Helper in the Email Verification Process.
+You're job is to determine if we need to enter a code from the user's email to verify their email address or if we need to click a link in the user's email to verify their email address.
+Current Question: {current_answer}
+
+If it is a link verification, return the action as "click_link", with the link for us to click in the user's email.
+If it is a code verification, return the action as "enter_code", with the code for us to enter in the verification field.
+
+You will look at the user's email and the current answer to determine what type of verification this is.
+
+Only look at the current job emails and ignore the rest of them.
+
+Company Name: {state["company_name"]}
+User's Emails: {state["user_emails"]}
+
+Example Response 1:
+{{
+action: click_link,
+link: "https://example.com/verify?token=abc123"
+We are clicking the link in the user's email to verify their email address.
+}}
+
+Example Response 2:
+{{
+action: enter_code,
+code: "123456"
+We are entering the code from the user's email to verify their email address.
+}}
+"""
+    response = email_verification_process_llm2.invoke([
+        {
+            "role": "user",
+            "content": [
+                {"type": "text", "text": prompt}
+            ]
+        }
+    ])
+    state["total_ai_calls"] += 1
+    print(f"total ai calls: {state['total_ai_calls']}")
+    details = response["raw"]
+    new_tokens, model_name = details_process(details=details)
+    state = ai_token_tracker(new_tokens=new_tokens, model_name=model_name, state=state)
+    answer = response["parsed"]
+    print(f"email verification answer: {answer}")
+    action = answer.get("action")
+    if action == "click_link":
+        link = answer.get("link")
+        if link:
+            state = click_email_link(link=link, state=state)
+    elif action == "enter_code":
+        code = answer.get("code")
+        if code:
+            state = enter_verification_code(code=code, state=state)
+    return state
+
+def captcha_verification_process(current_answer: list, state: ApplicationState):
+    prompt = """
+You're an AI Applicant Helper in the CAPTCHA Verification Process.
+
+Your job is to identify what type of CAPTCHA or verification challenge
+is currently displayed on the page.
+
+First, examine the screenshot and determine which of the following
+CAPTCHA types is present:
+
+1. reCAPTCHA v2
+2. reCAPTCHA v2 Invisible
+3. reCAPTCHA v3
+4. reCAPTCHA v2 Enterprise
+5. reCAPTCHA v3 Enterprise
+6. Cloudflare Turnstile
+7. Cloudflare Challenge
+8. AWS WAF CAPTCHA
+9. AWS WAF Image CAPTCHA
+10. GeeTest v3
+11. GeeTest v4
+12. MTCaptcha
+13. DataDome Slider
+14. ImageToText CAPTCHA
+15. Rotation CAPTCHA
+16. hCaptcha
+17. hCaptcha Enterprise
+18. hCaptcha Invisible
+19. hCaptcha Checkbox
+20. hCaptcha Slider
+21. hCaptcha Image Selection
+22. hCaptcha Audio Challenge
+23. hCaptcha Math Challenge
+24. hCaptcha Text Challenge
+25. hCaptcha Video Challenge
+26. hCaptcha Puzzle Challenge
+27. hCaptcha Drag-and-Drop Challenge
+28. hCaptcha Logic Challenge
+29. hCaptcha Slider Puzzle
+30. None
+
+Example Response 1:
+{{
+captcha_type: "reCAPTCHA v2"
+reason: We have identified the CAPTCHA as reCAPTCHA v2.
+}}
+
+Example Response 2:
+{{
+captcha_type: "hCaptcha"
+reason: We have identified the CAPTCHA as hCaptcha.
+}}
+
+Example Response 3:
+{{
+captcha_type: None
+reason: We are unable to identify the CAPTCHA type from the provided information.
+}}
+
+
+"""
+    response = captcha_verification_process_llm2.invoke([
+        {
+            "role": "user",
+            "content": [
+                {"type": "text", "text": prompt}
+            ]
+        }
+    ])
+    state["total_ai_calls"] += 1
+    print(f"total ai calls: {state['total_ai_calls']}")
+    details = response["raw"]
+    new_tokens, model_name = details_process(details=details)
+    state = ai_token_tracker(new_tokens=new_tokens, model_name=model_name, state=state)
+    answer = response["parsed"]
+    print(f"captcha verification answer: {answer}")
+    captcha_type = answer.get("captcha_type")
+    if captcha_type is not None or captcha_type != "None":
+        state = handle_captcha(captcha_type=captcha_type, state=state)
+    return state
+
+def cloudflare_verification_process(current_answer: list, state: ApplicationState):
+    prompt = """
+You're an AI Applicant Helper in the Cloudflare Verification Process.
+Your job is to identify what type of Cloudflare challenge is currently displayed on the page.
+
+First, examine the screenshot and determine which of the following Cloudflare challenge types is present:
+1. Cloudflare Turnstile
+2. Cloudflare Challenge
+
+Example Response 1:
+{{
+cloudflare_action: "Cloudflare Turnstile"
+reason: We have identified the Cloudflare challenge as a Turnstile.
+}}
+
+Example Response 2:
+{{
+cloudflare_action: "Cloudflare Challenge"
+reason: We have identified the Cloudflare challenge as a standard challenge.
+}}
+
+Example Response 3:
+{{
+cloudflare_type: None
+reason: We are unable to identify the Cloudflare challenge type from the provided information.
+}}
+
+"""
+    response = cloudflare_verification_process_llm2.invoke([
+        {
+            "role": "user",
+            "content": [
+                {"type": "text", "text": prompt}
+            ]
+        }
+    ])
+    state["total_ai_calls"] += 1
+    print(f"total ai calls: {state['total_ai_calls']}")
+    details = response["raw"]
+    new_tokens, model_name = details_process(details=details)
+    state = ai_token_tracker(new_tokens=new_tokens, model_name=model_name, state=state)
+    answer = response["parsed"]
+    print(f"cloudflare verification answer: {answer}")
+    cloudflare_action = answer.get("cloudflare_action")
+    if cloudflare_action is not None or cloudflare_action != "None":
+        state = handle_cloudflare(cloudflare_action=cloudflare_action, state=state)
+    return state
 
 def find_resume_process(current_answer: list, state: ApplicationState):
     page = state["current_page"]["page"]
@@ -2035,7 +2327,13 @@ def execute_action(current_answer: list, current_box: dict, full_page_width: int
             print(f"page_x: {page_x}, page_y: {page_y}")
     context = state.get("context")
 
-    if action == "fill":
+    if action == "verification":
+        complete, state = verification_process(current_answer=current_answer, state=state)
+        if not complete:
+            state["verification_action"] = "exit"
+            state["leaving_reason"] = "We are not able to complete the verification process"
+
+    elif action == "fill":
         action_text = current_answer[2] if len(current_answer ) > 2 else None
         if not action_text:
             action_text = ""
@@ -9146,16 +9444,15 @@ def shortcut_process(current_answer: list, old_encoded_bytes: str, old_boxes_det
 
         print("Going through quick Workday select or search process")
 
-        complete, state = quick_workday_select_or_search_process(
+        """complete, state = quick_workday_select_or_search_process(
             current_answer=current_answer,
             old_encoded_bytes=old_encoded_bytes,
             old_boxes_details=old_boxes_details,
             old_page_height=old_page_height,
             cut_off_height=cut_off_height,
-            state=state
-        )
+            state=state)
         if complete:
-            return complete, state
+            return complete, state"""
     # Greenhouse
     elif "greenhouse" in url:
         print("Going through quick Greenhouse select process")
@@ -13136,7 +13433,7 @@ def search_process(current_answer: list[str], list_text: list[str], old_encoded_
 
     if len(list_text) == 0:
         if not process:
-            state = exit_process(current_answer=current_answer, old_encoded_bytes=old_encoded_bytes, old_boxes_details=old_boxes_details, old_page_height=old_page_height, cut_off_height=cut_off_height, state=state)
+            state = exit_process(current_answer=current_answer, state=state)
         return state
 
     most_recent_search = list_text[0]
@@ -13584,7 +13881,7 @@ IMPORTANT:
         if len(typing_text) == 0:
             need_to_leave = True
     if not process:
-        state = exit_process(current_answer=current_answer, old_encoded_bytes=old_encoded_bytes, old_boxes_details=old_boxes_details, old_page_height=old_page_height, cut_off_height=cut_off_height, state=state)
+        state = exit_process(current_answer=current_answer, state=state)
     return state
 
 def search_process(current_answer: list[str], list_text: list[str], old_encoded_bytes: str, old_boxes_details: list[dict], old_page_height: int, old_x: int, old_y: int, cut_off_height: int, old_cropped_boxes_details: list[dict], state: ApplicationState, process=False):
@@ -13596,7 +13893,7 @@ def search_process(current_answer: list[str], list_text: list[str], old_encoded_
 
     if len(list_text) == 0:
         if not process:
-            state = exit_process(current_answer=current_answer, old_encoded_bytes=old_encoded_bytes, old_boxes_details=old_boxes_details, old_page_height=old_page_height, cut_off_height=cut_off_height, state=state)
+            state = exit_process(current_answer=current_answer, state=state)
         return state
     complete, state = shortcut_process(current_answer=current_answer, old_encoded_bytes=old_encoded_bytes, old_boxes_details=old_boxes_details, old_page_height=old_page_height, cut_off_height=cut_off_height, state=state)
     if complete:
@@ -14114,7 +14411,7 @@ Do not use NO_OPTIONS merely because the desired option is missing.
         if len(typing_text) == 0:
             need_to_leave = True
     if not process:
-        state = exit_process(current_answer=current_answer, old_encoded_bytes=old_encoded_bytes, old_boxes_details=old_boxes_details, old_page_height=old_page_height, cut_off_height=cut_off_height, state=state)
+        state = exit_process(current_answer=current_answer, state=state)
     return state
 
 def review_search_process(current_question: str, all_text: list[str], current_text: str, ai_answers: list[list], option_inputted: bool, state: ApplicationState, process=None):
@@ -15138,7 +15435,7 @@ Sincerely,
 Peyton Rivers
 """
     state["user_profile"]["job_source"] = "If asked how the job was found, prefer Other, Job Board, Website, or the closest equivalent."
-
+    state["user_profile"]["has_account"] = False
 
     return state
 

@@ -136,7 +136,7 @@ class ApplyProcess(TypedDict):
     reason: str
 
 class DecidePage(TypedDict):
-    action: Literal["apply", "signup", "forms", "exit", "wait"]
+    action: Literal["forms", "wait", "complete"]
     action_reason: Annotated[str, "Maximum 5 words."]
 
 class WaitProcess(TypedDict):
@@ -344,7 +344,31 @@ class CalendarTimeProcess(TypedDict):
     complete: bool
     reason: str
 
+class VerificationProcess(TypedDict):
+    verification_action: str | None
+    reason: str
+
+class EmailVerificationProcess(TypedDict):
+    action: str
+    link: str | None
+    code: str | None
+    reason: str
+
+class PhoneVerificationProcess(TypedDict):
+    action: str
+    code: str | None
+    reason: str
+
+class CaptchaVerificationProcess(TypedDict):
+    captcha_type: str | None
+    reason: str
+
+class CloudflareVerificationProcess(TypedDict):
+    cloudflare_action: str | None
+    reason: str
+
 class UserProfile(TypedDict):
+
 
     # ── Current Date ───────────────────────────────
     today_date: str
@@ -390,6 +414,7 @@ class UserProfile(TypedDict):
 
     # -- Job For Application Info ─────────────────────────────
     job_source: str
+    has_account: bool
 
 class ApplicationState(TypedDict):
 
@@ -439,6 +464,9 @@ class ApplicationState(TypedDict):
     cookies_response: CookiesProcess
     new_cookies_response: NewCookiesProcess
 
+    # -- Verification Process ─────────────────────────
+    verification_action: str | None
+
     # ── Page Information ───────────────────────────
     front_page: str
     body_text: str
@@ -478,6 +506,7 @@ class ApplicationState(TypedDict):
 
     # ── AI Action ──────────────────────────────────
     action: str
+    verification_action: str
     signup_action: str
 
     # ── Submit ─────────────────────────────────────
@@ -495,6 +524,8 @@ class ApplicationState(TypedDict):
 
     # ── Messages ───────────────────────────────────
     user_emails: str | None
+    company_name: str | None
+    company_position: str | None
     messages: Annotated[list[AnyMessage], add_messages]
 
 def convert_to_system(state: ApplicationState):
