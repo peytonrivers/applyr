@@ -200,50 +200,46 @@ if (header) {
 
 
 /* ============================================================
-   INTERACTIVE JOB DEMO
+   APPLYR — SMOOTH INTERACTIVE JOB DEMO
    ============================================================ */
 
-(function () {
+(function initJobDemo() {
 
-  function initJobDemo() {
+  function initialize() {
 
     const card = document.getElementById("demo-card");
-
-    // Only run on pages containing the job demo.
-    if (!card) return;
-
     const image = document.getElementById("demo-image");
     const company = document.getElementById("demo-company");
     const state = document.getElementById("demo-state");
     const level = document.getElementById("demo-level");
     const title = document.getElementById("demo-title");
 
-    const hint = document.getElementById("demo-hint");
-    const feedback = document.getElementById("demo-feedback");
-
     const likeButton = document.getElementById("demo-like");
     const dislikeButton = document.getElementById("demo-dislike");
 
-    const dots = document.querySelectorAll(".job-demo-dot");
+    const feedback = document.getElementById("demo-feedback");
+    const hint = document.getElementById("demo-hint");
 
-    // Make sure all required HTML elements exist.
+    const dots = document.querySelectorAll(
+      ".job-demo-dot"
+    );
+
     if (
+      !card ||
       !image ||
       !company ||
       !state ||
       !level ||
       !title ||
-      !hint ||
-      !feedback ||
       !likeButton ||
-      !dislikeButton
+      !dislikeButton ||
+      !feedback
     ) {
       return;
     }
 
-
     /* ========================================================
-       DEMO JOB DATA
+       DEMO JOBS
        ======================================================== */
 
     const jobs = [
@@ -252,7 +248,7 @@ if (header) {
         state: "Texas",
         level: "Entry Level",
         title: "Line Cook",
-        imageId: 6937428,
+        image: 6937428,
         alt: "Professional restaurant kitchen"
       },
       {
@@ -260,589 +256,591 @@ if (header) {
         state: "North Carolina",
         level: "Entry Level",
         title: "Software Engineer",
-        imageId: 7988087,
-        alt: "Software development workstation"
+        image: 7988087,
+        alt: "Software development workspace"
       },
       {
         company: "Grandview Hotels",
         state: "Florida",
         level: "Entry Level",
         title: "Hotel Front Desk Agent",
-        imageId: 40624362,
-        alt: "Hotel reception area"
+        image: 40624362,
+        alt: "Hotel hospitality environment"
       },
       {
         company: "Creative Media Co.",
         state: "California",
         level: "Mid Level",
         title: "Video Producer",
-        imageId: 38058993,
-        alt: "Professional film production"
+        image: 38058993,
+        alt: "Media production workspace"
       },
       {
         company: "Pinecrest Recreation",
         state: "Colorado",
         level: "Mid Level",
         title: "Recreation Coach",
-        imageId: 20594357,
-        alt: "Outdoor tennis coaching"
+        image: 20594357,
+        alt: "Sports and recreation environment"
       }
     ];
 
-
     /* ========================================================
-       DEMO STATE
+       CONFIGURATION
        ======================================================== */
 
-    let currentIndex = 0;
-    let animating = false;
+    const SWIPE_THRESHOLD = 0.20;
+    const MAX_ROTATION = 18;
 
-    let startX = 0;
-    let startY = 0;
-    let deltaX = 0;
-
-    let dragging = false;
-    let horizontalDrag = false;
-    let activePointerId = null;
+    const CONFIRMATION_DURATION = 450;
+    const SWIPE_DURATION = 450;
+    const ENTRY_DURATION = 400;
 
     const reducedMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)"
-    );
+    ).matches;
 
-    const ANIMATION_DURATION = 320;
-    const FEEDBACK_DURATION = 450;
+    let currentIndex = 0;
 
-    const SWIPE_THRESHOLD = 0.20;
-    const FEEDBACK_THRESHOLD = 0.08;
+    let dragging = false;
+    let animating = false;
 
+    let activePointer = null;
 
-    /* ========================================================
-       IMAGE URL
-       ======================================================== */
+    let startX = 0;
+    let startY = 0;
 
-    function getImageUrl(id) {
+    let currentX = 0;
+    let currentY = 0;
 
-      return `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=1200`;
+    let gestureDirection = null;
+    let animationFrame = null;
 
+    function delay(ms) {
+      return new Promise(resolve => {
+        setTimeout(resolve, reducedMotion ? 0 : ms);
+      });
     }
 
+    function nextFrame() {
+      return new Promise(resolve => {
+        requestAnimationFrame(resolve);
+      });
+    }
+
+    function clamp(value, min, max) {
+      return Math.min(Math.max(value, min), max);
+    }
+
+    function imageURL(id) {
+      return (
+        `https://images.pexels.com/photos/${id}/` +
+        `pexels-photo-${id}.jpeg` +
+        `?auto=compress&cs=tinysrgb&w=1200`
+      );
+    }
 
     /* ========================================================
        PRELOAD IMAGES
        ======================================================== */
 
-    const preloadedImages = jobs.map((job) => {
-
+    const preloadedImages = jobs.map(job => {
       const preload = new Image();
-
-      preload.src = getImageUrl(job.imageId);
-
+      preload.src = imageURL(job.image);
       return preload;
-
     });
 
-
     /* ========================================================
-       RENDER CURRENT JOB
+       DISPLAY JOB
        ======================================================== */
 
     function renderJob() {
 
       const job = jobs[currentIndex];
 
-      image.src = preloadedImages[currentIndex].src;
-      image.alt = job.alt;
-
       company.textContent = job.company;
       state.textContent = job.state;
       level.textContent = job.level;
       title.textContent = job.title;
 
-      dots.forEach((dot, index) => {
+      image.src = preloadedImages[currentIndex].src;
+      image.alt = job.alt;
 
+      dots.forEach((dot, index) => {
         dot.classList.toggle(
           "active",
           index === currentIndex
         );
-
       });
-
     }
 
-
     /* ========================================================
-       SHOW SWIPE FEEDBACK
+       FEEDBACK
        ======================================================== */
 
-    function showFeedback(direction, confirmed = false) {
+    function clearFeedback() {
 
-      feedback.classList.remove(
-        "accepted",
-        "skipped"
+      feedback.style.opacity = "0";
+
+      feedback.style.transform =
+        "translateX(-50%) scale(0.88)";
+
+      likeButton.classList.remove("is-active");
+      dislikeButton.classList.remove("is-active");
+    }
+
+    function showFeedback(direction, strength, confirmed = false) {
+
+      const isApply = direction === "right";
+
+      feedback.classList.toggle(
+        "is-apply",
+        isApply
       );
 
-      if (direction === "right") {
+      feedback.classList.toggle(
+        "is-skip",
+        !isApply
+      );
 
-        feedback.textContent = confirmed
+      if (confirmed) {
+
+        feedback.textContent = isApply
           ? "✓ Application Queued!"
-          : "✓ Apply";
-
-        feedback.classList.add("accepted");
+          : "× Job Skipped";
 
       } else {
 
-        feedback.textContent = confirmed
-          ? "× Job Skipped"
+        feedback.textContent = isApply
+          ? "✓ Apply"
           : "× Skip";
 
-        feedback.classList.add("skipped");
-
       }
 
-      feedback.classList.add("visible");
+      const opacity = confirmed
+        ? 1
+        : clamp(strength, 0, 1);
 
+      const scale = 0.88 + (opacity * 0.12);
+
+      feedback.style.opacity = opacity;
+
+      feedback.style.transform =
+        `translateX(-50%) scale(${scale})`;
+
+      likeButton.classList.toggle(
+        "is-active",
+        isApply && strength > 0.4
+      );
+
+      dislikeButton.classList.toggle(
+        "is-active",
+        !isApply && strength > 0.4
+      );
     }
 
-
     /* ========================================================
-       HIDE SWIPE FEEDBACK
+       LIVE SWIPE ANIMATION
        ======================================================== */
 
-    function hideFeedback() {
+    function updateDrag() {
 
-      feedback.classList.remove("visible");
+      animationFrame = null;
 
-    }
-
-
-    /* ========================================================
-       RESET DRAG STATE
-       ======================================================== */
-
-    function resetDrag() {
-
-      const pointerId = activePointerId;
-
-      dragging = false;
-      horizontalDrag = false;
-
-      deltaX = 0;
-      activePointerId = null;
-
-      if (
-        pointerId !== null &&
-        card.hasPointerCapture(pointerId)
-      ) {
-
-        card.releasePointerCapture(pointerId);
-
+      if (!dragging) {
+        return;
       }
 
+      const width = card.offsetWidth;
+
+      const rotation = clamp(
+        (currentX / width) * 30,
+        -MAX_ROTATION,
+        MAX_ROTATION
+      );
+
+      const verticalMovement = currentY * 0.25;
+
+      card.style.transform = reducedMotion
+        ? `translate3d(${currentX}px, 0, 0)`
+        : `
+          translate3d(
+            ${currentX}px,
+            ${verticalMovement}px,
+            0
+          )
+          rotate(${rotation}deg)
+        `;
+
+      const strength = clamp(
+        Math.abs(currentX) / (width * 0.25),
+        0,
+        1
+      );
+
+      if (Math.abs(currentX) < 12) {
+        clearFeedback();
+        return;
+      }
+
+      showFeedback(
+        currentX > 0 ? "right" : "left",
+        strength
+      );
     }
 
-
     /* ========================================================
-       SWIPE JOB
+       RESET CARD
        ======================================================== */
 
-    function swipeJob(direction) {
+    function resetCard() {
 
-      if (animating) return;
+      card.classList.remove("is-dragging");
+
+      card.style.transform =
+        "translate3d(0, 0, 0) rotate(0deg)";
+
+      card.style.opacity = "1";
+
+      clearFeedback();
+
+      currentX = 0;
+      currentY = 0;
+    }
+
+    /* ========================================================
+       COMPLETE SWIPE
+       ======================================================== */
+
+    async function swipeJob(direction) {
+
+      if (animating) {
+        return;
+      }
 
       animating = true;
+      dragging = false;
 
-      resetDrag();
+      card.classList.remove("is-dragging");
+      card.classList.add("is-swiping");
 
-      likeButton.disabled = true;
-      dislikeButton.disabled = true;
+      const multiplier = direction === "right" ? 1 : -1;
 
-      const animationDuration = reducedMotion.matches
-        ? 0
-        : ANIMATION_DURATION;
+      const width = card.offsetWidth;
 
-      const feedbackDuration = reducedMotion.matches
-        ? 450
-        : FEEDBACK_DURATION;
+      const exitDistance =
+        window.innerWidth + width;
 
+      /* Show confirmation before leaving */
 
-      // Show the confirmed swipe message.
-      showFeedback(direction, true);
+      showFeedback(direction, 1, true);
 
+      if (hint) {
+        hint.textContent = direction === "right"
+          ? "Application queued! (Demo)"
+          : "Job skipped.";
+      }
 
-      // Keep the card visible while the message appears.
+      const confirmationX = Math.max(
+        Math.abs(currentX),
+        width * 0.07
+      ) * multiplier;
+
+      card.style.transform = `
+        translate3d(${confirmationX}px, 0, 0)
+        rotate(${reducedMotion ? 0 : multiplier * 5}deg)
+      `;
+
+      await delay(CONFIRMATION_DURATION);
+
+      /* Smoothly slide the current card away */
+
+      card.style.transform = `
+        translate3d(${exitDistance * multiplier}px, -30px, 0)
+        rotate(${reducedMotion ? 0 : multiplier * 18}deg)
+      `;
+
+      card.style.opacity = "0";
+
+      await delay(SWIPE_DURATION);
+
+      /* Load the next job while the card is invisible */
+
+      card.classList.remove("is-swiping");
+
+      card.style.transition = "none";
+
+      clearFeedback();
+
+      currentIndex = (currentIndex + 1) % jobs.length;
+
+      renderJob();
+
+      /* Prepare the new card's entrance */
+
+      card.style.transform =
+        "translate3d(0, 24px, 0) scale(0.95)";
+
+      card.style.opacity = "0";
+
+      await nextFrame();
+      await nextFrame();
+
+      /* Smoothly bring the next card into position */
+
       card.style.transition = "";
 
-      if (reducedMotion.matches) {
+      card.style.transform =
+        "translate3d(0, 0, 0) scale(1)";
 
-        card.style.transform = "";
+      card.style.opacity = "1";
 
-      } else {
+      await delay(ENTRY_DURATION);
 
-        card.style.transform =
-          direction === "right"
-            ? "translateX(5%) rotate(3deg)"
-            : "translateX(-5%) rotate(-3deg)";
+      currentX = 0;
+      currentY = 0;
 
-      }
+      animating = false;
 
-
-      // Update the message below the card.
-      if (direction === "right") {
-
+      if (hint) {
         hint.textContent =
-          "Job selected! ApplyR would handle the application.";
-
-      } else {
-
-        hint.textContent =
-          "Job skipped. On to the next opportunity.";
-
+          "Swipe right to apply or left to skip.";
       }
-
-
-      // Give the user time to read the confirmation.
-      setTimeout(() => {
-
-        const distance = card.offsetWidth * 1.3;
-
-        card.style.transition = "";
-
-        if (!reducedMotion.matches) {
-
-          card.style.transform =
-            direction === "right"
-              ? `translateX(${distance}px) rotate(16deg)`
-              : `translateX(-${distance}px) rotate(-16deg)`;
-
-        }
-
-        card.style.opacity = "0";
-
-
-        // Wait for the old card to leave.
-        setTimeout(() => {
-
-          hideFeedback();
-
-          feedback.textContent = "";
-
-          feedback.classList.remove(
-            "accepted",
-            "skipped"
-          );
-
-
-          // Move to the next job.
-          // Restart after the final job.
-          currentIndex =
-            (currentIndex + 1) % jobs.length;
-
-          renderJob();
-
-
-          // Reset the card without animation.
-          card.style.transition = "none";
-
-          card.style.transform = reducedMotion.matches
-            ? ""
-            : "translateY(14px) scale(0.96)";
-
-          card.style.opacity = "0";
-
-
-          // Force the browser to apply the reset.
-          void card.offsetWidth;
-
-
-          // Animate the next job into position.
-          requestAnimationFrame(() => {
-
-            card.style.transition = "";
-            card.style.transform = "";
-            card.style.opacity = "";
-
-            setTimeout(() => {
-
-              animating = false;
-
-              likeButton.disabled = false;
-              dislikeButton.disabled = false;
-
-            }, animationDuration);
-
-          });
-
-        }, animationDuration);
-
-      }, feedbackDuration);
-
     }
 
+    /* ========================================================
+       POINTER DOWN
+       ======================================================== */
+
+    card.addEventListener("pointerdown", event => {
+
+      if (animating || dragging) {
+        return;
+      }
+
+      if (!event.isPrimary) {
+        return;
+      }
+
+      if (event.pointerType === "mouse" && event.button !== 0) {
+        return;
+      }
+
+      if (event.target.closest("button")) {
+        return;
+      }
+
+      dragging = true;
+
+      activePointer = event.pointerId;
+
+      startX = event.clientX;
+      startY = event.clientY;
+
+      currentX = 0;
+      currentY = 0;
+
+      gestureDirection = null;
+
+      card.classList.add("is-dragging");
+
+      card.setPointerCapture(event.pointerId);
+    });
 
     /* ========================================================
-       THUMBS-UP / THUMBS-DOWN BUTTONS
+       POINTER MOVE
+       ======================================================== */
+
+    card.addEventListener("pointermove", event => {
+
+      if (
+        !dragging ||
+        animating ||
+        event.pointerId !== activePointer
+      ) {
+        return;
+      }
+
+      const deltaX = event.clientX - startX;
+      const deltaY = event.clientY - startY;
+
+      /* Determine whether the user is swiping or scrolling */
+
+      if (!gestureDirection) {
+
+        if (
+          Math.abs(deltaX) < 6 &&
+          Math.abs(deltaY) < 6
+        ) {
+          return;
+        }
+
+        gestureDirection =
+          Math.abs(deltaX) > Math.abs(deltaY)
+            ? "horizontal"
+            : "vertical";
+      }
+
+      /* Allow normal vertical page scrolling */
+
+      if (gestureDirection === "vertical") {
+        return;
+      }
+
+      currentX = deltaX;
+      currentY = deltaY;
+
+      /* Update at the browser's refresh rate */
+
+      if (animationFrame === null) {
+
+        animationFrame =
+          requestAnimationFrame(updateDrag);
+
+      }
+    });
+
+    /* ========================================================
+       POINTER UP
+       ======================================================== */
+
+    card.addEventListener("pointerup", event => {
+
+      if (
+        !dragging ||
+        event.pointerId !== activePointer
+      ) {
+        return;
+      }
+
+      dragging = false;
+      activePointer = null;
+
+      if (animationFrame !== null) {
+
+        cancelAnimationFrame(animationFrame);
+        animationFrame = null;
+
+      }
+
+      if (card.hasPointerCapture(event.pointerId)) {
+        card.releasePointerCapture(event.pointerId);
+      }
+
+      card.classList.remove("is-dragging");
+
+      const threshold =
+        card.offsetWidth * SWIPE_THRESHOLD;
+
+      if (
+        gestureDirection === "horizontal" &&
+        Math.abs(currentX) >= threshold
+      ) {
+
+        swipeJob(
+          currentX > 0 ? "right" : "left"
+        );
+
+      } else {
+
+        resetCard();
+
+      }
+    });
+
+    /* ========================================================
+       CANCELLED SWIPE
+       ======================================================== */
+
+    function cancelSwipe() {
+
+      if (!dragging) {
+        return;
+      }
+
+      dragging = false;
+      activePointer = null;
+
+      if (animationFrame !== null) {
+
+        cancelAnimationFrame(animationFrame);
+        animationFrame = null;
+
+      }
+
+      resetCard();
+    }
+
+    card.addEventListener(
+      "pointercancel",
+      cancelSwipe
+    );
+
+    card.addEventListener(
+      "lostpointercapture",
+      cancelSwipe
+    );
+
+    /* ========================================================
+       THUMB BUTTONS
        ======================================================== */
 
     likeButton.addEventListener("click", () => {
 
-      swipeJob("right");
+      if (!dragging) {
+        swipeJob("right");
+      }
 
     });
 
     dislikeButton.addEventListener("click", () => {
 
-      swipeJob("left");
-
-    });
-
-
-    /* ========================================================
-       START DRAGGING
-       ======================================================== */
-
-    card.addEventListener("pointerdown", (event) => {
-
-      if (animating || dragging) return;
-
-      if (event.target.closest("button")) return;
-
-      if (!event.isPrimary || event.button !== 0) return;
-
-      startX = event.clientX;
-      startY = event.clientY;
-
-      deltaX = 0;
-
-      dragging = true;
-      horizontalDrag = false;
-
-      activePointerId = event.pointerId;
-
-      card.setPointerCapture(event.pointerId);
-
-    });
-
-
-    /* ========================================================
-       DRAG CARD
-       ======================================================== */
-
-    card.addEventListener("pointermove", (event) => {
-
-      if (!dragging || animating) return;
-
-      if (event.pointerId !== activePointerId) return;
-
-      deltaX = event.clientX - startX;
-
-      const deltaY = event.clientY - startY;
-
-
-      // Determine whether the user is swiping
-      // horizontally or scrolling vertically.
-      if (!horizontalDrag) {
-
-        if (
-          Math.abs(deltaX) < 8 &&
-          Math.abs(deltaY) < 8
-        ) {
-
-          return;
-
-        }
-
-
-        // Allow normal vertical page scrolling.
-        if (Math.abs(deltaY) > Math.abs(deltaX)) {
-
-          resetDrag();
-
-          hideFeedback();
-
-          return;
-
-        }
-
-        horizontalDrag = true;
-
-      }
-
-
-      // Make the card follow the user's movement.
-      card.style.transition = "none";
-
-      const rotation = Math.max(
-        -18,
-        Math.min(18, deltaX / 20)
-      );
-
-      if (!reducedMotion.matches) {
-
-        card.style.transform =
-          `translateX(${deltaX}px) rotate(${rotation}deg)`;
-
-      }
-
-
-      // Display the appropriate swipe message.
-      const feedbackThreshold =
-        card.offsetWidth * FEEDBACK_THRESHOLD;
-
-      if (deltaX > feedbackThreshold) {
-
-        showFeedback("right");
-
-      } else if (deltaX < -feedbackThreshold) {
-
-        showFeedback("left");
-
-      } else {
-
-        hideFeedback();
-
-      }
-
-    });
-
-
-    /* ========================================================
-       FINISH DRAGGING
-       ======================================================== */
-
-    card.addEventListener("pointerup", (event) => {
-
-      if (!dragging) return;
-
-      if (event.pointerId !== activePointerId) return;
-
-      const finalDeltaX = event.clientX - startX;
-      const wasHorizontalDrag = horizontalDrag;
-
-      const threshold =
-        card.offsetWidth * SWIPE_THRESHOLD;
-
-      resetDrag();
-
-      card.style.transition = "";
-
-
-      // Swipe right: select job.
-      if (
-        wasHorizontalDrag &&
-        finalDeltaX > threshold
-      ) {
-
-        swipeJob("right");
-
-
-      // Swipe left: skip job.
-      } else if (
-        wasHorizontalDrag &&
-        finalDeltaX < -threshold
-      ) {
-
+      if (!dragging) {
         swipeJob("left");
-
-
-      // Not far enough: return to the center.
-      } else {
-
-        card.style.transform = "";
-
-        hideFeedback();
-
       }
 
     });
 
-
     /* ========================================================
-       CANCEL DRAGGING
+       KEYBOARD ACCESSIBILITY
        ======================================================== */
 
-    function cancelDrag(event) {
+    card.setAttribute("tabindex", "0");
 
-      if (!dragging) return;
+    card.addEventListener("keydown", event => {
 
-      if (
-        event &&
-        event.pointerId !== activePointerId
-      ) {
-
+      if (animating || dragging) {
         return;
-
       }
-
-      resetDrag();
-
-      card.style.transition = "";
-      card.style.transform = "";
-
-      hideFeedback();
-
-    }
-
-    card.addEventListener(
-      "pointercancel",
-      cancelDrag
-    );
-
-    card.addEventListener(
-      "lostpointercapture",
-      cancelDrag
-    );
-
-
-    /* ========================================================
-       KEYBOARD CONTROLS
-       ======================================================== */
-
-    card.tabIndex = 0;
-
-    card.addEventListener("keydown", (event) => {
-
-      if (event.target !== card) return;
 
       if (event.key === "ArrowRight") {
 
         event.preventDefault();
-
         swipeJob("right");
 
       } else if (event.key === "ArrowLeft") {
 
         event.preventDefault();
-
         swipeJob("left");
 
       }
-
     });
 
-
-    /* ========================================================
-       INITIALIZE FIRST JOB
-       ======================================================== */
+    /* INITIALIZE */
 
     renderJob();
-
   }
-
-
-  /* ==========================================================
-     WAIT FOR PAGE TO LOAD
-     ========================================================== */
 
   if (document.readyState === "loading") {
 
     document.addEventListener(
       "DOMContentLoaded",
-      initJobDemo
+      initialize
     );
 
   } else {
 
-    initJobDemo();
+    initialize();
 
   }
 

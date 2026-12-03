@@ -1190,3 +1190,127 @@ img {
   }
 
 }
+
+
+/* ============================================================
+   SMOOTH JOB DEMO SWIPE ANIMATIONS
+   ============================================================ */
+
+.job-demo {
+  overflow: hidden;
+}
+
+.job-demo-wrapper {
+  position: relative;
+  perspective: 1200px;
+}
+
+.job-demo-card {
+  position: relative;
+
+  cursor: grab;
+  touch-action: pan-y;
+
+  user-select: none;
+  -webkit-user-select: none;
+
+  transform-origin: center 85%;
+  transform: translate3d(0, 0, 0) rotate(0deg);
+
+  will-change: transform, opacity;
+
+  transition:
+    transform 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 320ms ease,
+    box-shadow 250ms ease;
+
+  backface-visibility: hidden;
+}
+
+/* Card follows the finger without delay */
+.job-demo-card.is-dragging {
+  cursor: grabbing;
+  transition: none;
+
+  box-shadow:
+    0 30px 70px rgba(31, 111, 209, 0.18);
+}
+
+/* Completed swipe */
+.job-demo-card.is-swiping {
+  pointer-events: none;
+
+  transition:
+    transform 450ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 400ms ease;
+}
+
+/* Prevent the image from being dragged separately */
+.job-demo-image img {
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* Swipe feedback */
+.job-demo-feedback {
+  opacity: 0;
+
+  transform: translateX(-50%) scale(0.88);
+
+  pointer-events: none;
+
+  transition:
+    opacity 180ms ease,
+    transform 180ms ease,
+    background-color 180ms ease;
+
+  will-change: opacity, transform;
+}
+
+.job-demo-feedback.is-apply {
+  color: #1F6FD1;
+  background: rgba(255, 255, 255, 0.96);
+  border: 2px solid #308AE4;
+}
+
+.job-demo-feedback.is-skip {
+  color: #64748B;
+  background: rgba(255, 255, 255, 0.96);
+  border: 2px solid #94A3B8;
+}
+
+/* Thumb buttons respond to the swipe */
+.job-demo-action {
+  transition:
+    transform 180ms ease,
+    background-color 180ms ease,
+    color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.job-demo-action.is-active {
+  transform: scale(1.10);
+}
+
+.job-demo-like.is-active {
+  background: #308AE4;
+  color: #FFFFFF;
+
+  box-shadow:
+    0 8px 28px rgba(48, 138, 228, 0.35);
+}
+
+.job-demo-dislike.is-active {
+  background: #64748B;
+  color: #FFFFFF;
+}
+
+/* Accessibility */
+@media (prefers-reduced-motion: reduce) {
+  .job-demo-card,
+  .job-demo-feedback,
+  .job-demo-action {
+    transition-duration: 0.01ms !important;
+  }
+}
