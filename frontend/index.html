@@ -206,25 +206,34 @@
           <img
             id="demo-image"
             src="https://images.pexels.com/photos/6937428/pexels-photo-6937428.jpeg?auto=compress&cs=tinysrgb&w=1200"
-            alt="Restaurant kitchen"
+            alt="Professional restaurant kitchen"
             draggable="false"
           />
         </div>
 
+        <!-- SWIPE FEEDBACK MESSAGE -->
+        <div
+          class="job-demo-feedback"
+          id="demo-feedback"
+          aria-hidden="true"
+        ></div>
+
         <!-- SWIPE BUTTONS -->
         <div class="job-demo-actions">
 
+          <!-- THUMBS UP -->
           <button
             class="job-demo-action job-demo-like"
             id="demo-like"
             type="button"
-            aria-label="Apply to this example job"
+            aria-label="Select this example job"
           >
             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <path d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"/>
             </svg>
           </button>
 
+          <!-- THUMBS DOWN -->
           <button
             class="job-demo-action job-demo-dislike"
             id="demo-dislike"
@@ -243,22 +252,34 @@
 
           <div class="job-demo-details">
 
+            <!-- COMPANY -->
             <div class="job-demo-detail">
-              <span class="job-demo-label">Company</span>
+              <span class="job-demo-label">
+                Company
+              </span>
+
               <span class="job-demo-value" id="demo-company">
                 Riverside Bistro
               </span>
             </div>
 
+            <!-- STATE -->
             <div class="job-demo-detail">
-              <span class="job-demo-label">State</span>
+              <span class="job-demo-label">
+                State
+              </span>
+
               <span class="job-demo-value" id="demo-state">
                 Texas
               </span>
             </div>
 
+            <!-- EXPERIENCE LEVEL -->
             <div class="job-demo-detail">
-              <span class="job-demo-label">Level</span>
+              <span class="job-demo-label">
+                Level
+              </span>
+
               <span class="job-demo-value" id="demo-level">
                 Entry Level
               </span>
@@ -266,6 +287,7 @@
 
           </div>
 
+          <!-- JOB TITLE -->
           <h3 class="job-demo-title" id="demo-title">
             Line Cook
           </h3>
@@ -285,7 +307,12 @@
       <span class="job-demo-dot"></span>
     </div>
 
-    <p class="job-demo-hint" id="demo-hint" aria-live="polite">
+    <!-- DEMO INSTRUCTIONS -->
+    <p
+      class="job-demo-hint"
+      id="demo-hint"
+      aria-live="polite"
+    >
       Try it yourself — swipe or tap a button.
     </p>
 
@@ -296,7 +323,7 @@
   </div>
 </section>
 
-
+    
     <!-- WAITLIST -->
     <section class="waitlist" id="waitlist">
       <div class="container">

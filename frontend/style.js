@@ -217,12 +217,29 @@ if (header) {
     const state = document.getElementById("demo-state");
     const level = document.getElementById("demo-level");
     const title = document.getElementById("demo-title");
+
     const hint = document.getElementById("demo-hint");
+    const feedback = document.getElementById("demo-feedback");
 
     const likeButton = document.getElementById("demo-like");
     const dislikeButton = document.getElementById("demo-dislike");
 
     const dots = document.querySelectorAll(".job-demo-dot");
+
+    // Make sure all required HTML elements exist.
+    if (
+      !image ||
+      !company ||
+      !state ||
+      !level ||
+      !title ||
+      !hint ||
+      !feedback ||
+      !likeButton ||
+      !dislikeButton
+    ) {
+      return;
+    }
 
 
     /* ========================================================
@@ -292,13 +309,21 @@ if (header) {
       "(prefers-reduced-motion: reduce)"
     );
 
+    const ANIMATION_DURATION = 320;
+    const FEEDBACK_DURATION = 450;
+
+    const SWIPE_THRESHOLD = 0.20;
+    const FEEDBACK_THRESHOLD = 0.08;
+
 
     /* ========================================================
        IMAGE URL
        ======================================================== */
 
     function getImageUrl(id) {
+
       return `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=1200`;
+
     }
 
 
@@ -307,9 +332,13 @@ if (header) {
        ======================================================== */
 
     const preloadedImages = jobs.map((job) => {
+
       const preload = new Image();
+
       preload.src = getImageUrl(job.imageId);
+
       return preload;
+
     });
 
 
@@ -330,11 +359,84 @@ if (header) {
       title.textContent = job.title;
 
       dots.forEach((dot, index) => {
+
         dot.classList.toggle(
           "active",
           index === currentIndex
         );
+
       });
+
+    }
+
+
+    /* ========================================================
+       SHOW SWIPE FEEDBACK
+       ======================================================== */
+
+    function showFeedback(direction, confirmed = false) {
+
+      feedback.classList.remove(
+        "accepted",
+        "skipped"
+      );
+
+      if (direction === "right") {
+
+        feedback.textContent = confirmed
+          ? "✓ Application Queued!"
+          : "✓ Apply";
+
+        feedback.classList.add("accepted");
+
+      } else {
+
+        feedback.textContent = confirmed
+          ? "× Job Skipped"
+          : "× Skip";
+
+        feedback.classList.add("skipped");
+
+      }
+
+      feedback.classList.add("visible");
+
+    }
+
+
+    /* ========================================================
+       HIDE SWIPE FEEDBACK
+       ======================================================== */
+
+    function hideFeedback() {
+
+      feedback.classList.remove("visible");
+
+    }
+
+
+    /* ========================================================
+       RESET DRAG STATE
+       ======================================================== */
+
+    function resetDrag() {
+
+      const pointerId = activePointerId;
+
+      dragging = false;
+      horizontalDrag = false;
+
+      deltaX = 0;
+      activePointerId = null;
+
+      if (
+        pointerId !== null &&
+        card.hasPointerCapture(pointerId)
+      ) {
+
+        card.releasePointerCapture(pointerId);
+
+      }
 
     }
 
@@ -349,77 +451,148 @@ if (header) {
 
       animating = true;
 
+      resetDrag();
+
       likeButton.disabled = true;
       dislikeButton.disabled = true;
 
+      const animationDuration = reducedMotion.matches
+        ? 0
+        : ANIMATION_DURATION;
+
+      const feedbackDuration = reducedMotion.matches
+        ? 450
+        : FEEDBACK_DURATION;
+
+
+      // Show the confirmed swipe message.
+      showFeedback(direction, true);
+
+
+      // Keep the card visible while the message appears.
       card.style.transition = "";
 
-      const distance = card.offsetWidth * 1.3;
+      if (reducedMotion.matches) {
 
-      // Animate from the current position.
-      card.style.transform =
-        direction === "right"
-          ? `translateX(${distance}px) rotate(16deg)`
-          : `translateX(-${distance}px) rotate(-16deg)`;
+        card.style.transform = "";
 
-      card.style.opacity = "0";
-
-      if (direction === "right") {
-        hint.textContent =
-          "Job selected! ApplyR would handle the application.";
       } else {
-        hint.textContent =
-          "Job skipped. On to the next opportunity.";
+
+        card.style.transform =
+          direction === "right"
+            ? "translateX(5%) rotate(3deg)"
+            : "translateX(-5%) rotate(-3deg)";
+
       }
 
+
+      // Update the message below the card.
+      if (direction === "right") {
+
+        hint.textContent =
+          "Job selected! ApplyR would handle the application.";
+
+      } else {
+
+        hint.textContent =
+          "Job skipped. On to the next opportunity.";
+
+      }
+
+
+      // Give the user time to read the confirmation.
       setTimeout(() => {
 
-        // Move to the next job.
-        // Restart after the fifth job.
-        currentIndex = (currentIndex + 1) % jobs.length;
+        const distance = card.offsetWidth * 1.3;
 
-        renderJob();
+        card.style.transition = "";
 
-        // Reset the card without an animation.
-        card.style.transition = "none";
-        card.style.transform = "translateY(14px) scale(0.96)";
+        if (!reducedMotion.matches) {
+
+          card.style.transform =
+            direction === "right"
+              ? `translateX(${distance}px) rotate(16deg)`
+              : `translateX(-${distance}px) rotate(-16deg)`;
+
+        }
+
         card.style.opacity = "0";
 
-        // Force the browser to apply the reset.
-        void card.offsetWidth;
 
-        requestAnimationFrame(() => {
+        // Wait for the old card to leave.
+        setTimeout(() => {
 
-          card.style.transition = "";
-          card.style.transform = "";
-          card.style.opacity = "";
+          hideFeedback();
 
-          setTimeout(() => {
+          feedback.textContent = "";
 
-            animating = false;
+          feedback.classList.remove(
+            "accepted",
+            "skipped"
+          );
 
-            likeButton.disabled = false;
-            dislikeButton.disabled = false;
 
-          }, reducedMotion.matches ? 0 : 320);
+          // Move to the next job.
+          // Restart after the final job.
+          currentIndex =
+            (currentIndex + 1) % jobs.length;
 
-        });
+          renderJob();
 
-      }, reducedMotion.matches ? 0 : 320);
+
+          // Reset the card without animation.
+          card.style.transition = "none";
+
+          card.style.transform = reducedMotion.matches
+            ? ""
+            : "translateY(14px) scale(0.96)";
+
+          card.style.opacity = "0";
+
+
+          // Force the browser to apply the reset.
+          void card.offsetWidth;
+
+
+          // Animate the next job into position.
+          requestAnimationFrame(() => {
+
+            card.style.transition = "";
+            card.style.transform = "";
+            card.style.opacity = "";
+
+            setTimeout(() => {
+
+              animating = false;
+
+              likeButton.disabled = false;
+              dislikeButton.disabled = false;
+
+            }, animationDuration);
+
+          });
+
+        }, animationDuration);
+
+      }, feedbackDuration);
 
     }
 
 
     /* ========================================================
-       THUMBS-UP / THUMBS-DOWN
+       THUMBS-UP / THUMBS-DOWN BUTTONS
        ======================================================== */
 
     likeButton.addEventListener("click", () => {
+
       swipeJob("right");
+
     });
 
     dislikeButton.addEventListener("click", () => {
+
       swipeJob("left");
+
     });
 
 
@@ -429,8 +602,10 @@ if (header) {
 
     card.addEventListener("pointerdown", (event) => {
 
-      if (animating) return;
+      if (animating || dragging) return;
+
       if (event.target.closest("button")) return;
+
       if (!event.isPrimary || event.button !== 0) return;
 
       startX = event.clientX;
@@ -440,6 +615,7 @@ if (header) {
 
       dragging = true;
       horizontalDrag = false;
+
       activePointerId = event.pointerId;
 
       card.setPointerCapture(event.pointerId);
@@ -454,33 +630,34 @@ if (header) {
     card.addEventListener("pointermove", (event) => {
 
       if (!dragging || animating) return;
+
       if (event.pointerId !== activePointerId) return;
 
       deltaX = event.clientX - startX;
 
       const deltaY = event.clientY - startY;
 
-      // Determine whether the user is swiping horizontally
-      // or scrolling vertically.
+
+      // Determine whether the user is swiping
+      // horizontally or scrolling vertically.
       if (!horizontalDrag) {
 
         if (
           Math.abs(deltaX) < 8 &&
           Math.abs(deltaY) < 8
         ) {
+
           return;
+
         }
+
 
         // Allow normal vertical page scrolling.
         if (Math.abs(deltaY) > Math.abs(deltaX)) {
 
-          dragging = false;
+          resetDrag();
 
-          if (card.hasPointerCapture(event.pointerId)) {
-            card.releasePointerCapture(event.pointerId);
-          }
-
-          activePointerId = null;
+          hideFeedback();
 
           return;
 
@@ -490,6 +667,8 @@ if (header) {
 
       }
 
+
+      // Make the card follow the user's movement.
       card.style.transition = "none";
 
       const rotation = Math.max(
@@ -497,8 +676,31 @@ if (header) {
         Math.min(18, deltaX / 20)
       );
 
-      card.style.transform =
-        `translateX(${deltaX}px) rotate(${rotation}deg)`;
+      if (!reducedMotion.matches) {
+
+        card.style.transform =
+          `translateX(${deltaX}px) rotate(${rotation}deg)`;
+
+      }
+
+
+      // Display the appropriate swipe message.
+      const feedbackThreshold =
+        card.offsetWidth * FEEDBACK_THRESHOLD;
+
+      if (deltaX > feedbackThreshold) {
+
+        showFeedback("right");
+
+      } else if (deltaX < -feedbackThreshold) {
+
+        showFeedback("left");
+
+      } else {
+
+        hideFeedback();
+
+      }
 
     });
 
@@ -510,39 +712,46 @@ if (header) {
     card.addEventListener("pointerup", (event) => {
 
       if (!dragging) return;
+
       if (event.pointerId !== activePointerId) return;
 
-      dragging = false;
+      const finalDeltaX = event.clientX - startX;
+      const wasHorizontalDrag = horizontalDrag;
 
-      if (card.hasPointerCapture(event.pointerId)) {
-        card.releasePointerCapture(event.pointerId);
-      }
+      const threshold =
+        card.offsetWidth * SWIPE_THRESHOLD;
 
-      activePointerId = null;
-
-      const threshold = card.offsetWidth * 0.20;
+      resetDrag();
 
       card.style.transition = "";
 
-      if (horizontalDrag && deltaX > threshold) {
 
-        // Swipe right: select job.
+      // Swipe right: select job.
+      if (
+        wasHorizontalDrag &&
+        finalDeltaX > threshold
+      ) {
+
         swipeJob("right");
 
-      } else if (horizontalDrag && deltaX < -threshold) {
 
-        // Swipe left: skip job.
+      // Swipe left: skip job.
+      } else if (
+        wasHorizontalDrag &&
+        finalDeltaX < -threshold
+      ) {
+
         swipeJob("left");
 
+
+      // Not far enough: return to the center.
       } else {
 
-        // Not far enough: return to the center.
         card.style.transform = "";
 
-      }
+        hideFeedback();
 
-      deltaX = 0;
-      horizontalDrag = false;
+      }
 
     });
 
@@ -551,22 +760,37 @@ if (header) {
        CANCEL DRAGGING
        ======================================================== */
 
-    function cancelDrag() {
+    function cancelDrag(event) {
 
       if (!dragging) return;
 
-      dragging = false;
-      horizontalDrag = false;
-      deltaX = 0;
-      activePointerId = null;
+      if (
+        event &&
+        event.pointerId !== activePointerId
+      ) {
+
+        return;
+
+      }
+
+      resetDrag();
 
       card.style.transition = "";
       card.style.transform = "";
 
+      hideFeedback();
+
     }
 
-    card.addEventListener("pointercancel", cancelDrag);
-    card.addEventListener("lostpointercapture", cancelDrag);
+    card.addEventListener(
+      "pointercancel",
+      cancelDrag
+    );
+
+    card.addEventListener(
+      "lostpointercapture",
+      cancelDrag
+    );
 
 
     /* ========================================================
@@ -582,11 +806,13 @@ if (header) {
       if (event.key === "ArrowRight") {
 
         event.preventDefault();
+
         swipeJob("right");
 
       } else if (event.key === "ArrowLeft") {
 
         event.preventDefault();
+
         swipeJob("left");
 
       }
