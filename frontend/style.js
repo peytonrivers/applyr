@@ -424,7 +424,7 @@ if (header) {
 
     const duration = matchMedia(
       "(prefers-reduced-motion: reduce)"
-    ).matches ? 0 : 650;
+    ).matches ? 0 : 1000;
 
     let index = 0;
 
@@ -819,7 +819,7 @@ if (header) {
 
       }
 
-      const threshold = card.offsetWidth * 0.20;
+      const threshold = card.offsetWidth * 0.05;
 
       if (
         axis === "x" &&
