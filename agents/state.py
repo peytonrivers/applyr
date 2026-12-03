@@ -210,6 +210,11 @@ class PageAction(TypedDict):
     answer: str | None
     reason: Annotated[str, "Maximum 5 words."]
 
+class ReviewWorkdaySearchProcess(TypedDict):
+    multiple_pages: bool
+    icon: int | None
+    complete: bool
+
 class AITokens(TypedDict):
     tracker: int
     input_tokens: int
@@ -339,8 +344,11 @@ class CalendarTimeProcess(TypedDict):
     complete: bool
     reason: str
 
+class UserProfile(TypedDict):
 
-class ApplicationState(TypedDict):
+    # ── Current Date ───────────────────────────────
+    today_date: str
+
     # ── User Identity ──────────────────────────────
     user_id: str
     first_name: str
@@ -370,11 +378,23 @@ class ApplicationState(TypedDict):
     github_url: str | None
     portfolio_url: str | None
 
+    # ── Work Experience ────────────────────────────
+    work_experience: list[dict]
+
+    # ── Education ──────────────────────────────────
+    education: list[dict]
+
     # ── Documents ──────────────────────────────────
     resume_text: str
-    resume_upload: str
     cover_letter_text: str | None
-    cover_letter_upload: str | None
+
+    # -- Job For Application Info ─────────────────────────────
+    job_source: str
+
+class ApplicationState(TypedDict):
+
+    # ── User Profile ───────────────────────────────
+    user_profile: UserProfile
 
     # ── Job Info ───────────────────────────────────
     url: str
@@ -393,34 +413,53 @@ class ApplicationState(TypedDict):
     context: str
     leaving_reason: str | None
 
-    # ── Date ────────────────────────────────────
+    # ── Date ───────────────────────────────────────
     date: str
 
+    # ── Process Tracking ───────────────────────────
     total_ai_calls: int
     total_omniparser_calls: int
-    submit_element: dict
-    work_experience: list[dict]
-    education: list[dict]
+
+    # ── Application Processes ──────────────────────
     element_action: FormsAction
-    previous_action: Literal["apply", "signup", "forms", "cookies", "verification", "other", "error"] | None
+
+    previous_action: Literal[
+        "apply",
+        "signup",
+        "forms",
+        "cookies",
+        "verification",
+        "other",
+        "error"
+    ] | None
+
     signup_process: SignupProcess
     apply_process: ApplyProcess
     decide_page: DecidePage
     cookies_response: CookiesProcess
     new_cookies_response: NewCookiesProcess
+
+    # ── Page Information ───────────────────────────
     front_page: str
     body_text: str
     ai_decision: ClickAction
+
+    # ── Page Elements ──────────────────────────────
     all_elements: list[dict]
     all_elements_clickables: Locator
+
     follow_through_element: dict
     follow_through_reason: str
+
     radio_elements: list[dict]
     radio_elements_clickables: Locator
+
     checkbox_elements: list[dict]
     checkbox_elements_clickables: Locator
+
     select_elements: list[dict]
     select_elements_clickables: Locator
+
     datalist_elements: list[dict]
     datalist_elements_clickables: Locator
 
@@ -433,21 +472,21 @@ class ApplicationState(TypedDict):
     # ── Token / Cost Tracking ──────────────────────
     token_usage: AITokens
 
-    # Wait
+    # ── Wait ───────────────────────────────────────
     wait_action: str
     wait_tracker: int
 
-    # AI action
+    # ── AI Action ──────────────────────────────────
     action: str
     signup_action: str
 
-    # submit 
+    # ── Submit ─────────────────────────────────────
     submit_element: dict | None
     temporary_submit_element: dict | None
 
-    # click and view index
-    click_and_view_count = int
-    current_click_and_view_count = int
+    # ── Click and View ─────────────────────────────
+    click_and_view_count: int
+    current_click_and_view_count: int
     click_and_view_index: int | None
     click_and_view_elements: list[dict]
     click_and_view_questions: list | None
@@ -532,29 +571,6 @@ def convert_to_system(state: ApplicationState):
     return state
 
     
-
-
-class UserProfile(TypedDict):
-    # Identity
-    first_name: str
-    last_name: str
-    email: str
-    phone_number: str
-
-    # Address
-    address_line1: str | None
-    city: str | None
-    state: str | None
-    zip_code: str | None
-
-    # Work eligibility
-    work_authorized: bool | None
-    requires_sponsorship: bool | None
-
-    # Links
-    linkedin_url: str | None
-    github_url: str | None
-    portfolio_url: str | None
 
     
 class ApplyClassification(TypedDict):

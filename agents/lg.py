@@ -23,7 +23,7 @@ import json
 import time
 import base64
 from datetime import datetime
-from agents.state import ApplicationState, MiddlePageDecision, ClickAction, MultipleQuestionItem, MultipleQuestionGrouping, MultipleQuestion, AllElementsItem, AllElementsGrouping, AllElements, CurrentPage, CookiesProcess, DecidePage, ApplyProcess, SignupProcess, FormsAction, PageAction, PageDecision, NewCookiesProcess, AITokens, QuestionProcess, AnswerItem, MarkdownProcess, ReviewMarkdownProcess, CompleteMarkdownProcess, ReviewClickAndViewProcess, FindIcon, ReviewQuestionProcess, SearchProcess, ReviewSearchProcess, CompleteSearchProcess, FindTimeProcess, TextTimeProcess, ReviewTimeProcess, CalendarTimeProcess, ReviewFindTimeProcess, ExtraStepsProcess, SetupSelectProcess, QuickSelectProcess, ReviewQuickProcess, QuickTimeProcess, DropdownProcess, QuickSearchProcess, QuickSearchOptions, CheckUsedEnter, FindResumeProcess, TextTimeProcess, WaitProcess
+from agents.state import ApplicationState, MiddlePageDecision, ClickAction, MultipleQuestionItem, MultipleQuestionGrouping, MultipleQuestion, AllElementsItem, AllElementsGrouping, AllElements, CurrentPage, CookiesProcess, DecidePage, ApplyProcess, SignupProcess, FormsAction, PageAction, PageDecision, NewCookiesProcess, AITokens, QuestionProcess, AnswerItem, MarkdownProcess, ReviewMarkdownProcess, CompleteMarkdownProcess, ReviewClickAndViewProcess, FindIcon, ReviewQuestionProcess, SearchProcess, ReviewSearchProcess, CompleteSearchProcess, FindTimeProcess, TextTimeProcess, ReviewTimeProcess, CalendarTimeProcess, ReviewFindTimeProcess, ExtraStepsProcess, SetupSelectProcess, QuickSelectProcess, ReviewQuickProcess, QuickTimeProcess, DropdownProcess, QuickSearchProcess, QuickSearchOptions, CheckUsedEnter, FindResumeProcess, TextTimeProcess, WaitProcess, ReviewWorkdaySearchProcess
 import io
 from io import BytesIO
 from PIL import Image, ImageDraw, ImageFont
@@ -35,7 +35,7 @@ import math
 import subprocess
 import supervision as sv
 from database.storage import supabase
-from datetime import date
+from datetime import date, datetime
 from bs4 import BeautifulSoup
 
 import pyautogui
@@ -100,6 +100,7 @@ check_used_enter_llm2 = llm2.with_structured_output(CheckUsedEnter, include_raw=
 find_resume_process_llm2 = llm2.with_structured_output(FindResumeProcess, include_raw=True)
 text_time_process_llm2 = llm2.with_structured_output(TextTimeProcess, include_raw=True)
 wait_process_llm2 = llm2.with_structured_output(WaitProcess, include_raw=True)
+review_workday_search_process_llm2 = llm2.with_structured_output(ReviewWorkdaySearchProcess, include_raw=True)
 
 
 url = "https://www.allstate.jobs/job/23890328/software-engineering-manager-java-/"
@@ -135,6 +136,9 @@ url = "https://apply.deloitte.com/en_US/careers/JobDetail/Software-Engineer-Java
 url = "https://www.amazon.jobs/en/jobs/10583973/software-development-engineer?utm_source=chatgpt.com"
 url = "https://apply.careers.microsoft.com/careers?utm_source=chatgpt.com&start=0&pid=1970393556867835&sort_by=relevance&filter_profession=software+engineering"
 url = "https://boeing.wd1.myworkdayjobs.com/en-US/EXTERNAL_CAREERS/job/Associate-Software-Engineer-Developer_JR2026527316-1?utm_source=chatgpt.com"
+url = "https://motorolasolutions.wd5.myworkdayjobs.com/en-US/Careers/job/Chicago-IL/AI-Software-Engineer--Proposal-Tools-_R70918?utm_source=chatgpt.com"
+url = "https://motorolasolutions.wd5.myworkdayjobs.com/en-US/Careers/job/Chicago%2C-IL/AI-Software-Engineer--Proposal-Tools-_R70918/apply/applyManually?utm_source=chatgpt.com"
+url = "https://alkami.wd12.myworkdayjobs.com/Alkami/job/US-Remote/Sr-Software-Engineer--Activations--MANTL-_JR-000927?utm_source=chatgpt.com"
 
 print(url.title)
 model_ratios = [["gpt-5.4-nano", 0.20 / 1000000, 1.25 / 1000000, 0.02 / 1000000], ["gpt-5.6-luna", 0.20 / 1000000, 1.20 / 1000000, 0.02 / 1000000], ["gpt-6-luna", 0.10 / 1000000, 0.50 / 1000000, 0.01 / 1000000]]
@@ -1270,10 +1274,11 @@ GOAL
 ACTIONS
 skip: No change needed or question should be skipped.
 fill: Fill an empty input. Requires action_text + icon. (don't use fill for time questions)
-delete: Clear incorrect/unwanted text. Requires icon.
+delete: Clear incorrect/unwanted text (only meant for text). Requires icon.
+delete_and_click: Delete an incorrect/unwanted option (only for options). Requires icon.
 delete_and_fill: Delete text and fill it in with new text.
 click: Select/unselect an immediately answerable option. Requires icon.
-upload_resume: Resume upload field. Requires icon. Do not upload resume if it will auto fill the rest of the information.
+upload_resume: Resume upload field. Requires icon.
 upload_cover_letter: Cover-letter upload field. Requires icon.
 extra_steps: we use this for time questions, dropdown questions, or when we need to search to answer the question. Requires icon + Current Question with guidance between (search, dropdown, time).
 click_and_view: Click only when it reveals additional fields/questions that must be completed. Requires icon + question.
@@ -1309,6 +1314,8 @@ fill: [action, icon, action_text, reason]
 
 delete: [action, icon, reason]
 
+delete_and_click: [action, icon, reason]
+
 delete_and_fill: [action, icon, action_text, reason]
 
 click: [action, icon, reason]
@@ -1329,59 +1336,13 @@ ACTIONS
 
 Example:
 
-items: [["skip"], ["fill", 28, {state["email"]}], ["delete", 5] ["delete_and_fill", 75, "{state["country"]}], ["click", 32], ["upload_resume", 50], ["upload_cover_letter", 52], ["extra_steps", 20, "What skills do you have"] ["click_and_view", 22, "Add More Work Experience"], ["save", 88], ["submit", 30]]
+items: [["skip"], ["fill", 28, {state["user_profile"]["email"]}], ["delete", 5] ["delete_and_fill", 75, "{state["user_profile"]["country"]}], ["delete_and_click", 76, "Get rid of unwanted"], ["click", 32], ["upload_resume", 50], ["upload_cover_letter", 52], ["extra_steps", 20, "What skills do you have"] ["click_and_view", 22, "Add More Work Experience"], ["save", 88], ["submit", 30]]
 error: yes there was an error on checking a box and I handled it by clicking a box to fix it.
 
 Current Attempt on Page: {attempt}
 
 USER PROFILE
-Account:
-email={state["email"]}
-password={state["password"]}
-
-Personal:
-first_name={state["first_name"]}
-last_name={state["last_name"]}
-phone={state["phone_number"]}
-
-Address:
-address1={state["address_line1"]}
-address2={state["address_line2"]}
-city={state["city"]}
-state={state["user_state"]}
-zip={state["zip_code"]}
-country={state["country"]}
-date={state["date"]}
-
-Eligibility:
-U.S. Citizen={state["us_citizen"]}
-work_authorized={state["work_authorized"]}
-requires_sponsorship={state["requires_sponsorship"]}
-
-Self-ID:
-veteran={state["veteran"]}
-disability={state["disability"]}
-
-Professional:
-linkedin={state["linkedin_url"]}
-github={state["github_url"]}
-portfolio={state["portfolio_url"]}
-
-
-Work Experience:
-{state["work_experience"]}
-
-Education:
-{state["education"]}
-
-
-Resume:
-{state["resume_text"]}
-
-Cover Letter:
-{state["cover_letter_text"]}
-
-If asked how the job was found, prefer "Other", "Job Board", "Website", or the closest equivalent.
+User Profile: {state["user_profile"]}
 """
         if attempt == 4:
             prompt = f"""
@@ -1442,6 +1403,8 @@ fill: [action, icon, action_text, reason]
 
 delete: [action, icon, reason]
 
+delete_and_click: [action, icon, reason]
+
 delete_and_fill: [action, icon, action_text, reason]
 
 click: [action, icon, reason]
@@ -1460,59 +1423,13 @@ ACTIONS
 
 Example:
 
-items: [["skip"], ["fill", 28, {state["email"]}], ["delete", 5] ["delete_and_fill", 75, "{state["country"]}], ["click", 32], ["upload_resume", 50], ["upload_cover_letter", 52], ["extra_steps", 20, "What skills do you have"] ["click_and_view", 22, "Add More Work Experience"], ["submit", 30]]
+items: [["skip"], ["fill", 28, {state["user_profile"]["email"]}], ["delete", 5] ["delete_and_fill", 75, "{state["user_profile"]["country"]}], ["delete_and_click", 76, "Get rid of unwanted"], ["click", 32], ["upload_resume", 50], ["upload_cover_letter", 52], ["extra_steps", 20, "What skills do you have"] ["click_and_view", 22, "Add More Work Experience"], ["submit", 30]]
 error: yes there was an error on checking a box and I handled it by clicking a box to fix it.
 
 Current Attempt on Page: {attempt}
 
 USER PROFILE
-Account:
-email={state["email"]}
-password={state["password"]}
-
-Personal:
-first_name={state["first_name"]}
-last_name={state["last_name"]}
-phone={state["phone_number"]}
-
-Address:
-address1={state["address_line1"]}
-address2={state["address_line2"]}
-city={state["city"]}
-state={state["user_state"]}
-zip={state["zip_code"]}
-country={state["country"]}
-date={state["date"]}
-
-Eligibility:
-U.S. Citizen={state["us_citizen"]}
-work_authorized={state["work_authorized"]}
-requires_sponsorship={state["requires_sponsorship"]}
-
-Self-ID:
-veteran={state["veteran"]}
-disability={state["disability"]}
-
-Professional:
-linkedin={state["linkedin_url"]}
-github={state["github_url"]}
-portfolio={state["portfolio_url"]}
-
-
-Work Experience:
-{state["work_experience"]}
-
-Education:
-{state["education"]}
-
-
-Resume:
-{state["resume_text"]}
-
-Cover Letter:
-{state["cover_letter_text"]}
-
-If asked how the job was found, prefer "Other", "Job Board", "Website", or the closest equivalent.
+User Profile: {state["user_profile"]}
 """
         
         start_time = time.perf_counter()
@@ -1569,9 +1486,11 @@ If asked how the job was found, prefer "Other", "Job Board", "Website", or the c
     return state
 
 def review_answer_question_process(state: ApplicationState, all_text: list[str], all_reasons: list[str]):
-    time.sleep(8)
+    time.sleep(4.5)
     page = state["current_page"]["page"]
     encoded_bytes, full_page_width, full_page_height = screenshot_process(state=state)
+    do_not_use, boxes_details, full_page_width, full_page_height = omniparser_process(encoded_bytes=encoded_bytes, state=state)
+    encoded_bytes = boxes_only_process(encoded_bytes=encoded_bytes, boxes_details=boxes_details)
     decoded_bytes = base64.b64decode(encoded_bytes.encode("utf-8"))
     buffer = io.BytesIO(decoded_bytes)
     image = Image.open(buffer)
@@ -1655,7 +1574,7 @@ Ex 4:
     return state, decision, all_reasons
 
 def action_process(ai_answers: list[list], boxes_details: list[dict], state: ApplicationState, full_page_width: int, full_page_height: int, process=None, page_count=None):
-    ai_answers.sort(key=lambda x: {"skip": 0, "fill": 1, "delete_and_fill": 2, "delete": 3, "click": 4, "extra_steps": 5, "upload_resume": 6, "upload_cover_letter": 7, "save": 8, "click_and_view": 9, "add_more": 10, "submit": 11}.get(x[0].lower(), 999))
+    ai_answers.sort(key=lambda x: {"skip": 0, "fill": 1, "delete_and_fill": 2, "delete": 3, "delete_and_click": 4, "click": 5, "extra_steps": 6, "upload_resume": 7, "upload_cover_letter": 8, "save": 9, "click_and_view": 10, "add_more": 11, "submit": 12}.get(x[0].lower(), 999))
     click_and_view_count = 0
     print(f"ai answers: {ai_answers}")
     for l in range(len(ai_answers)):
@@ -2187,7 +2106,7 @@ def execute_action(current_answer: list, current_box: dict, full_page_width: int
                 if new_page_count > page_count:
                     all_pages = context.pages
                     all_pages[-1].close()
-    elif action == "click" or action == "save":
+    elif action == "click" or action == "save" or action =="delete_and_click":
         page.mouse.click(page_x, page_y)
         time.sleep(0.1)
         new_page_count = len(context.pages)
@@ -3378,50 +3297,7 @@ Example Response 3:
 }}
 
 USER PROFILE
-Account:
-email={state["email"]}
-password={state["password"]}
-
-Personal:
-first_name={state["first_name"]}
-last_name={state["last_name"]}
-phone={state["phone_number"]}
-
-Address:
-address1={state["address_line1"]}
-address2={state["address_line2"]}
-city={state["city"]}
-state={state["user_state"]}
-zip={state["zip_code"]}
-country={state["country"]}
-date={state["date"]}
-
-Eligibility:
-work_authorized={state["work_authorized"]}
-requires_sponsorship={state["requires_sponsorship"]}
-
-Self-ID:
-veteran={state["veteran"]}
-disability={state["disability"]}
-
-Professional:
-linkedin={state["linkedin_url"]}
-github={state["github_url"]}
-portfolio={state["portfolio_url"]}
-
-Work Experience:
-{state["work_experience"]}
-
-Education:
-{state["education"]}
-
-Resume:
-{state["resume_text"]}
-
-Cover Letter:
-{state["cover_letter_text"]}
-
-If asked how the job was found, prefer "Other", "Job Board", "Website", or the closest equivalent.
+User Profile: {state["user_profile"]}
 """
     response = check_used_enter_llm2.invoke([
         {
@@ -3811,58 +3687,7 @@ EXAMPLE RESPONSE 5:
 
 
 USER PROFILE
-
-Personal:
-
-first_name={state["first_name"]}
-last_name={state["last_name"]}
-
-Address:
-
-address1={state["address_line1"]}
-address2={state["address_line2"]}
-city={state["city"]}
-state={state["user_state"]}
-zip={state["zip_code"]}
-country={state["country"]}
-date={state["date"]}
-
-Eligibility:
-
-work_authorized={state["work_authorized"]}
-requires_sponsorship={state["requires_sponsorship"]}
-
-Self-ID:
-
-veteran={state["veteran"]}
-disability={state["disability"]}
-
-Professional:
-
-linkedin={state["linkedin_url"]}
-github={state["github_url"]}
-portfolio={state["portfolio_url"]}
-
-Work Experience:
-
-{state["work_experience"]}
-
-Education:
-
-{state["education"]}
-
-Resume:
-
-{state["resume_text"]}
-
-Cover Letter:
-
-{state["cover_letter_text"]}
-
-If asked how the job was found, prefer "Other", "Job Board",
-"Website", or the closest equivalent.
-
-Return exactly one response.
+User Profile: {state["user_profile"]}
 """
 
     response = check_used_enter_llm2.invoke([
@@ -4085,75 +3910,8 @@ Example response 1: {{desired_option: 8, reason: whatever your reason}}
 
 Example response 2: {{desired_option: None, reason: whatever your reason}}
  
- USER PROFILE
-
-Account:
-
-email={state["email"]}
-
-password={state["password"]}
-
-Personal:
-
-first_name={state["first_name"]}
-
-last_name={state["last_name"]}
-
-phone={state["phone_number"]}
-
-Address:
-
-address1={state["address_line1"]}
-
-address2={state["address_line2"]}
-
-city={state["city"]}
-
-state={state["user_state"]}
-
-zip={state["zip_code"]}
-
-country={state["country"]}
-
-date={state["date"]}
-
-Eligibility:
-
-work_authorized={state["work_authorized"]}
-
-requires_sponsorship={state["requires_sponsorship"]}
-
-Self-ID:
-
-veteran={state["veteran"]}
-
-disability={state["disability"]}
-
-Professional:
-
-linkedin={state["linkedin_url"]}
-
-github={state["github_url"]}
-
-portfolio={state["portfolio_url"]}
-
-Work Experience:
-
-{state["work_experience"]}
-
-Education:
-
-{state["education"]}
-
-Resume:
-
-{state["resume_text"]}
-
-Cover Letter:
-
-{state["cover_letter_text"]}
-
-If asked how the job was found, prefer "Other", "Job Board", "Website", or the closest equivalent.
+USER PROFILE
+User Profile: {state["user_profile"]}
 
 """
 
@@ -4216,75 +3974,8 @@ Example response 1: {{desired_option: 8}}
 
 Example response 2: {{desired_option: None}}
  
- USER PROFILE
-
-Account:
-
-email={state["email"]}
-
-password={state["password"]}
-
-Personal:
-
-first_name={state["first_name"]}
-
-last_name={state["last_name"]}
-
-phone={state["phone_number"]}
-
-Address:
-
-address1={state["address_line1"]}
-
-address2={state["address_line2"]}
-
-city={state["city"]}
-
-state={state["user_state"]}
-
-zip={state["zip_code"]}
-
-country={state["country"]}
-
-date={state["date"]}
-
-Eligibility:
-
-work_authorized={state["work_authorized"]}
-
-requires_sponsorship={state["requires_sponsorship"]}
-
-Self-ID:
-
-veteran={state["veteran"]}
-
-disability={state["disability"]}
-
-Professional:
-
-linkedin={state["linkedin_url"]}
-
-github={state["github_url"]}
-
-portfolio={state["portfolio_url"]}
-
-Work Experience:
-
-{state["work_experience"]}
-
-Education:
-
-{state["education"]}
-
-Resume:
-
-{state["resume_text"]}
-
-Cover Letter:
-
-{state["cover_letter_text"]}
-
-If asked how the job was found, prefer "Other", "Job Board", "Website", or the closest equivalent.
+USER PROFILE
+User Profile: {state["user_profile"]}
 
 """
 
@@ -4441,6 +4132,543 @@ def quick_rippling_select_process(current_answer: dict, old_encoded_bytes: str, 
 
     return complete, state
 
+def review_workday_search_process(
+    current_answer: list,
+    old_encoded_bytes: str,
+    old_boxes_details: list[dict],
+    old_page_height: int,
+    cut_off_height: int,
+    state: ApplicationState
+):
+
+    time.sleep(3)
+    print("Going through review Workday search process")
+
+    page = state["current_page"]["page"]
+
+    context = state.get("context")
+    page_count = len(context.pages)
+
+    encoded_bytes, full_page_width, full_page_height = screenshot_process(
+        state=state
+    )
+
+    if full_page_height == old_page_height:
+
+        encoded_bytes, min_cut_off_height, max_cut_off_height = pixel_image_cropping(
+            encoded_bytes1=old_encoded_bytes,
+            encoded_bytes2=encoded_bytes
+        )
+
+    else:
+
+        do_not_use_bytes, boxes_details, full_page_width, full_page_height = omniparser_process(
+            state=state
+        )
+
+        encoded_bytes, min_cut_off_height, max_cut_off_height = cropped_image_process(
+            encoded_bytes1=old_encoded_bytes,
+            boxes_details1=old_boxes_details,
+            encoded_bytes2=encoded_bytes,
+            boxes_details2=boxes_details,
+            full_page_width=full_page_width,
+            old_page_height=old_page_height,
+            cut_off_height=cut_off_height,
+            state=state
+        )
+
+    encoded_bytes, boxes_details, do_not_use, do_not_use1 = omniparser_process(
+        encoded_bytes=encoded_bytes,
+        state=state
+    )
+
+    decoded_bytes = base64.b64decode(encoded_bytes.encode("utf-8"))
+    buffer = io.BytesIO(decoded_bytes)
+    image = Image.open(buffer)
+    image.show()
+
+    page_elements = []
+
+    for i in range(len(boxes_details)):
+
+        current_box = boxes_details[i]
+
+        icon = current_box["icon"]
+        box_type = current_box["type"]
+        bbox = current_box["bbox"]
+
+        coordinates = [
+            round(bbox[0], 4),
+            round(bbox[1], 4),
+            round(bbox[2], 4),
+            round(bbox[3], 4)
+        ]
+
+        content = current_box["content"]
+
+        page_elements.append([
+            icon,
+            box_type,
+            coordinates,
+            content
+        ])
+
+        prompt = f"""
+
+You're an AI Applicant Helper reviewing a Workday search question.
+
+Current Question: {current_answer}
+
+Page Elements Format:
+[icon, type, coordinates, content]
+
+Page Elements: {page_elements}
+
+You will only be looking at the Current Question on the image.
+
+If the current question has dropdown options, then find the option that bests answers the current question and you must return an option in the format {{"multiple_pages": True, "icon": 12, "complete": False}}.
+
+If the current question doesn't have dropdown options, and it has an answer inputted for the current question then you can return {{"multiple_pages": False, "icon": None, "complete": True}}.
+
+If the current question doesn't have dropdown options, and it doesn't have an answer inputted for the current question then you can return {{"multiple_pages": False, "icon": None, "complete": False}}.
+
+If we are picking the icon, always pick the icon that best answers the current question and not the one that reopens it.
+
+Look at the current question and the user profile to determine the best answer if we clicking an icon.
+
+Make sure the option you are clicking isn't some tiny option, make sure it is a valid option and you aren't clicking some back button. Basically use common sense to make sure you are clicking an actual option.
+
+Example 1: Dropdown options are visible.
+{{
+    "multiple_pages": True,
+    "icon": 12,
+    "complete": true
+
+I clicked the dropdown option that bests answers the current question based off the user profile
+}}
+
+Example 2: No dropdown options are visible.
+
+{{
+    "multiple_pages": False,
+    "icon": None,
+    "complete": True
+}}
+
+Example 3: No dropdown options are visible and no answer is inputted.
+{{
+    "multiple_pages": False,
+    "icon": None,
+    "complete": False
+}}
+
+
+USER PROFILE
+User Profile: {state["user_profile"]}
+"""
+
+    response = review_workday_search_process_llm2.invoke([
+        {
+            "role": "user",
+            "content": [
+                {
+                    "type": "text",
+                    "text": prompt
+                },
+                {
+                    "type": "image_url",
+                    "image_url": {
+                        "url": f"data:image/png;base64,{encoded_bytes}"
+                    }
+                }
+            ]
+        }
+    ])
+
+    state["total_ai_calls"] += 1
+
+    print(f"total ai calls: {state['total_ai_calls']}")
+
+    details = response["raw"]
+
+    new_tokens, model_name = details_process(
+        details=details
+    )
+
+    state = ai_token_tracker(
+        new_tokens=new_tokens,
+        model_name=model_name,
+        state=state
+    )
+    answer = response["parsed"]
+
+    print(f"Review Workday search answer: {answer}")
+
+    if not isinstance(answer, dict):
+
+        return False, state
+
+    multiple_pages = answer.get("multiple_pages")
+    icon = answer.get("icon")
+    complete = answer.get("complete")
+
+    print(f"Workday multiple pages: {multiple_pages}")
+    print(f"Workday search icon: {icon}")
+    print(f"Workday search complete: {complete}")
+
+    if multiple_pages is True:
+
+        valid_icon = (
+            isinstance(icon, int)
+            and not isinstance(icon, bool)
+            and 0 <= icon < len(boxes_details)
+        )
+
+        if valid_icon:
+
+            if boxes_details[icon]["icon"] != icon:
+
+                print("Workday search icon does not match box index")
+
+                valid_icon = False
+
+        if valid_icon:
+
+            current_box = boxes_details[icon].copy()
+
+            current_bbox = current_box["bbox"]
+
+            if min_cut_off_height is None or max_cut_off_height is None:
+
+                new_page_height = full_page_height
+                min_cut_off_height = 0
+
+            else:
+
+                new_page_height = (
+                    max_cut_off_height - min_cut_off_height
+                )
+
+            if new_page_height <= 0:
+
+                print("Invalid Workday cropped page height")
+
+                valid_icon = False
+
+            else:
+
+                try:
+
+                    desired_bbox = cropped_coordinates_process(
+                        min_cut_off_height=min_cut_off_height,
+                        full_page_height1=full_page_height,
+                        full_page_height2=new_page_height,
+                        desired_bbox=current_bbox
+                    )
+
+                    if desired_bbox is None or len(desired_bbox) != 4:
+
+                        valid_icon = False
+
+                    else:
+
+                        current_box["bbox"] = desired_bbox
+
+                except Exception as error:
+
+                    print(f"Workday coordinate error: {error}")
+
+                    valid_icon = False
+
+        clicked_option = False
+
+        if valid_icon:
+
+            try:
+
+                state = execute_action(
+                    current_answer=["click", icon],
+                    current_box=current_box,
+                    full_page_width=full_page_width,
+                    full_page_height=full_page_height,
+                    page_count=page_count,
+                    process=True,
+                    state=state
+                )
+
+                print(f"Clicked final Workday dropdown option: {icon}")
+
+                clicked_option = True
+
+            except Exception as error:
+
+                print(f"Workday dropdown option click failed: {error}")
+
+        if not clicked_option:
+
+            print("Invalid Workday dropdown option icon")
+            print("Going through find_icon")
+
+            new_current_answer = current_answer.copy()
+
+            new_current_answer.append(
+                "Find the dropdown option that best answers the current question"
+            )
+
+            encoded_bytes, page_x, page_y, state = find_icon(
+                current_answer=new_current_answer,
+                state=state
+            )
+
+            print(f"Workday option coordinates: {page_x}, {page_y}")
+
+            if page_x is None or page_y is None:
+
+                print("Could not find Workday dropdown option")
+
+                return False, state
+
+            page = state["current_page"]["page"]
+
+            page.mouse.click(page_x, page_y)
+
+            time.sleep(0.1)
+
+            print("Clicked Workday dropdown option using find_icon")
+
+            clicked_option = True
+
+        if clicked_option:
+
+            time.sleep(0.1)
+
+            encoded_bytes, full_page_width, full_page_height = screenshot_process(
+                state=state
+            )
+
+            context = state.get("context")
+            page_count = len(context.pages)
+
+            state = execute_action(
+                current_answer=["white_pixel", -1],
+                current_box=-1,
+                full_page_width=full_page_width,
+                full_page_height=full_page_height,
+                page_count=page_count,
+                state=state
+            )
+
+            print("Review Workday search process complete: True")
+
+            return True, state
+
+    if multiple_pages is False and complete is True:
+
+        state = execute_action(
+            current_answer=["white_pixel", -1],
+            current_box=-1,
+            full_page_width=full_page_width,
+            full_page_height=full_page_height,
+            page_count=page_count,
+            state=state
+        )
+
+        print("Review Workday search process complete: True")
+
+        return True, state
+
+    print("Review Workday search process complete: False")
+
+    return False, state
+
+def review_workday_search_process(
+    current_answer: list,
+    old_encoded_bytes: str,
+    old_boxes_details: list[dict],
+    old_page_height: int,
+    cut_off_height: int,
+    active_frame,
+    multiselect_id: str,
+    state: ApplicationState
+):
+
+    print("Going through review Workday search process")
+
+    time.sleep(0.5)
+
+    # Retrieve options without checking the active element.
+
+    try:
+
+        options = active_frame.evaluate("""
+            (multiselectId) => {
+
+                const containers = Array.from(
+                    document.querySelectorAll(
+                        '[data-automation-id="promptLeafNode"]'
+                    )
+                ).filter(element =>
+
+                    element.getAttribute(
+                        "data-uxi-multiselect-id"
+                    ) === multiselectId
+
+                );
+
+                return containers.filter(element => {
+
+                    const rect = element.getBoundingClientRect();
+                    const style = window.getComputedStyle(element);
+
+                    return (
+                        rect.width > 0 &&
+                        rect.height > 0 &&
+                        style.display !== "none" &&
+                        style.visibility !== "hidden"
+                    );
+
+                }).map(element => {
+
+                    const option = element.querySelector(
+                        '[data-automation-id="promptOption"]'
+                    );
+
+                    return {
+
+                        id: option?.id,
+
+                        text:
+                            option?.getAttribute("data-automation-label") ||
+                            option?.textContent.trim(),
+
+                        checkbox:
+                            element.querySelector(
+                                'input[type="checkbox"]'
+                            ) !== null,
+
+                        radio:
+                            element.querySelector(
+                                'input[type="radio"]'
+                            ) !== null,
+
+                        expandable:
+                            element.getAttribute(
+                                "data-uxi-multiselectlistitem-type"
+                            ) === "2" ||
+
+                            element.getAttribute(
+                                "data-uxi-multiselectlistitem-hassidecharm"
+                            ) === "true",
+
+                        selected:
+                            element.getAttribute(
+                                "data-uxi-multiselectlistitem-isselected"
+                            ) === "true"
+
+                    };
+
+                }).filter(option =>
+
+                    option.id &&
+                    option.text &&
+                    (
+                        option.checkbox ||
+                        option.radio ||
+                        option.expandable
+                    )
+
+                );
+
+            }
+        """, multiselect_id)
+
+    except Exception as error:
+
+        print(f"Workday review option retrieval failed: {error}")
+
+        return False, state
+
+    print(f"Workday review options retrieved: {len(options)}")
+
+    for index, option in enumerate(options):
+
+        print(f"Review option {index}: {option['text']}")
+
+    # No additional options are available.
+
+    if not options:
+
+        print("No additional Workday options available")
+        print("Review Workday search process complete: True")
+
+        return True, state
+
+    # Additional options are available.
+
+    total_options = [
+        option["text"]
+        for option in options
+    ]
+
+    print(f"Workday review total options: {total_options}")
+
+    new_current_answer = current_answer.copy()
+
+    new_current_answer.append(
+        "These are the remaining dropdown options for the current "
+        "question. You must choose the best available option that "
+        "truthfully answers the current question."
+    )
+
+    desired_option, state = adaptive_quick_select_process(
+        current_answer=new_current_answer,
+        current_search="",
+        total_options=total_options,
+        state=state
+    )
+
+    print(f"Workday review desired option: {desired_option}")
+
+    if (
+        not isinstance(desired_option, int)
+        or isinstance(desired_option, bool)
+        or desired_option < 0
+        or desired_option >= len(options)
+    ):
+
+        print("Invalid Workday review desired option")
+
+        return False, state
+
+    desired_text = options[desired_option]["text"]
+
+    print(f"Workday review desired text: {desired_text}")
+
+    # Tell review_quick_process to click the exact desired option.
+
+    new_current_answer = current_answer.copy()
+
+    new_current_answer.append(
+        f"The desired dropdown option is '{desired_text}'. "
+        f"Click the dropdown option '{desired_text}' to answer "
+        "the current question. Do not click the search input, "
+        "back arrow, or any other dropdown option."
+    )
+
+    complete, state = review_quick_process(
+        current_answer=new_current_answer,
+        desired_text=desired_text,
+        old_encoded_bytes=old_encoded_bytes,
+        old_boxes_details=old_boxes_details,
+        old_page_height=old_page_height,
+        cut_off_height=cut_off_height,
+        state=state
+    )
+
+    print(f"Review Workday search process complete: {complete}")
+
+    return complete, state
+
 def quick_workday_select_process(current_answer: dict, old_encoded_bytes: str, old_boxes_details: list[dict], old_page_height: int, cut_off_height: int, state: ApplicationState):
     page = state["current_page"]["page"]
     active_element = page.locator(":focus")
@@ -4493,74 +4721,7 @@ Example Output 1: {{option: 2}}
 Example Output 2: {{option: None}}
 
 USER PROFILE
-
-Account:
-
-email={state["email"]}
-
-password={state["password"]}
-
-Personal:
-
-first_name={state["first_name"]}
-
-last_name={state["last_name"]}
-
-phone={state["phone_number"]}
-
-Address:
-
-address1={state["address_line1"]}
-
-address2={state["address_line2"]}
-
-city={state["city"]}
-
-state={state["user_state"]}
-
-zip={state["zip_code"]}
-
-country={state["country"]}
-
-date={state["date"]}
-
-Eligibility:
-
-work_authorized={state["work_authorized"]}
-
-requires_sponsorship={state["requires_sponsorship"]}
-
-Self-ID:
-
-veteran={state["veteran"]}
-
-disability={state["disability"]}
-
-Professional:
-
-linkedin={state["linkedin_url"]}
-
-github={state["github_url"]}
-
-portfolio={state["portfolio_url"]}
-
-Work Experience:
-
-{state["work_experience"]}
-
-Education:
-
-{state["education"]}
-
-Resume:
-
-{state["resume_text"]}
-
-Cover Letter:
-
-{state["cover_letter_text"]}
-
-If asked how the job was found, prefer "Other", "Job Board", "Website", or the closest equivalent.
+User Profile: {state["user_profile"]}
 """
 
     response = quick_select_process_llm2.invoke([
@@ -4603,6 +4764,1494 @@ If asked how the job was found, prefer "Other", "Job Board", "Website", or the c
 
     return complete, state
 
+def quick_workday_dropdown_process(current_answer: list, state: ApplicationState):
+
+    page = state["current_page"]["page"]
+
+    print("Starting quick Workday dropdown process")
+    print(f"Current answer: {current_answer}")
+
+    active_frame = None
+    dropdown_details = None
+
+    # Detect the active dropdown button or listbox.
+
+    dropdown_script = """
+    () => {
+
+        if (!document.hasFocus()) {
+            return null;
+        }
+
+        let active = document.activeElement;
+
+        while (active?.shadowRoot?.activeElement) {
+            active = active.shadowRoot.activeElement;
+        }
+
+        if (!active) {
+            return null;
+        }
+
+        let button = null;
+        let listbox = null;
+
+        // First method: Active element is the dropdown button.
+
+        button = active.closest(
+            'button[aria-haspopup="listbox"]'
+        );
+
+        if (button) {
+
+            const listboxId = button.getAttribute("aria-controls");
+
+            if (listboxId) {
+                listbox = button.getRootNode().getElementById(listboxId);
+            }
+        }
+
+        // Second method: Active element is the listbox
+        // or an element inside the listbox.
+
+        if (!listbox) {
+
+            listbox = active.closest('ul[role="listbox"]');
+
+            if (listbox && listbox.id) {
+
+                const buttons = Array.from(
+                    listbox.getRootNode().querySelectorAll(
+                        'button[aria-haspopup="listbox"]'
+                    )
+                ).filter(element =>
+                    element.getAttribute("aria-controls") === listbox.id
+                );
+
+                if (buttons.length === 1) {
+                    button = buttons[0];
+                }
+            }
+        }
+
+        if (!button || !listbox || !button.id || !listbox.id) {
+            return null;
+        }
+
+        if (
+            !listbox.matches('ul[role="listbox"]') ||
+            button.getAttribute("aria-expanded") === "false" ||
+            listbox.getClientRects().length === 0
+        ) {
+            return null;
+        }
+
+        return {
+            button_id: button.id,
+            listbox_id: listbox.id
+        };
+    }
+    """
+
+    # Search through every frame.
+
+    for frame in page.frames:
+
+        try:
+
+            details = frame.evaluate(dropdown_script)
+
+            if details is not None:
+
+                dropdown_details = details
+                active_frame = frame
+
+                print("Compatible Workday dropdown found")
+
+                break
+
+        except Exception as e:
+            print(f"Workday dropdown detection error: {e}")
+
+    if dropdown_details is None or active_frame is None:
+
+        print("No compatible Workday dropdown found")
+
+        return False, state
+
+    button_id = dropdown_details["button_id"]
+    listbox_id = dropdown_details["listbox_id"]
+
+    print(f"Workday active frame URL: {active_frame.url}")
+    print(f"Workday button ID: {button_id}")
+    print(f"Workday listbox ID: {listbox_id}")
+
+    # Retrieve all selectable options.
+    # Do not limit retrieval to options visible in the scrolling area.
+
+    options_script = """
+    (listboxId) => {
+
+        const listbox = document.getElementById(listboxId);
+
+        if (!listbox) {
+            return [];
+        }
+
+        return Array.from(
+            listbox.querySelectorAll('li[role="option"]')
+        ).filter(option =>
+
+            option.closest('[role="listbox"]') === listbox
+            && option.getAttribute("aria-disabled") !== "true"
+            && !option.hasAttribute("disabled")
+            && option.getAttribute("data-value")
+            && option.id !== "select-one"
+            && option.textContent.trim()
+
+        ).map((option, index) => ({
+
+            index: index,
+            id: option.id,
+            value: option.getAttribute("data-value"),
+            text: option.textContent.trim()
+
+        }));
+    }
+    """
+
+    try:
+
+        options = active_frame.evaluate(
+            options_script,
+            listbox_id
+        )
+
+    except Exception as e:
+
+        print(f"Workday dropdown option retrieval error: {e}")
+
+        return False, state
+
+    total_options = [
+        option["text"] for option in options
+    ]
+
+    print(f"Workday total options count: {len(total_options)}")
+    print(f"Workday total options: {total_options}")
+
+    # Only continue if there are at least two selectable options.
+
+    if len(total_options) <= 1:
+
+        print("Workday dropdown has one or fewer options")
+
+        return False, state
+
+    # Require the AI to choose one of the available options.
+
+    select_current_answer = current_answer.copy()
+
+    select_current_answer.append(
+        "You must choose exactly one of the available options. "
+        "Choose the option that best and truthfully answers "
+        "the current question based on the USER PROFILE. "
+        "If an exact match is unavailable, choose the closest "
+        "appropriate equivalent. Do not return None if a "
+        "valid answer is available."
+    )
+
+    desired_option, state = adaptive_quick_select_process(
+        current_answer=select_current_answer,
+        current_search="",
+        total_options=total_options,
+        state=state
+    )
+
+    print(f"Workday desired option: {desired_option}")
+
+    # Validate the desired option index.
+
+    if (
+        not isinstance(desired_option, int)
+        or isinstance(desired_option, bool)
+        or not 0 <= desired_option < len(options)
+    ):
+
+        print("Invalid Workday desired option")
+
+        return False, state
+
+    selected_option = options[desired_option]
+
+    desired_text = selected_option["text"]
+    option_id = selected_option["id"]
+    option_value = selected_option["value"]
+
+    print(f"Workday selected option: {selected_option}")
+    print(f"Workday desired text: {desired_text}")
+    print(f"Workday option ID: {option_id}")
+    print(f"Workday option value: {option_value}")
+
+    # Select the desired option using its ID.
+
+    try:
+
+        clicked = active_frame.evaluate("""
+            ({listboxId, optionId, optionValue, desiredText}) => {
+
+                const listbox = document.getElementById(listboxId);
+
+                if (!listbox) {
+                    return false;
+                }
+
+                const option = document.getElementById(optionId);
+
+                if (!option || !listbox.contains(option)) {
+                    return false;
+                }
+
+                if (!option.matches('li[role="option"]')) {
+                    return false;
+                }
+
+                if (option.textContent.trim() !== desiredText) {
+                    return false;
+                }
+
+                if (
+                    option.getAttribute("data-value") !== optionValue
+                    || option.getAttribute("aria-disabled") === "true"
+                    || option.hasAttribute("disabled")
+                ) {
+                    return false;
+                }
+
+                option.scrollIntoView({
+                    block: "nearest",
+                    inline: "nearest"
+                });
+
+                option.click();
+
+                return true;
+            }
+        """, {
+            "listboxId": listbox_id,
+            "optionId": option_id,
+            "optionValue": option_value,
+            "desiredText": desired_text
+        })
+
+    except Exception as e:
+
+        print(f"Workday dropdown option click error: {e}")
+
+        return False, state
+
+    print(f"Workday dropdown option clicked: {clicked}")
+
+    if not clicked:
+
+        print("Failed to click Workday dropdown option")
+
+        return False, state
+
+    # Verify that Workday registered the selected option.
+
+    try:
+
+        active_frame.wait_for_function("""
+            ({buttonId, desiredText, optionValue}) => {
+
+                const button = document.getElementById(buttonId);
+
+                if (!button) {
+                    return false;
+                }
+
+                const actualText = button.textContent.trim();
+                const actualValue = button.value;
+
+                return actualText === desiredText
+                    && actualValue === optionValue;
+            }
+        """, arg={
+            "buttonId": button_id,
+            "desiredText": desired_text,
+            "optionValue": option_value
+        }, timeout=3000)
+
+    except Exception as e:
+
+        print(f"Workday dropdown selection verification error: {e}")
+
+        return False, state
+
+    print("Workday dropdown selection successfully verified")
+
+    # Execute the white pixel action.
+
+    encoded_bytes, full_page_width, full_page_height = screenshot_process(
+        state=state
+    )
+
+    context = state.get("context")
+    page_count = len(context.pages)
+
+    state = execute_action(
+        current_answer=["white_pixel", -1],
+        current_box=-1,
+        full_page_width=full_page_width,
+        full_page_height=full_page_height,
+        page_count=page_count,
+        state=state
+    )
+
+    print("Workday dropdown process complete: True")
+
+    return True, state
+
+def quick_workday_time_process(current_answer: list, state: ApplicationState):
+
+    page = state["current_page"]["page"]
+
+    print("Starting quick Workday time process")
+    print(f"Current answer: {current_answer}")
+
+    active_element = None
+    active_frame = None
+
+    # Detect the active Workday date element.
+
+    for frame in page.frames:
+
+        try:
+
+            element = frame.evaluate_handle("""
+                () => {
+
+                    if (!document.hasFocus()) {
+                        return null;
+                    }
+
+                    let active = document.activeElement;
+
+                    while (active?.shadowRoot?.activeElement) {
+                        active = active.shadowRoot.activeElement;
+                    }
+
+                    if (!active) {
+                        return null;
+                    }
+
+                    const has_type =
+                        active.tagName.toLowerCase() === "input" &&
+                        active.getAttribute("role") === "spinbutton" &&
+                        [
+                            "dateSectionMonth-input",
+                            "dateSectionDay-input",
+                            "dateSectionYear-input"
+                        ].includes(
+                            active.getAttribute("data-automation-id")
+                        );
+
+                    if (!has_type) {
+                        return null;
+                    }
+
+                    return active;
+                }
+            """).as_element()
+
+            if element is not None:
+
+                active_element = element
+                active_frame = frame
+
+                break
+
+        except Exception as e:
+
+            print(f"Workday time active element error: {e}")
+
+    if active_element is None or active_frame is None:
+
+        print("No compatible Workday time element found")
+
+        return False, state
+
+    print(f"Workday time active element: {active_element}")
+    print(f"Workday time active frame: {active_frame.url}")
+
+    # Extract the unique date question ID and determine
+    # which date segments exist.
+
+    try:
+
+        date_details = active_element.evaluate("""
+            (active) => {
+
+                const active_id = active.id;
+
+                if (
+                    !/-dateSection(Month|Day|Year)-input$/.test(active_id)
+                ) {
+                    return null;
+                }
+
+                const date_id = active_id.replace(
+                    /-dateSection(Month|Day|Year)-input$/,
+                    ""
+                );
+
+                if (!date_id) {
+                    return null;
+                }
+
+                const root = active.getRootNode();
+
+                const segments = {};
+
+                for (const segment of ["Month", "Day", "Year"]) {
+
+                    const id =
+                        `${date_id}-dateSection${segment}-input`;
+
+                    const elements = root.querySelectorAll(
+                        `#${CSS.escape(id)}`
+                    );
+
+                    // Prevent duplicate IDs.
+
+                    if (elements.length > 1) {
+                        return null;
+                    }
+
+                    const element = elements[0] || null;
+
+                    if (element) {
+
+                        if (
+                            element.tagName.toLowerCase() !== "input" ||
+                            element.getAttribute("role") !== "spinbutton" ||
+                            element.getAttribute("data-automation-id")
+                                !== `dateSection${segment}-input`
+                        ) {
+                            return null;
+                        }
+                    }
+
+                    segments[segment.toLowerCase()] = !!element;
+                }
+
+                return {
+
+                    date_id: date_id,
+
+                    month_id:
+                        `${date_id}-dateSectionMonth-input`,
+
+                    day_id:
+                        `${date_id}-dateSectionDay-input`,
+
+                    year_id:
+                        `${date_id}-dateSectionYear-input`,
+
+                    has_month: segments.month,
+                    has_day: segments.day,
+                    has_year: segments.year
+                };
+            }
+        """)
+
+        # Save the root so we can retrieve the same date
+        # elements even if Workday changes the active element.
+
+        date_root = active_element.evaluate_handle(
+            "(active) => active.getRootNode()"
+        )
+
+    except Exception as e:
+
+        print(f"Workday time date detection error: {e}")
+
+        return False, state
+
+    if date_details is None:
+
+        print("Could not retrieve Workday date details")
+
+        return False, state
+
+    date_id = date_details["date_id"]
+
+    month_id = date_details["month_id"]
+    day_id = date_details["day_id"]
+    year_id = date_details["year_id"]
+
+    has_month = date_details["has_month"]
+    has_day = date_details["has_day"]
+    has_year = date_details["has_year"]
+
+    print(f"Workday date ID: {date_id}")
+
+    print(f"Workday month ID: {month_id}")
+    print(f"Workday day ID: {day_id}")
+    print(f"Workday year ID: {year_id}")
+
+    print(f"Workday has month: {has_month}")
+    print(f"Workday has day: {has_day}")
+    print(f"Workday has year: {has_year}")
+
+    # Validate the detected date segments.
+
+    if not has_year:
+
+        print("Workday date does not have a year segment")
+
+        return False, state
+
+    if has_day and not has_month:
+
+        print("Invalid Workday date segment combination")
+
+        return False, state
+
+    # Retrieve the desired date using our adaptive AI function.
+
+    try:
+
+        day, month, year, state = adaptive_quick_time_process(
+            current_answer=current_answer,
+            state=state
+        )
+
+        # Validate the returned calendar date.
+
+        datetime(year, month, day)
+
+    except Exception as e:
+
+        print(f"Workday adaptive time process error: {e}")
+
+        return False, state
+
+    print(f"Workday desired day: {day}")
+    print(f"Workday desired month: {month}")
+    print(f"Workday desired year: {year}")
+
+    # Format the desired values.
+
+    desired_month = str(month).zfill(2)
+    desired_day = str(day).zfill(2)
+    desired_year = str(year).zfill(4)
+
+    # Build the list of segments that actually need filling.
+
+    desired_segments = []
+
+    if has_month:
+
+        desired_segments.append({
+            "id": month_id,
+            "segment": "Month",
+            "value": desired_month
+        })
+
+    if has_day:
+
+        desired_segments.append({
+            "id": day_id,
+            "segment": "Day",
+            "value": desired_day
+        })
+
+    if has_year:
+
+        desired_segments.append({
+            "id": year_id,
+            "segment": "Year",
+            "value": desired_year
+        })
+
+    print(f"Workday desired segments: {desired_segments}")
+
+    # Input the date using the same JavaScript logic
+    # that worked in our console tests.
+
+    try:
+
+        complete = active_frame.evaluate("""
+            async ({root, segments}) => {
+
+                const setter = Object.getOwnPropertyDescriptor(
+                    HTMLInputElement.prototype,
+                    "value"
+                ).set;
+
+                // Make sure every required segment is available
+                // before modifying any values.
+
+                for (const segment of segments) {
+
+                    const elements = root.querySelectorAll(
+                        `#${CSS.escape(segment.id)}`
+                    );
+
+                    if (elements.length !== 1) {
+                        return false;
+                    }
+
+                    const element = elements[0];
+
+                    if (
+                        !element.isConnected ||
+                        element.disabled ||
+                        element.readOnly ||
+                        element.getAttribute("aria-disabled") === "true"
+                    ) {
+                        return false;
+                    }
+                }
+
+                // Fill each required date segment independently.
+
+                for (const segment of segments) {
+
+                    const elements = root.querySelectorAll(
+                        `#${CSS.escape(segment.id)}`
+                    );
+
+                    if (elements.length !== 1) {
+                        return false;
+                    }
+
+                    const element = elements[0];
+
+                    if (
+                        !element.isConnected ||
+                        element.disabled ||
+                        element.readOnly ||
+                        element.getAttribute("aria-disabled") === "true"
+                    ) {
+                        return false;
+                    }
+
+                    element.focus();
+
+                    setter.call(element, segment.value);
+
+                    element.dispatchEvent(
+                        new Event("input", {
+                            bubbles: true
+                        })
+                    );
+
+                    element.dispatchEvent(
+                        new Event("change", {
+                            bubbles: true
+                        })
+                    );
+
+                    await new Promise(
+                        resolve => setTimeout(resolve, 100)
+                    );
+
+                    console.log(
+                        `Workday entered ${segment.segment}:`,
+                        segment.value
+                    );
+                }
+
+                // Remove focus so Workday commits the date.
+
+                root.activeElement?.blur();
+
+                await new Promise(
+                    resolve => setTimeout(resolve, 100)
+                );
+
+                // Verify every required date segment.
+
+                for (const segment of segments) {
+
+                    const elements = root.querySelectorAll(
+                        `#${CSS.escape(segment.id)}`
+                    );
+
+                    if (elements.length !== 1) {
+                        return false;
+                    }
+
+                    const element = elements[0];
+
+                    const actual_value = element.value.trim();
+
+                    if (
+                        !actual_value ||
+                        Number(actual_value) !== Number(segment.value)
+                    ) {
+
+                        console.log(
+                            `Workday ${segment.segment} verification failed`
+                        );
+
+                        return false;
+                    }
+
+                    console.log(
+                        `Workday ${segment.segment} verified:`,
+                        actual_value
+                    );
+                }
+
+                return true;
+            }
+        """, {
+            "root": date_root,
+            "segments": desired_segments
+        })
+
+    except Exception as e:
+
+        print(f"Workday time input error: {e}")
+
+        return False, state
+
+    print(f"Workday time input complete: {complete}")
+
+    if not complete:
+
+        print("Workday time verification failed")
+
+        return False, state
+
+    # Execute the white pixel action.
+
+    encoded_bytes, full_page_width, full_page_height = screenshot_process(
+        state=state
+    )
+
+    context = state.get("context")
+
+    page_count = len(context.pages)
+
+    state = execute_action(
+        current_answer=["white_pixel", -1],
+        current_box=-1,
+        full_page_width=full_page_width,
+        full_page_height=full_page_height,
+        page_count=page_count,
+        state=state
+    )
+
+    print("Workday quick time process complete: True")
+
+    return True, state
+
+def quick_workday_select_or_search_process(
+    current_answer: list,
+    old_encoded_bytes: str,
+    old_boxes_details: list[dict],
+    old_page_height: int,
+    cut_off_height: int,
+    state: ApplicationState
+):
+
+    print("Going through quick Workday select or search process")
+    print(f"Current answer: {current_answer}")
+
+    page = state["current_page"]["page"]
+
+    def get_workday_search_element():
+
+        print("Retrieving active Workday search element")
+
+        for frame in page.frames:
+
+            try:
+
+                active_element = frame.evaluate_handle("""
+                    () => {
+
+                        if (!document.hasFocus()) return null;
+
+                        let active = document.activeElement;
+
+                        while (active?.shadowRoot?.activeElement) {
+
+                            active = active.shadowRoot.activeElement;
+
+                        }
+
+                        if (!active) return null;
+
+                        if (
+                            active.tagName.toLowerCase() === "input" &&
+                            active.getAttribute("data-automation-id") === "searchBox" &&
+                            active.getAttribute("data-uxi-widget-type") === "selectinput"
+                        ) {
+
+                            return active;
+
+                        }
+
+                        return null;
+
+                    }
+                """).as_element()
+
+                if active_element is not None:
+
+                    print("Compatible Workday search element found")
+
+                    return active_element, frame
+
+            except Exception as error:
+
+                print(f"Workday active element detection error: {error}")
+
+                continue
+
+        print("No compatible Workday search element found")
+
+        return None, None
+
+    # --------------------------------------------------
+    # DETECT INITIAL ACTIVE SEARCH ELEMENT
+    # --------------------------------------------------
+
+    active_element, active_frame = get_workday_search_element()
+
+    if active_element is None:
+
+        print("WORKDAY FAILED: No active search element")
+
+        return False, state
+
+    print(f"Active element: {active_element}")
+    print(f"Active frame: {active_frame}")
+
+    print("Active element HTML:")
+    print(active_element.evaluate("(el) => el.outerHTML"))
+
+    # --------------------------------------------------
+    # RETRIEVE MULTISELECT ID
+    # --------------------------------------------------
+
+    multiselect_id = active_element.get_attribute(
+        "data-uxi-multiselect-id"
+    )
+
+    print(f"Active multiselect ID: {repr(multiselect_id)}")
+
+    if not multiselect_id:
+
+        print("Active multiselect ID is empty")
+        print("Checking original Workday search input")
+
+        search_elements = active_frame.locator(
+            'input[data-automation-id="searchBox"]'
+            '[data-uxi-widget-type="selectinput"]'
+            '[data-uxi-multiselect-id]:not([data-uxi-multiselect-id=""])'
+        )
+
+        valid_elements = []
+
+        print(f"Search inputs with valid IDs: {search_elements.count()}")
+
+        for i in range(search_elements.count()):
+
+            element = search_elements.nth(i)
+
+            element_id = element.get_attribute("id")
+
+            element_multiselect_id = element.get_attribute(
+                "data-uxi-multiselect-id"
+            )
+
+            visible = element.is_visible()
+
+            print(f"Checking search input {i}")
+            print(f"Input ID: {element_id}")
+            print(f"Multiselect ID: {element_multiselect_id}")
+            print(f"Visible: {visible}")
+
+            if visible:
+
+                valid_elements.append(element)
+
+        print(f"Valid visible search elements: {len(valid_elements)}")
+
+        if len(valid_elements) != 1:
+
+            print("WORKDAY FAILED: Could not identify unique original search input")
+
+            return False, state
+
+        original_element = valid_elements[0]
+
+        multiselect_id = original_element.get_attribute(
+            "data-uxi-multiselect-id"
+        )
+
+        print(f"Recovered multiselect ID: {repr(multiselect_id)}")
+
+    if not multiselect_id:
+
+        print("WORKDAY FAILED: No valid multiselect ID found")
+
+        return False, state
+
+    print(f"Final multiselect ID: {multiselect_id}")
+    print("Workday multiselect ID detection successful")
+
+    # --------------------------------------------------
+    # JAVASCRIPT OPTION RETRIEVAL
+    # --------------------------------------------------
+
+    options_script = """
+        (multiselectId) => {
+
+            const containers = Array.from(
+                document.querySelectorAll(
+                    '[data-automation-id="promptLeafNode"]'
+                )
+            ).filter(element =>
+
+                element.getAttribute(
+                    "data-uxi-multiselect-id"
+                ) === multiselectId
+
+            );
+
+            return containers.filter(element => {
+
+                const rect = element.getBoundingClientRect();
+                const style = window.getComputedStyle(element);
+
+                return (
+                    rect.width > 0 &&
+                    rect.height > 0 &&
+                    style.display !== "none" &&
+                    style.visibility !== "hidden"
+                );
+
+            }).map(element => {
+
+                const option = element.querySelector(
+                    '[data-automation-id="promptOption"]'
+                );
+
+                return {
+
+                    id: option?.id,
+
+                    text:
+                        option?.getAttribute("data-automation-label") ||
+                        option?.textContent.trim(),
+
+                    checkbox:
+                        element.querySelector(
+                            'input[type="checkbox"]'
+                        ) !== null,
+
+                    radio:
+                        element.querySelector(
+                            'input[type="radio"]'
+                        ) !== null,
+
+                    expandable:
+                        element.getAttribute(
+                            "data-uxi-multiselectlistitem-type"
+                        ) === "2" ||
+
+                        element.getAttribute(
+                            "data-uxi-multiselectlistitem-hassidecharm"
+                        ) === "true",
+
+                    selected:
+                        element.getAttribute(
+                            "data-uxi-multiselectlistitem-isselected"
+                        ) === "true"
+
+                };
+
+            }).filter(option =>
+
+                option.id &&
+                option.text &&
+                (
+                    option.checkbox ||
+                    option.radio ||
+                    option.expandable
+                )
+
+            );
+
+        }
+    """
+
+    # --------------------------------------------------
+    # JAVASCRIPT OPTION CLICK
+    # --------------------------------------------------
+
+    click_option_script = """
+        ({optionId, multiselectId, desiredText}) => {
+
+            const option = document.getElementById(optionId);
+
+            if (!option) return false;
+
+            const container = option.closest(
+                '[data-automation-id="promptLeafNode"]'
+            );
+
+            if (!container) return false;
+
+            if (
+                container.getAttribute(
+                    "data-uxi-multiselect-id"
+                ) !== multiselectId
+            ) {
+
+                return false;
+
+            }
+
+            const currentText =
+                option.getAttribute("data-automation-label") ||
+                option.textContent.trim();
+
+            if (currentText !== desiredText) {
+
+                return false;
+
+            }
+
+            option.click();
+
+            return true;
+
+        }
+    """
+
+    def get_options():
+
+        try:
+
+            options = active_frame.evaluate(
+                options_script,
+                multiselect_id
+            )
+
+            print(f"Retrieved Workday options: {len(options)}")
+
+            for index, option in enumerate(options):
+
+                print(
+                    f"Option {index}: {option['text']} | "
+                    f"Checkbox: {option['checkbox']} | "
+                    f"Radio: {option['radio']} | "
+                    f"Expandable: {option['expandable']} | "
+                    f"Selected: {option['selected']}"
+                )
+
+            return options
+
+        except Exception as error:
+
+            print(f"Workday option retrieval failed: {error}")
+
+            return []
+
+    def click_option(option):
+
+        print(f"Attempting to click Workday option: {option['text']}")
+
+        try:
+
+            clicked = active_frame.evaluate(
+                click_option_script,
+                {
+                    "optionId": option["id"],
+                    "multiselectId": multiselect_id,
+                    "desiredText": option["text"]
+                }
+            )
+
+            print(f"Workday option click successful: {clicked}")
+
+            return clicked
+
+        except Exception as error:
+
+            print(f"Workday option click failed: {error}")
+
+            return False
+
+    def valid_option_index(desired_option, options):
+
+        return (
+            isinstance(desired_option, int)
+            and not isinstance(desired_option, bool)
+            and 0 <= desired_option < len(options)
+        )
+
+    # --------------------------------------------------
+    # RETRIEVE SEARCH INPUT
+    # --------------------------------------------------
+
+    def get_search_input():
+
+        focused_element, focused_frame = get_workday_search_element()
+
+        if (
+            focused_element is not None
+            and focused_frame == active_frame
+        ):
+
+            focused_id = focused_element.get_attribute(
+                "data-uxi-multiselect-id"
+            )
+
+            print(f"Focused search input UUID: {repr(focused_id)}")
+
+            if not focused_id or focused_id == multiselect_id:
+
+                print("Using currently focused Workday search input")
+
+                return focused_element
+
+        search_inputs = active_frame.locator(
+            '[data-automation-id="searchBox"]'
+            f'[data-uxi-multiselect-id="{multiselect_id}"]'
+        )
+
+        if search_inputs.count() != 1:
+
+            print("Could not retrieve original Workday search input")
+
+            return None
+
+        print("Using original Workday search input")
+
+        return search_inputs.first
+
+    def enter_search(search_text):
+
+        print(f"Entering Workday search: {search_text}")
+
+        search_input = get_search_input()
+
+        if search_input is None:
+
+            return False
+
+        try:
+
+            search_input.click()
+
+            search_input.fill(search_text)
+
+            time.sleep(0.5)
+
+            search_input.press("Enter")
+
+            time.sleep(4)
+
+            print("Workday search entered successfully")
+
+            return True
+
+        except Exception as error:
+
+            print(f"Workday search failed: {error}")
+
+            return False
+
+    # --------------------------------------------------
+    # RETRIEVE INITIAL OPTIONS
+    # --------------------------------------------------
+
+    time.sleep(1)
+
+    initial_options = get_options()
+
+    print(f"Workday initial options: {initial_options}")
+
+    single_selection = len(initial_options) > 1
+
+    if initial_options:
+
+        if all(
+            option["checkbox"]
+            for option in initial_options
+        ):
+
+            single_selection = False
+
+    print(f"Workday single selection: {single_selection}")
+
+    incorrect_searches = []
+
+    selected_options = []
+
+    selection_complete = False
+
+    # --------------------------------------------------
+    # SINGLE SELECTION SEARCH
+    # --------------------------------------------------
+
+    if single_selection:
+
+        print("Going through Workday single selection search")
+
+        new_current_answer = current_answer.copy()
+
+        new_current_answer.append(
+            "This question requires one final answer. "
+            "Return three alternative search terms that have "
+            "the highest likelihood of finding the correct answer. "
+            "These are backup searches for the same answer, "
+            "not separate answers."
+        )
+
+        list_text, state = quick_search_process(
+            current_answer=new_current_answer,
+            incorrect_searches=incorrect_searches,
+            allowed_multiple_searches=True,
+            state=state
+        )
+
+        print(f"Workday single selection searches: {list_text}")
+
+        if not list_text:
+
+            return False, state
+
+        for search_text in list_text[:3]:
+
+            search_text = str(search_text).strip()
+
+            if not search_text:
+
+                continue
+
+            if search_text.lower() in incorrect_searches:
+
+                continue
+
+            incorrect_searches.append(
+                search_text.lower()
+            )
+
+            print(f"Workday search text: {search_text}")
+
+            if not enter_search(search_text):
+
+                continue
+
+            options = get_options()
+
+            total_options = [
+                option["text"]
+                for option in options
+            ]
+
+            print(f"Workday search options: {total_options}")
+
+            if not total_options:
+
+                print("No options found for current search")
+
+                continue
+
+            desired_option, state = adaptive_quick_select_process(
+                current_answer=current_answer,
+                current_search=search_text,
+                total_options=total_options,
+                state=state
+            )
+
+            print(f"Workday desired option: {desired_option}")
+
+            if not valid_option_index(
+                desired_option,
+                options
+            ):
+
+                print("No valid option selected. Trying backup search.")
+
+                continue
+
+            selected_option = options[desired_option]
+
+            if not click_option(selected_option):
+
+                continue
+
+            selected_options.append(
+                selected_option["text"]
+            )
+
+            print(f"Selected Workday option: {selected_option['text']}")
+
+            selection_complete = True
+
+            break
+
+    # --------------------------------------------------
+    # MULTIPLE SELECTION SEARCH
+    # --------------------------------------------------
+
+    else:
+
+        print("Going through Workday multiple selection search")
+
+        new_current_answer = current_answer.copy()
+
+        new_current_answer.append(
+            "This question allows multiple answers. "
+            "Return the individual search terms for each answer "
+            "that should truthfully be selected based on "
+            "the user profile."
+        )
+
+        list_text, state = quick_search_process(
+            current_answer=new_current_answer,
+            incorrect_searches=incorrect_searches,
+            allowed_multiple_searches=True,
+            state=state
+        )
+
+        print(f"Workday multiple selection searches: {list_text}")
+
+        if not list_text:
+
+            return False, state
+
+        for search_text in list_text:
+
+            search_text = str(search_text).strip()
+
+            if not search_text:
+
+                continue
+
+            if search_text.lower() in incorrect_searches:
+
+                continue
+
+            incorrect_searches.append(
+                search_text.lower()
+            )
+
+            print(f"Workday search text: {search_text}")
+
+            if not enter_search(search_text):
+
+                continue
+
+            options = get_options()
+
+            total_options = [
+                option["text"]
+                for option in options
+            ]
+
+            print(f"Workday search options: {total_options}")
+
+            if not total_options:
+
+                continue
+
+            desired_option, state = adaptive_quick_select_process(
+                current_answer=current_answer,
+                current_search=search_text,
+                total_options=total_options,
+                state=state
+            )
+
+            if not valid_option_index(
+                desired_option,
+                options
+            ):
+
+                print("No valid Workday option selected")
+
+                continue
+
+            selected_option = options[desired_option]
+
+            if selected_option["text"] in selected_options:
+
+                print("Workday option already processed")
+
+                continue
+
+            if selected_option["selected"]:
+
+                print("Workday option already selected")
+
+                selected_options.append(
+                    selected_option["text"]
+                )
+
+                continue
+
+            if not click_option(selected_option):
+
+                continue
+
+            selected_options.append(
+                selected_option["text"]
+            )
+
+            print(f"Selected Workday option: {selected_option['text']}")
+
+            time.sleep(1)
+
+        selection_complete = len(selected_options) > 0
+
+    # --------------------------------------------------
+    # CHECK INITIAL SELECTION
+    # --------------------------------------------------
+
+    print(f"Workday selected options: {selected_options}")
+    print(f"Workday initial selection complete: {selection_complete}")
+
+    if not selection_complete:
+
+        print("Workday initial selection failed")
+
+        return False, state
+
+    # --------------------------------------------------
+    # CHECK FOR ADDITIONAL OPTIONS
+    # --------------------------------------------------
+
+    time.sleep(0.5)
+
+    print("Checking for additional Workday options")
+    print(f"Using original multiselect ID: {multiselect_id}")
+
+    complete, state = review_workday_search_process(
+        current_answer=current_answer,
+        old_encoded_bytes=old_encoded_bytes,
+        old_boxes_details=old_boxes_details,
+        old_page_height=old_page_height,
+        cut_off_height=cut_off_height,
+        active_frame=active_frame,
+        multiselect_id=multiselect_id,
+        state=state
+    )
+
+    print(f"Quick Workday select or search process complete: {complete}")
+
+    return complete, state
 
 def quick_greenhouse_select_process(current_answer: dict, old_encoded_bytes: str, old_boxes_details: list[dict], old_page_height: int, cut_off_height: int, state: ApplicationState):
     page = state["current_page"]["page"]
@@ -4658,74 +6307,7 @@ Example Output 1: {{option: 2}}
 Example Output 2: {{option: None}}
 
 USER PROFILE
-
-Account:
-
-email={state["email"]}
-
-password={state["password"]}
-
-Personal:
-
-first_name={state["first_name"]}
-
-last_name={state["last_name"]}
-
-phone={state["phone_number"]}
-
-Address:
-
-address1={state["address_line1"]}
-
-address2={state["address_line2"]}
-
-city={state["city"]}
-
-state={state["user_state"]}
-
-zip={state["zip_code"]}
-
-country={state["country"]}
-
-date={state["date"]}
-
-Eligibility:
-
-work_authorized={state["work_authorized"]}
-
-requires_sponsorship={state["requires_sponsorship"]}
-
-Self-ID:
-
-veteran={state["veteran"]}
-
-disability={state["disability"]}
-
-Professional:
-
-linkedin={state["linkedin_url"]}
-
-github={state["github_url"]}
-
-portfolio={state["portfolio_url"]}
-
-Work Experience:
-
-{state["work_experience"]}
-
-Education:
-
-{state["education"]}
-
-Resume:
-
-{state["resume_text"]}
-
-Cover Letter:
-
-{state["cover_letter_text"]}
-
-If asked how the job was found, prefer "Other", "Job Board", "Website", or the closest equivalent.
+User Profile: {state["user_profile"]}
 """
 
     response = quick_select_process_llm2.invoke([
@@ -4837,6 +6419,7 @@ You're an AI Applicant Helper in the quick time Process.
 
 You're goal in the quick time process is to look at the current question, input type, and user profile to answer the question.
 
+
 Example response 1
 
 {{
@@ -4866,74 +6449,7 @@ Current Question: {current_answer}
 Date type: {date_type}
 
 USER PROFILE
-
-Account:
-
-email={state["email"]}
-
-password={state["password"]}
-
-Personal:
-
-first_name={state["first_name"]}
-
-last_name={state["last_name"]}
-
-phone={state["phone_number"]}
-
-Address:
-
-address1={state["address_line1"]}
-
-address2={state["address_line2"]}
-
-city={state["city"]}
-
-state={state["user_state"]}
-
-zip={state["zip_code"]}
-
-country={state["country"]}
-
-date={state["date"]}
-
-Eligibility:
-
-work_authorized={state["work_authorized"]}
-
-requires_sponsorship={state["requires_sponsorship"]}
-
-Self-ID:
-
-veteran={state["veteran"]}
-
-disability={state["disability"]}
-
-Professional:
-
-linkedin={state["linkedin_url"]}
-
-github={state["github_url"]}
-
-portfolio={state["portfolio_url"]}
-
-Work Experience:
-
-{state["work_experience"]}
-
-Education:
-
-{state["education"]}
-
-Resume:
-
-{state["resume_text"]}
-
-Cover Letter:
-
-{state["cover_letter_text"]}
-
-If asked how the job was found, prefer "Other", "Job Board", "Website", or the closest equivalent.
+User Profile: {state["user_profile"]}
 
 """
 
@@ -5024,74 +6540,7 @@ day: 29
 }}
 
 USER PROFILE
-
-Account:
-
-email={state["email"]}
-
-password={state["password"]}
-
-Personal:
-
-first_name={state["first_name"]}
-
-last_name={state["last_name"]}
-
-phone={state["phone_number"]}
-
-Address:
-
-address1={state["address_line1"]}
-
-address2={state["address_line2"]}
-
-city={state["city"]}
-
-state={state["user_state"]}
-
-zip={state["zip_code"]}
-
-country={state["country"]}
-
-date={state["date"]}
-
-Eligibility:
-
-work_authorized={state["work_authorized"]}
-
-requires_sponsorship={state["requires_sponsorship"]}
-
-Self-ID:
-
-veteran={state["veteran"]}
-
-disability={state["disability"]}
-
-Professional:
-
-linkedin={state["linkedin_url"]}
-
-github={state["github_url"]}
-
-portfolio={state["portfolio_url"]}
-
-Work Experience:
-
-{state["work_experience"]}
-
-Education:
-
-{state["education"]}
-
-Resume:
-
-{state["resume_text"]}
-
-Cover Letter:
-
-{state["cover_letter_text"]}
-
-If asked how the job was found, prefer "Other", "Job Board", "Website", or the closest equivalent.
+User Profile: {state["user_profile"]}
 """
     response = quick_time_process_llm2.invoke([
         {
@@ -5133,77 +6582,13 @@ Incorrect Searches: {incorrect_searches}
 Example Response 1: {{list_text: [state]}}
 
 IF we should have multiple searches and we are allowed then you can do something like this.
+Make sure your searches only include one word and not multiple for earch search.
+5, It should be only one one searches, Carolina and not North Carolina (only wone word), Ex: [Carolina, Wyoming, Mexico].
+Bad Search: [North Carolina, Now Wyoming, New Mexico]
 Example Response 2: {{list_text: [skill 1, skill 2, skill 10]}}
 
 USER PROFILE
-
-Account:
-
-email={state["email"]}
-
-password={state["password"]}
-
-Personal:
-
-first_name={state["first_name"]}
-
-last_name={state["last_name"]}
-
-phone={state["phone_number"]}
-
-Address:
-
-address1={state["address_line1"]}
-
-address2={state["address_line2"]}
-
-city={state["city"]}
-
-state={state["user_state"]}
-
-zip={state["zip_code"]}
-
-country={state["country"]}
-
-date={state["date"]}
-
-Eligibility:
-
-work_authorized={state["work_authorized"]}
-
-requires_sponsorship={state["requires_sponsorship"]}
-
-Self-ID:
-
-veteran={state["veteran"]}
-
-disability={state["disability"]}
-
-Professional:
-
-linkedin={state["linkedin_url"]}
-
-github={state["github_url"]}
-
-portfolio={state["portfolio_url"]}
-
-Work Experience:
-
-{state["work_experience"]}
-
-Education:
-
-{state["education"]}
-
-Resume:
-
-{state["resume_text"]}
-
-Cover Letter:
-
-{state["cover_letter_text"]}
-
-If asked how the job was found, prefer "Other", "Job Board", "Website", or the closest equivalent.
+User Profile: {state["user_profile"]}
 """
     response = quick_search_process_llm2.invoke([
         {
@@ -5222,6 +6607,102 @@ If asked how the job was found, prefer "Other", "Job Board", "Website", or the c
     print(f"quick search answer: {answer}")
     list_text = answer.get("list_text")
     return list_text, state
+
+def adaptive_quick_select_process(current_answer: list, current_search: str, total_options: list[str], state: ApplicationState):
+
+    total = []
+
+    for i in range(len(total_options)):
+        total.append({
+            "option": i,
+            "option_text": total_options[i]
+        })
+
+    print(f"Total options: {total}")
+
+    if not total_options:
+        return None, state
+
+    prompt = f"""
+
+You're an AI Applicant Helper in the adaptive quick select process.
+
+Your job is to look at the current question, current search,
+the available options, and the USER PROFILE to answer
+the current question to the best of your ability.
+
+Current Question: {current_answer}
+
+Current Search: {current_search}
+
+Every Option: {total}
+
+Choose the option that correctly answers the current question
+based on the USER PROFILE and the current search.
+
+If the current search is empty, choose the option based on
+the current question and USER PROFILE.
+
+If none of the available options are even remotely close to the current search or match the intended search, return None
+
+Follow any additional selection instructions provided
+in the Current Question, while keeping the answer truthful.
+
+Example Response 1:
+
+{{desired_option: 8, reason: whatever your reason}}
+
+Example Response 2:
+
+{{desired_option: None, reason: whatever your reason}}
+
+USER PROFILE
+User Profile: {state["user_profile"]}
+
+"""
+
+    response = quick_select_process_llm2.invoke([
+        {
+            "role": "user",
+            "content": [
+                {"type": "text", "text": prompt}
+            ]
+        }
+    ])
+
+    state["total_ai_calls"] += 1
+
+    print(f"total ai calls: {state['total_ai_calls']}")
+
+    details = response["raw"]
+
+    new_tokens, model_name = details_process(
+        details=details
+    )
+
+    state = ai_token_tracker(
+        new_tokens=new_tokens,
+        model_name=model_name,
+        state=state
+    )
+
+    answer = response["parsed"]
+
+    desired_option = answer.get("desired_option")
+
+    print(f"Adaptive Quick Select Answer: {answer}")
+
+    if desired_option is None:
+        return None, state
+
+    if (
+        not isinstance(desired_option, int)
+        or isinstance(desired_option, bool)
+        or not 0 <= desired_option < len(total_options)
+    ):
+        return None, state
+
+    return desired_option, state
 
 def quick_smart_recruiters_select_or_search_process(current_answer: dict, old_encoded_bytes: str, old_boxes_details: list[dict], old_page_height: int, cut_off_height: int, state: ApplicationState):
     page = state["current_page"]["page"]
@@ -5372,6 +6853,107 @@ def quick_smart_recruiters_select_or_search_process(current_answer: dict, old_en
     complete, state = review_quick_process(current_answer=current_answer, desired_text=desired_text, old_encoded_bytes=old_encoded_bytes, old_boxes_details=old_boxes_details, old_page_height=old_page_height, cut_off_height=cut_off_height, state=state)
 
     return complete, state
+
+def adaptive_quick_time_process(current_answer: list, state: ApplicationState):
+
+    prompt = f"""
+
+You're an AI Applicant Helper in the adaptive quick time process.
+
+Your goal in the adaptive quick time process is to look at the
+current question and USER PROFILE to determine the correct date
+that answers the question.
+
+You MUST always return a valid day, month, and year.
+
+Never return None for any date component.
+
+Even if the question only requires a month and year, or only a
+year, you must still return all three date components.
+
+If the exact day is unknown, use the first day of the month.
+
+If the exact month is unknown, use January.
+
+Use the USER PROFILE to determine the correct year.
+If the exact year is unavailable, use the most reasonable
+estimate based on the available information.
+
+Make sure the returned date is a valid calendar date.
+
+Example response 1
+
+{{
+    year: 2029,
+    month: 8,
+    day: 30
+}}
+
+Example response 2
+
+{{
+    year: 1998,
+    month: 12,
+    day: 1
+}}
+
+Example response 3
+
+{{
+    year: 2025,
+    month: 1,
+    day: 1
+}}
+
+Current Question: {current_answer}
+
+USER PROFILE
+User Profile: {state["user_profile"]}
+
+"""
+
+    response = quick_time_process_llm2.invoke([
+        {
+            "role": "user",
+            "content": [
+                {
+                    "type": "text",
+                    "text": prompt
+                }
+            ]
+        }
+    ])
+
+    state["total_ai_calls"] += 1
+
+    print(f"total ai calls: {state['total_ai_calls']}")
+
+    details = response["raw"]
+
+    new_tokens, model_name = details_process(details=details)
+
+    state = ai_token_tracker(
+        new_tokens=new_tokens,
+        model_name=model_name,
+        state=state
+    )
+
+    answer = response["parsed"]
+
+    print(f"Adaptive quick time answer: {answer}")
+
+    year = int(answer["year"])
+    month = int(answer["month"])
+    day = int(answer["day"])
+
+    # Validate the calendar date.
+    datetime(year, month, day)
+
+    print(f"Adaptive quick time day: {day}")
+    print(f"Adaptive quick time month: {month}")
+    print(f"Adaptive quick time year: {year}")
+
+    return day, month, year, state
 
 from datetime import date
 
@@ -6185,74 +7767,7 @@ Also look at the incorrect searches to make sure you don't search the same thing
 Ex: {{list_text: [skill 10]}}
 
 USER PROFILE
-
-Account:
-
-email={state["email"]}
-
-password={state["password"]}
-
-Personal:
-
-first_name={state["first_name"]}
-
-last_name={state["last_name"]}
-
-phone={state["phone_number"]}
-
-Address:
-
-address1={state["address_line1"]}
-
-address2={state["address_line2"]}
-
-city={state["city"]}
-
-state={state["user_state"]}
-
-zip={state["zip_code"]}
-
-country={state["country"]}
-
-date={state["date"]}
-
-Eligibility:
-
-work_authorized={state["work_authorized"]}
-
-requires_sponsorship={state["requires_sponsorship"]}
-
-Self-ID:
-
-veteran={state["veteran"]}
-
-disability={state["disability"]}
-
-Professional:
-
-linkedin={state["linkedin_url"]}
-
-github={state["github_url"]}
-
-portfolio={state["portfolio_url"]}
-
-Work Experience:
-
-{state["work_experience"]}
-
-Education:
-
-{state["education"]}
-
-Resume:
-
-{state["resume_text"]}
-
-Cover Letter:
-
-{state["cover_letter_text"]}
-
-If asked how the job was found, prefer "Other", "Job Board", "Website", or the closest equivalent.
+User Profile: {state["user_profile"]}
 """
     response = quick_select_process_llm2.invoke([
         {
@@ -6401,73 +7916,7 @@ Example Response 4 - No suitable option or search is available:
 {{"desired_option": null, "list_text": []}}
 
 USER PROFILE
-
-Account:
-
-email={state["email"]}
-
-Personal:
-
-first_name={state["first_name"]}
-
-last_name={state["last_name"]}
-
-phone={state["phone_number"]}
-
-Address:
-
-address1={state["address_line1"]}
-
-address2={state["address_line2"]}
-
-city={state["city"]}
-
-state={state["user_state"]}
-
-zip={state["zip_code"]}
-
-country={state["country"]}
-
-date={state["date"]}
-
-Eligibility:
-
-work_authorized={state["work_authorized"]}
-
-requires_sponsorship={state["requires_sponsorship"]}
-
-Self-ID:
-
-veteran={state["veteran"]}
-
-disability={state["disability"]}
-
-Professional:
-
-linkedin={state["linkedin_url"]}
-
-github={state["github_url"]}
-
-portfolio={state["portfolio_url"]}
-
-Work Experience:
-
-{state["work_experience"]}
-
-Education:
-
-{state["education"]}
-
-Resume:
-
-{state["resume_text"]}
-
-Cover Letter:
-
-{state["cover_letter_text"]}
-
-If asked how the job was found, prefer "Other", "Job Board",
-"Website", or the closest equivalent.
+User Profile: {state["user_profile"]}
 """
 
     response = quick_select_process_llm2.invoke([
@@ -7669,13 +9118,35 @@ def shortcut_process(current_answer: list, old_encoded_bytes: str, old_boxes_det
         )
 
         if complete:
+            state = exit_process(state=state)
             return complete, state
 
     # Workday
     if "workday" in url:
-        print("Going through quick Workday select process")
 
-        complete, state = quick_workday_select_process(
+        print("Going through quick Workday time process")
+
+        complete, state = quick_workday_time_process(
+            current_answer=current_answer,
+            state=state
+        )
+
+        if complete:
+            return complete, state
+
+        print("Going through quick Workday dropdown process")
+
+        complete, state = quick_workday_dropdown_process(
+            current_answer=current_answer,
+            state=state
+        )
+
+        if complete:
+            return complete, state
+
+        print("Going through quick Workday select or search process")
+
+        complete, state = quick_workday_select_or_search_process(
             current_answer=current_answer,
             old_encoded_bytes=old_encoded_bytes,
             old_boxes_details=old_boxes_details,
@@ -7683,7 +9154,8 @@ def shortcut_process(current_answer: list, old_encoded_bytes: str, old_boxes_det
             cut_off_height=cut_off_height,
             state=state
         )
-
+        if complete:
+            return complete, state
     # Greenhouse
     elif "greenhouse" in url:
         print("Going through quick Greenhouse select process")
@@ -7895,59 +9367,7 @@ search - When the current question has no options and is not a time question cho
 time - You only choose the time action when you see Time AND a CALENDAR Popup.
 
 USER PROFILE
-
-Account:
-
-email={state["email"]}
-password={state["password"]}
-
-Personal:
-
-first_name={state["first_name"]}
-last_name={state["last_name"]}
-phone={state["phone_number"]}
-
-Address:
-
-address1={state["address_line1"]}
-address2={state["address_line2"]}
-city={state["city"]}
-state={state["user_state"]}
-zip={state["zip_code"]}
-country={state["country"]}
-date={state["date"]}
-
-Eligibility:
-
-work_authorized={state["work_authorized"]}
-requires_sponsorship={state["requires_sponsorship"]}
-
-Self-ID:
-
-veteran={state["veteran"]}
-disability={state["disability"]}
-
-Professional:
-
-linkedin={state["linkedin_url"]}
-github={state["github_url"]}
-portfolio={state["portfolio_url"]}
-
-Work Experience:
-
-{state["work_experience"]}
-
-Education:
-
-{state["education"]}
-
-Resume:
-{state["resume_text"]}
-
-Cover Letter:
-{state["cover_letter_text"]}
-
-If asked how the job was found, prefer "Other", "Job Board", "Website", or the closest equivalent.
+User Profile: {state["user_profile"]}
 """
 
     response = extra_steps_process_llm2.invoke([
@@ -8836,61 +10256,7 @@ always answers text in numbers format.
 }}
 
 USER PROFILE
-
-Account:
-
-email={state["email"]}
-password={state["password"]}
-
-Personal:
-
-first_name={state["first_name"]}
-last_name={state["last_name"]}
-phone={state["phone_number"]}
-
-Address:
-
-address1={state["address_line1"]}
-address2={state["address_line2"]}
-city={state["city"]}
-state={state["user_state"]}
-zip={state["zip_code"]}
-country={state["country"]}
-date={state["date"]}
-
-Eligibility:
-
-work_authorized={state["work_authorized"]}
-requires_sponsorship={state["requires_sponsorship"]}
-
-Self-ID:
-
-veteran={state["veteran"]}
-disability={state["disability"]}
-
-Professional:
-
-linkedin={state["linkedin_url"]}
-github={state["github_url"]}
-portfolio={state["portfolio_url"]}
-
-Work Experience:
-
-{state["work_experience"]}
-
-Education:
-
-{state["education"]}
-
-Resume:
-
-{state["resume_text"]}
-
-Cover Letter:
-
-{state["cover_letter_text"]}
-
-If asked how the job was found, prefer "Other", "Job Board", "Website", or the closest equivalent.
+User Profile: {state["user_profile"]}
 """
     
     prompt = f"""
@@ -8938,61 +10304,7 @@ Example 2
 We answered the current question with month and year because that's all the current question is asking for. We are already at the farthest point to the left to answer the question. Image 1 does not have a calendar popup but image 2 does have a calendar popup.
 
 USER PROFILE
-
-Account:
-
-email={state["email"]}
-password={state["password"]}
-
-Personal:
-
-first_name={state["first_name"]}
-last_name={state["last_name"]}
-phone={state["phone_number"]}
-
-Address:
-
-address1={state["address_line1"]}
-address2={state["address_line2"]}
-city={state["city"]}
-state={state["user_state"]}
-zip={state["zip_code"]}
-country={state["country"]}
-date={state["date"]}
-
-Eligibility:
-
-work_authorized={state["work_authorized"]}
-requires_sponsorship={state["requires_sponsorship"]}
-
-Self-ID:
-
-veteran={state["veteran"]}
-disability={state["disability"]}
-
-Professional:
-
-linkedin={state["linkedin_url"]}
-github={state["github_url"]}
-portfolio={state["portfolio_url"]}
-
-Work Experience:
-
-{state["work_experience"]}
-
-Education:
-
-{state["education"]}
-
-Resume:
-
-{state["resume_text"]}
-
-Cover Letter:
-
-{state["cover_letter_text"]}
-
-If asked how the job was found, prefer "Other", "Job Board", "Website", or the closest equivalent.
+User Profile: {state["user_profile"]}
 """
 
     response = text_time_process_llm2.invoke([
@@ -9492,11 +10804,10 @@ def text_time_process(
     page_count = len(context.pages)
 
     previous_answers = []
-
+    complete, state = shortcut_process(current_answer=current_answer, old_encoded_bytes=old_encoded_bytes, old_boxes_details=old_boxes_details, old_page_height=old_page_height, cut_off_height=cut_off_height, state=state)
+    if complete:
+        return state
     for i in range(4):
-        complete, state = shortcut_process(current_answer=current_answer, old_encoded_bytes=old_encoded_bytes, old_boxes_details=old_boxes_details, old_page_height=old_page_height, cut_off_height=cut_off_height, state=state)
-        if complete:
-            return state
         print(f"Text Time Process Attempt: {i + 1}")
 
         body_text = page.locator("body").inner_text() or ""
@@ -10602,53 +11913,8 @@ You will showcase the option choice you hope to click.
 You will also showcase the current option that our keyboard is at, so we know how many times we need to use the keyboard to go up or down to click the option_choice.
 Use the User Profile Section and common sense to help answer the markdown process.
 
-USER PROFILE:
-
-Account information:
-
-- User ID: {state["user_id"]}
-- Email: {state["email"]}
-- Password: {state["password"]}
-
-Personal information:
-
-- First name: {state["first_name"]}
-- Last name: {state["last_name"]}
-- Preferred name: None
-- Phone number: {state["phone_number"]}
-
-Address:
-
-- Address line 1: {state["address_line1"]}
-- Address line 2: {state["address_line2"]}
-- City: {state["city"]}
-- State: {state["user_state"]}
-- ZIP code: {state["zip_code"]}
-- Country: {state["country"]}
-- date: {state["date"]}
-
-Extra details:
-- how this job was found: other or another website or something close to other or another website.
-
-Employment eligibility:
-
-- Authorized to work in the United States: {state["work_authorized"]}
-- Requires current or future employment sponsorship: {state["requires_sponsorship"]}
-
-Voluntary self-identification:
-
-- Veteran: {state["veteran"]}
-- Disability: {state["disability"]}
-
-Work Experience: {state["work_experience"]}
-Education: {state["education"]}
-
-Professional links:
-
-- LinkedIn: {state["linkedin_url"]}
-- GitHub: {state["github_url"]}
-- Portfolio: {state["portfolio_url"]}
-- Where we found this job: Always choose other or another website or the choice that best resembles the answer ['other', 'another website' or something that is close.]
+USER PROFILE
+User Profile: {state["user_profile"]}
 
 Example to how you model your reasoning
 options: [
@@ -10961,51 +12227,7 @@ Click:
 
 
 USER PROFILE
-
-Account:
-email={state["email"]}
-password={state["password"]}
-
-Personal:
-first_name={state["first_name"]}
-last_name={state["last_name"]}
-phone={state["phone_number"]}
-
-Address:
-address1={state["address_line1"]}
-address2={state["address_line2"]}
-city={state["city"]}
-state={state["user_state"]}
-zip={state["zip_code"]}
-country={state["country"]}
-date={state["date"]}
-
-Eligibility:
-work_authorized={state["work_authorized"]}
-requires_sponsorship={state["requires_sponsorship"]}
-
-Self-ID:
-veteran={state["veteran"]}
-disability={state["disability"]}
-
-Professional:
-linkedin={state["linkedin_url"]}
-github={state["github_url"]}
-portfolio={state["portfolio_url"]}
-
-Work Experience:
-{state["work_experience"]}
-
-Education:
-{state["education"]}
-
-Resume:
-{state["resume_text"]}
-
-Cover Letter:
-{state["cover_letter_text"]}
-
-If asked how the job was found, prefer "Other", "Job Board", "Website", or the closest equivalent.
+User Profile: {state["user_profile"]}
 """
         if not complete:
             response = markdown_process_llm2.invoke([
@@ -11066,9 +12288,6 @@ def dropdown_process(current_answer: list, previous_action: str, old_encoded_byt
     needs_scroll = False
     previous_answers = []
     for i in range(6):
-        complete, state = shortcut_process(current_answer=current_answer, old_encoded_bytes=old_encoded_bytes, old_boxes_details=old_boxes_details, old_page_height=old_page_height, cut_off_height=cut_off_height, state=state)
-        if complete:
-            return state
         if image1 == False:
             full_page_width = page.evaluate("""() => { return Math.max( document.body.scrollWidth, document.documentElement.scrollWidth, document.body.offsetWidth, document.documentElement.offsetWidth, document.body.clientWidth, document.documentElement.clientWidth ); }""")
             pyautogui_image = pyautogui.screenshot(region=(10, 40, full_page_width, 910))
@@ -11173,50 +12392,8 @@ def dropdown_process(current_answer: list, previous_action: str, old_encoded_byt
     - Find the icon that is going to reopen the current question that will allow us to continue the drop down process.
     - Ex: {{action: click, icon: 20}}
 
-    Account:
-    email={state["email"]}
-    password={state["password"]}
-
-    Personal:
-    first_name={state["first_name"]}
-    last_name={state["last_name"]}
-    phone={state["phone_number"]}
-
-    Address:
-    address1={state["address_line1"]}
-    address2={state["address_line2"]}
-    city={state["city"]}
-    state={state["user_state"]}
-    zip={state["zip_code"]}
-    country={state["country"]}
-    date={state["date"]}
-
-    Eligibility:
-    work_authorized={state["work_authorized"]}
-    requires_sponsorship={state["requires_sponsorship"]}
-
-    Self-ID:
-    veteran={state["veteran"]}
-    disability={state["disability"]}
-
-    Professional:
-    linkedin={state["linkedin_url"]}
-    github={state["github_url"]}
-    portfolio={state["portfolio_url"]}
-
-    Work Experience:
-    {state["work_experience"]}
-
-    Education:
-    {state["education"]}
-
-    Resume:
-    {state["resume_text"]}
-
-    Cover Letter:
-    {state["cover_letter_text"]}
-
-    If asked how the job was found, prefer "Other", "Job Board", "Website", or the closest equivalent.
+    USER PROFILE
+    User Profile: {state["user_profile"]}
     """
         elif arrow_temp_status and not arrow_permanent_status:
             print("going down arrow temp status and not arrow permanent status")
@@ -11295,50 +12472,7 @@ def dropdown_process(current_answer: list, previous_action: str, old_encoded_byt
     - Ex: {{action: click, icon: 28}}
 
     USER PROFILE
-    Account:
-    email={state["email"]}
-    password={state["password"]}
-
-    Personal:
-    first_name={state["first_name"]}
-    last_name={state["last_name"]}
-    phone={state["phone_number"]}
-
-    Address:
-    address1={state["address_line1"]}
-    address2={state["address_line2"]}
-    city={state["city"]}
-    state={state["user_state"]}
-    zip={state["zip_code"]}
-    country={state["country"]}
-    date={state["date"]}
-
-    Eligibility:
-    work_authorized={state["work_authorized"]}
-    requires_sponsorship={state["requires_sponsorship"]}
-
-    Self-ID:
-    veteran={state["veteran"]}
-    disability={state["disability"]}
-
-    Professional:
-    linkedin={state["linkedin_url"]}
-    github={state["github_url"]}
-    portfolio={state["portfolio_url"]}
-
-    Work Experience:
-    {state["work_experience"]}
-
-    Education:
-    {state["education"]}
-
-    Resume:
-    {state["resume_text"]}
-
-    Cover Letter:
-    {state["cover_letter_text"]}
-
-    If asked how the job was found, prefer "Other", "Job Board", "Website", or the closest equivalent.
+    User Profile: {state["user_profile"]}
     """
         else:
             print("going down the process where arrow doesn't work and we must use scroll")
@@ -11397,51 +12531,9 @@ def dropdown_process(current_answer: list, previous_action: str, old_encoded_byt
     3. If there is no options present follow this route
     - If there is text that needs to be inputted for the current question, find the icon that needs to be clicked and look at the User Profile to answer the Current Question and return something like this.
     - Ex: {{action: fill, icon: 6, action_text: yes, complete: False, reason: whatever your reason is (your reason helps future answers)}}
+    
     USER PROFILE
-    Account:
-    email={state["email"]}
-    password={state["password"]}
-
-    Personal:
-    first_name={state["first_name"]}
-    last_name={state["last_name"]}
-    phone={state["phone_number"]}
-
-    Address:
-    address1={state["address_line1"]}
-    address2={state["address_line2"]}
-    city={state["city"]}
-    state={state["user_state"]}
-    zip={state["zip_code"]}
-    country={state["country"]}
-    date={state["date"]}
-
-    Eligibility:
-    work_authorized={state["work_authorized"]}
-    requires_sponsorship={state["requires_sponsorship"]}
-
-    Self-ID:
-    veteran={state["veteran"]}
-    disability={state["disability"]}
-
-    Professional:
-    linkedin={state["linkedin_url"]}
-    github={state["github_url"]}
-    portfolio={state["portfolio_url"]}
-
-    Work Experience:
-    {state["work_experience"]}
-
-    Education:
-    {state["education"]}
-
-    Resume:
-    {state["resume_text"]}
-
-    Cover Letter:
-    {state["cover_letter_text"]}
-
-    If asked how the job was found, prefer "Other", "Job Board", "Website", or the closest equivalent.
+    User Profile: {state["user_profile"]}
     """
         
         if not image1:
@@ -11654,84 +12746,7 @@ I chose the exit action because the question is answered correctly but no other 
 
 
 USER PROFILE
-
-Account:
-
-email={state["email"]}
-
-password={state["password"]}
-
-
-Personal:
-
-first_name={state["first_name"]}
-
-last_name={state["last_name"]}
-
-phone={state["phone_number"]}
-
-
-Address:
-
-address1={state["address_line1"]}
-
-address2={state["address_line2"]}
-
-city={state["city"]}
-
-state={state["user_state"]}
-
-zip={state["zip_code"]}
-
-country={state["country"]}
-
-date={state["date"]}
-
-
-Eligibility:
-
-work_authorized={state["work_authorized"]}
-
-requires_sponsorship={state["requires_sponsorship"]}
-
-
-Self-ID:
-
-veteran={state["veteran"]}
-
-disability={state["disability"]}
-
-
-Professional:
-
-linkedin={state["linkedin_url"]}
-
-github={state["github_url"]}
-
-portfolio={state["portfolio_url"]}
-
-
-Work Experience:
-
-{state["work_experience"]}
-
-
-Education:
-
-{state["education"]}
-
-
-Resume:
-
-{state["resume_text"]}
-
-
-Cover Letter:
-
-{state["cover_letter_text"]}
-
-
-If asked how the job was found, prefer "Other", "Job Board", "Website", or the closest equivalent.
+User Profile: {state["user_profile"]}
 
 """
     response = review_markdown_process_llm2.invoke([
@@ -11971,50 +12986,7 @@ option_choice: None
 }}
 
 USER PROFILE
-Account:
-email={state["email"]}
-password={state["password"]}
-
-Personal:
-first_name={state["first_name"]}
-last_name={state["last_name"]}
-phone={state["phone_number"]}
-
-Address:
-address1={state["address_line1"]}
-address2={state["address_line2"]}
-city={state["city"]}
-state={state["user_state"]}
-zip={state["zip_code"]}
-country={state["country"]}
-date={state["date"]}
-
-Eligibility:
-work_authorized={state["work_authorized"]}
-requires_sponsorship={state["requires_sponsorship"]}
-
-Self-ID:
-veteran={state["veteran"]}
-disability={state["disability"]}
-
-Professional:
-linkedin={state["linkedin_url"]}
-github={state["github_url"]}
-portfolio={state["portfolio_url"]}
-
-Work Experience:
-{state["work_experience"]}
-
-Education:
-{state["education"]}
-
-Resume:
-{state["resume_text"]}
-
-Cover Letter:
-{state["cover_letter_text"]}
-
-If asked how the job was found, prefer "Other", "Job Board", "Website", or the closest equivalent.
+User Profile: {state["user_profile"]}
 """
         if not complete:
             response = search_process_llm2.invoke([
@@ -12135,74 +13107,7 @@ We had one failed search so I gave 2 replacements.
 }}
 
 USER PROFILE
-
-Account:
-
-email={state["email"]}
-
-password={state["password"]}
-
-Personal:
-
-first_name={state["first_name"]}
-
-last_name={state["last_name"]}
-
-phone={state["phone_number"]}
-
-Address:
-
-address1={state["address_line1"]}
-
-address2={state["address_line2"]}
-
-city={state["city"]}
-
-state={state["user_state"]}
-
-zip={state["zip_code"]}
-
-country={state["country"]}
-
-date={state["date"]}
-
-Eligibility:
-
-work_authorized={state["work_authorized"]}
-
-requires_sponsorship={state["requires_sponsorship"]}
-
-Self-ID:
-
-veteran={state["veteran"]}
-
-disability={state["disability"]}
-
-Professional:
-
-linkedin={state["linkedin_url"]}
-
-github={state["github_url"]}
-
-portfolio={state["portfolio_url"]}
-
-Work Experience:
-
-{state["work_experience"]}
-
-Education:
-
-{state["education"]}
-
-Resume:
-
-{state["resume_text"]}
-
-Cover Letter:
-
-{state["cover_letter_text"]}
-
-If asked how the job was found, prefer "Other", "Job Board", "Website", or the closest equivalent.
+User Profile: {state["user_profile"]}
 
 """
     response = quick_search_options_llm2.invoke([
@@ -12794,8 +13699,6 @@ def search_process(current_answer: list[str], list_text: list[str], old_encoded_
     need_to_leave = len(typing_text) == 0
 
     for iteration in range(max_iterations):
-        complete, state = shortcut_process(current_answer=current_answer, old_encoded_bytes=old_encoded_bytes, old_boxes_details=old_boxes_details, old_page_height=old_page_height, cut_off_height=cut_off_height, state=state)
-
         print(f"Search iteration: {iteration + 1}/{max_iterations}")
         print(f"Desired text: {most_recent_search}")
         print(f"Previous search: {previous_search}")
@@ -13032,7 +13935,7 @@ Do not use NO_OPTIONS merely because the desired option is missing.
         answer = response["parsed"]
         previous_answers.append(answer)
 
-        print(f"Search answer: {answer}")
+        print(f"Search process answer: {answer}")
 
         action = answer.get("action")
         icon = answer.get("icon")
@@ -13129,6 +14032,9 @@ Do not use NO_OPTIONS merely because the desired option is missing.
                         page.keyboard.press("Enter")
                         time.sleep(2)
                     else:
+                        if "workday" in state["current_page"]["url"]:
+                            page.keyboard.press("Enter")
+                            time.sleep(2)
                         print("didn't use enter")
                     page.keyboard.press("ArrowDown")
 
@@ -13284,25 +14190,7 @@ OUTPUT
 }}
 
 USER PROFILE
-email={state["email"]}
-password={state["password"]}
-name={state["first_name"]} {state["last_name"]}
-phone={state["phone_number"]}
-address={state["address_line1"]} {state["address_line2"]}, {state["city"]}, {state["user_state"]} {state["zip_code"]}, {state["country"]}
-date={state["date"]}
-work_authorized={state["work_authorized"]}
-requires_sponsorship={state["requires_sponsorship"]}
-veteran={state["veteran"]}
-disability={state["disability"]}
-linkedin={state["linkedin_url"]}
-github={state["github_url"]}
-portfolio={state["portfolio_url"]}
-work_experience={state["work_experience"]}
-education={state["education"]}
-resume={state["resume_text"]}
-cover_letter={state["cover_letter_text"]}
-
-Job source: prefer Other, Job Board, Website, or closest equivalent.
+User Profile: {state["user_profile"]}
 """
     prompt = f"""
 You're an AI Applicant Helper and you will only be looking at the current question, images, and Boxes to help decide your answer.
@@ -13378,50 +14266,7 @@ reason: "We have inputted the last text in {all_text} and there is only the curr
 next_text: None
 
 USER PROFILE
-Account:
-email={state["email"]}
-password={state["password"]}
-
-Personal:
-first_name={state["first_name"]}
-last_name={state["last_name"]}
-phone={state["phone_number"]}
-
-Address:
-address1={state["address_line1"]}
-address2={state["address_line2"]}
-city={state["city"]}
-state={state["user_state"]}
-zip={state["zip_code"]}
-country={state["country"]}
-date={state["date"]}
-
-Eligibility:
-work_authorized={state["work_authorized"]}
-requires_sponsorship={state["requires_sponsorship"]}
-
-Self-ID:
-veteran={state["veteran"]}
-disability={state["disability"]}
-
-Professional:
-linkedin={state["linkedin_url"]}
-github={state["github_url"]}
-portfolio={state["portfolio_url"]}
-
-Work Experience:
-{state["work_experience"]}
-
-Education:
-{state["education"]}
-
-Resume:
-{state["resume_text"]}
-
-Cover Letter:
-{state["cover_letter_text"]}
-
-If asked how the job was found, prefer "Other", "Job Board", "Website", or the closest equivalent.
+User Profile: {state["user_profile"]}
 """
     prompt = f"""
 You are an AI Applicant Helper handling ONLY the current question.
@@ -13456,25 +14301,7 @@ OUTPUT
 }}
 
 USER PROFILE
-email={state["email"]}
-password={state["password"]}
-name={state["first_name"]} {state["last_name"]}
-phone={state["phone_number"]}
-address={state["address_line1"]} {state["address_line2"]}, {state["city"]}, {state["user_state"]} {state["zip_code"]}, {state["country"]}
-date={state["date"]}
-work_authorized={state["work_authorized"]}
-requires_sponsorship={state["requires_sponsorship"]}
-veteran={state["veteran"]}
-disability={state["disability"]}
-linkedin={state["linkedin_url"]}
-github={state["github_url"]}
-portfolio={state["portfolio_url"]}
-work_experience={state["work_experience"]}
-education={state["education"]}
-resume={state["resume_text"]}
-cover_letter={state["cover_letter_text"]}
-
-Job source: prefer Other, Job Board, Website, or closest equivalent.
+User Profile: {state["user_profile"]}
 """
     response = review_search_process_llm2.invoke([
         {
@@ -13522,7 +14349,7 @@ Job source: prefer Other, Job Board, Website, or closest equivalent.
         time.sleep(4)
     return state, complete, next_text, action
 
-def exit_process(current_answer: str, old_encoded_bytes: str, old_boxes_details: list[dict], old_page_height: int, cut_off_height: int, state: ApplicationState):
+def exit_process(current_answer: str, state: ApplicationState):
     page = state["current_page"]["page"]
 
     encoded_bytes, boxes_details, full_page_width, full_page_height = omniparser_process(state=state)
@@ -13670,25 +14497,7 @@ OUTPUT
 }}
 
 USER PROFILE
-email={state["email"]}
-password={state["password"]}
-name={state["first_name"]} {state["last_name"]}
-phone={state["phone_number"]}
-address={state["address_line1"]} {state["address_line2"]}, {state["city"]}, {state["user_state"]} {state["zip_code"]}, {state["country"]}
-date={state["date"]}
-work_authorized={state["work_authorized"]}
-requires_sponsorship={state["requires_sponsorship"]}
-veteran={state["veteran"]}
-disability={state["disability"]}
-linkedin={state["linkedin_url"]}
-github={state["github_url"]}
-portfolio={state["portfolio_url"]}
-work_experience={state["work_experience"]}
-education={state["education"]}
-resume={state["resume_text"]}
-cover_letter={state["cover_letter_text"]}
-
-Job source: prefer Other, Job Board, Website, or closest equivalent.
+User Profile: {state["user_profile"]}
 """
     response = review_search_process_llm2.invoke([
         {
@@ -13909,7 +14718,8 @@ HOW THIS PROCESS WORKS
 ACTIONS
 skip: No change needed or question should be skipped.
 fill: Fill an empty input. Requires action_text + icon. (don't use fill for time questions)
-delete: Clear incorrect/unwanted text. Requires icon.
+delete: Clear incorrect/unwanted text (only for text). Requires icon.
+delete_and_click: Delete an incorrect/unwanted option (only for options). Requires icon.
 delete_and_fill: Delete text and fill it in with new text.
 click: Select/unselect an immediately answerable option. Requires icon.
 upload_resume: Resume upload field. Requires icon.
@@ -13933,6 +14743,8 @@ fill: [action, icon, action_text, reason]
 
 delete: [action, icon, reason]
 
+delete_and_click: [action, icon, reason]
+
 delete_and_fill: [action, icon, action_text, reason]
 
 click: [action, icon, reason]
@@ -13949,54 +14761,10 @@ add_more: [action, icon, submit_text]
 
 
 Example:
-items: [["skip"], ["fill", 28, {state["email"]}], ["delete", 5] ["delete_and_fill", 75, "{state["country"]}], ["click", 32], ["upload_resume", 50], ["upload_cover_letter", 52], ["extra_steps", 20, "What skills do you have"] ["click_and_view", 22, "Add More Work Experience"], ["save", 52], ["save", 20] ["add_more", 30], ["add_more", 50]]
+items: [["skip"], ["fill", 28, {state["user_profile"]["email"]}], ["delete", 5] ["delete_and_fill", 75, "{state["user_profile"]["country"]}], ["click", 32], ["upload_resume", 50], ["upload_cover_letter", 52], ["extra_steps", 20, "What skills do you have"] ["click_and_view", 22, "Add More Work Experience"], ["save", 52], ["save", 20] ["add_more", 30], ["add_more", 50]]
 
 USER PROFILE
-Account:
-email={state["email"]}
-password={state["password"]}
-
-Personal:
-first_name={state["first_name"]}
-last_name={state["last_name"]}
-phone={state["phone_number"]}
-
-Address:
-address1={state["address_line1"]}
-address2={state["address_line2"]}
-city={state["city"]}
-state={state["user_state"]}
-zip={state["zip_code"]}
-country={state["country"]}
-date={state["date"]}
-
-Eligibility:
-U.S. Citizen={state["us_citizen"]}
-work_authorized={state["work_authorized"]}
-requires_sponsorship={state["requires_sponsorship"]}
-
-Self-ID:
-veteran={state["veteran"]}
-disability={state["disability"]}
-
-Professional:
-linkedin={state["linkedin_url"]}
-github={state["github_url"]}
-portfolio={state["portfolio_url"]}
-
-Work Experience:
-{state["work_experience"]}
-
-Education:
-{state["education"]}
-
-Resume:
-{state["resume_text"]}
-
-Cover Letter:
-{state["cover_letter_text"]}
-
-If asked how the job was found, prefer "Other", "Job Board", "Website", or the closest equivalent.
+User Profile: {state["user_profile"]}
 """
 
         response = question_process_llm2.invoke(
@@ -14066,63 +14834,311 @@ def signup_process(state: ApplicationState):
 
 def load_test_user(state: ApplicationState):
 
-    state["first_name"] = "Peyton"
-    state["last_name"] = "Rivers"
+    state["user_profile"] = {
 
-    state["email"] = "peytonrivers716@gmail.com"
-    state["password"] = "Bprivers1!"
-    state["phone_number"] = "9197026557"
-    state["preferred_name"] = "None"
+        # ── Current Date ───────────────────────────
+        "today_date": str(date.today()),
 
-    state["zip_code"] = "27596"
+        # ── User Identity ──────────────────────────
+        "user_id": "test-user-001",
+        "first_name": "Peyton",
+        "last_name": "Rivers",
+        "preferred_name": None,
+        "email": "peytonrivers716@gmail.com",
+        "password": "Bprivers1!",
+        "phone_number": "9197026557",
 
-    state["address_line1"] = "90 Holstein Ln"
-    state["address_line2"] = ""
-    state["city"] = "Youngsville"
-    state["user_state"] = "North Carolina"
-    state["country"] = "United States"
+        # ── Address ────────────────────────────────
+        "address_line1": "90 Holstein Ln",
+        "address_line2": "",
+        "city": "Youngsville",
+        "user_state": "North Carolina",
+        "zip_code": "27596",
+        "country": "United States",
 
-    state["us_citizen"] = True
-    state["work_authorized"] = True
-    state["requires_sponsorship"] = False
-    state["veteran"] = False
-    state["disability"] = False
+        # ── Work Eligibility ───────────────────────
+        "us_citizen": True,
+        "work_authorized": True,
+        "requires_sponsorship": False,
+        "veteran": False,
+        "disability": False,
 
-    state["linkedin_url"] = "https://linkedin.com/in/johndoe"
-    state["github_url"] = "https://github.com/johndoe"
-    state["portfolio_url"] = "https://johndoe.dev"
-    state["date"] = "August 8th 2025"
-    state["work_experience"] = [{"company": "google", "position": "software engineer intern", "start_date": "May 2026", "end_date": "August 2026"}]
-    state["education"] = [{"school": "UNC Charlotte", "major": "computer science", "start_date": "August 2025", "end_date": "May 2029"}, {"school": "UNC", "major": "mechanical engineer", "start_date": "August 2021", "end_date": "May 2025"}]
+        # ── Links ──────────────────────────────────
+        "linkedin_url": "https://linkedin.com/in/johndoe",
+        "github_url": "https://github.com/johndoe",
+        "portfolio_url": "https://johndoe.dev",
 
+        # ── Work Experience ────────────────────────
+        "work_experience": [
+            {
+                "company": "Google",
+                "position": "Software Engineering Intern",
+                "start_date": "May 2026",
+                "end_date": "August 2026",
+                "currently_working": False
+            }
+        ],
 
-    state["resume_text"] = """
+        # ── Education ──────────────────────────────
+        "education": [
+            {
+                "school": "The University of North Carolina at Charlotte",
+                "degree": "Bachelor of Science",
+                "major": "Computer Science",
+                "minor": "Statistics",
+                "gpa": 4.0,
+                "start_date": "August 2025",
+                "end_date": "May 2029",
+                "graduated": False,
+                "currently_attending": True
+            }
+        ]
+    }
+
+    # ── Resume ─────────────────────────────────────
+    state["user_profile"]["resume_text"] = """
 Peyton Rivers
-Software Engineering Student
+Computer Science Student | Software Developer
+Youngsville, North Carolina
 
-Education
-UNC Charlotte
-B.S. Computer Science
-GPA: 4.0
+PROFESSIONAL SUMMARY
 
-Experience
-Software Engineering Intern
-Developed automation tools using Python, Playwright, and SQL.
+Computer Science undergraduate at the University of North
+Carolina at Charlotte pursuing a Bachelor of Science in
+Computer Science with a minor in Statistics.
 
-I am legally authorized to work in America.
+Interested in software engineering, artificial intelligence,
+full-stack development, backend engineering, and intelligent
+automation systems. Experienced in developing software
+applications, integrating AI models, designing relational
+databases, and building automated browser workflows.
+
+EDUCATION
+
+University of North Carolina at Charlotte
+Bachelor of Science in Computer Science
+Minor in Statistics
+
+Start Date: August 2025
+Expected Graduation: May 2029
+GPA: 4.00/4.00
+
+Academic Achievements:
+- Chancellor's List
+- Strong academic performance in computer science and mathematics
+
+Relevant Coursework:
+- Introduction to Computer Science I
+- Introduction to Computer Science II
+- Object-Oriented Programming
+- Calculus I
+- Calculus II
+- Discrete Mathematics
+- Computer Systems
+- Statistics
+
+TECHNICAL SKILLS
+
+Programming Languages:
+- Python
+- Java
+- C
+- JavaScript
+- SQL
+- HTML
+- CSS
+
+Frameworks and Libraries:
+- FastAPI
+- Playwright
+- LangGraph
+- LangChain
+- Pandas
+- NumPy
+
+Databases and Backend Technologies:
+- PostgreSQL
+- Supabase
+- REST APIs
+- Database Design
+- User Authentication
+- OAuth
+
+Artificial Intelligence:
+- Large Language Models
+- AI Agent Development
+- Prompt Engineering
+- Computer Vision
+- Optical Character Recognition
+- Structured AI Outputs
+- AI Workflow Automation
+- OpenAI API Integration
+- OmniParser
+
+Developer Tools:
+- Git
+- GitHub
+- Visual Studio Code
+- PyCharm
+- Linux
+- macOS
+- Browser Developer Tools
+
+Software Engineering Concepts:
+- Object-Oriented Programming
+- Data Structures
+- Software Testing
+- Debugging
+- Asynchronous Programming
+- Browser Automation
+- Full-Stack Development
+- Backend Development
+- API Integration
+- Error Handling
+- State Management
+
+PROJECT EXPERIENCE
+
+ApplyR
+Founder and Software Developer
+AI-Powered Job Application Automation Platform
+
+- Designed and developed an AI-powered platform that assists
+  users with completing online job applications.
+
+- Developed backend services using Python and FastAPI.
+
+- Implemented browser automation using Playwright to interact
+  with dynamic websites and application forms.
+
+- Integrated large language models to interpret application
+  questions and generate structured responses based on user
+  profile information.
+
+- Developed computer vision and OCR workflows to identify
+  interactive elements within website screenshots.
+
+- Implemented LangGraph workflows to manage application
+  navigation, form completion, and error recovery.
+
+- Developed specialized automation functions for dropdowns,
+  searchable fields, date inputs, and document uploads.
+
+- Worked with applicant tracking systems including Workday,
+  Greenhouse, Lever, Ashby, SmartRecruiters, and iCIMS.
+
+- Implemented PostgreSQL and Supabase for user information,
+  authentication, and document storage.
+
+- Developed responsive frontend interfaces using HTML, CSS,
+  and JavaScript.
+
+- Implemented token usage and cost tracking to monitor AI
+  processing expenses.
+
+- Optimized automation workflows to reduce execution time,
+  unnecessary AI requests, and computational costs.
+
+- Developed fallback mechanisms for unexpected website
+  layouts, validation errors, and dynamic form elements.
+
+CERTIFICATIONS AND PROFESSIONAL DEVELOPMENT
+
+- IBM Tools for Data Science
+- DataCamp PostgreSQL coursework
+- Independent study in artificial intelligence, software
+  engineering, database management, and web development.
+
+EXTRACURRICULAR ACTIVITIES
+
+- Association for Computing Machinery (ACM)
+- Association of Data Science
+- Charlotte AI
+
+PROFESSIONAL INTERESTS
+
+- Software Engineering
+- Artificial Intelligence
+- Backend Engineering
+- Full-Stack Development
+- Web Development
+- Mobile Application Development
+- Database Engineering
+- Software Automation
+- AI Agent Development
+- Software Quality Assurance
+- Cloud Computing
+
+ADDITIONAL INFORMATION
+
+- United States citizen.
+- Legally authorized to work in the United States.
+- Does not require employment sponsorship.
+- Currently pursuing an undergraduate degree.
+- Expected to graduate in May 2029.
+- Interested in software engineering internships and
+  relevant software development opportunities.
 """
 
-    state["resume_upload"] = "resume.pdf"
-
-    state["cover_letter_text"] = """
+    # ── Cover Letter ───────────────────────────────
+    state["user_profile"]["cover_letter_text"] = """
 Dear Hiring Manager,
 
-I am excited to apply for this position because I enjoy building automation software and AI systems.
+I am writing to express my interest in software engineering
+and technology opportunities within your organization.
 
-Thank you for your consideration.
+I am currently pursuing a Bachelor of Science in Computer
+Science with a minor in Statistics at the University of North
+Carolina at Charlotte. I maintain a 4.0 GPA and expect to
+graduate in May 2029.
+
+My academic background and independent software development
+experience have allowed me to develop a strong foundation in
+programming, problem-solving, mathematics, database management,
+and software engineering.
+
+Outside of my coursework, I am developing ApplyR, an
+AI-powered job application automation platform that combines
+artificial intelligence, browser automation, computer vision,
+and full-stack software development.
+
+Through this project, I have gained practical experience
+working with Python, FastAPI, Playwright, PostgreSQL, Supabase,
+LangGraph, and large language model APIs.
+
+I have developed backend services, implemented automated
+browser interactions, designed database structures, integrated
+AI models, and built systems capable of handling dynamic
+website interfaces.
+
+Developing this platform has strengthened my ability to
+debug complex software problems, learn unfamiliar technologies,
+design reliable systems, and improve application performance.
+
+I am particularly interested in software engineering,
+artificial intelligence, backend development, full-stack
+development, and automation. I enjoy working on challenging
+technical problems and developing practical software solutions.
+
+I value collaboration, continuous learning, attention to
+detail, and writing reliable, maintainable code. I am eager
+to apply my technical knowledge in a professional environment
+while learning from experienced engineers and contributing
+to meaningful software projects.
+
+I believe my academic dedication, technical interests,
+independent development experience, and willingness to learn
+would allow me to contribute positively to your organization.
+
+Thank you for taking the time to review my application.
+I look forward to the opportunity to discuss how my skills,
+experience, and professional interests align with your team.
+
+Sincerely,
+Peyton Rivers
 """
+    state["user_profile"]["job_source"] = "If asked how the job was found, prefer Other, Job Board, Website, or the closest equivalent."
 
-    state["cover_letter_upload"] = "cover_letter.pdf"
 
     return state
 
