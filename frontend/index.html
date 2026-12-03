@@ -167,7 +167,7 @@
             <div class="step-pill">2</div>
             <h3 class="how-title">Swipe to Apply</h3>
             <p class="how-text">
-              You will start swiping right on the jobs you want to apply on, and swipe left on the jobs you don't want to apply to.
+              You'll start by swiping right on the jobs you want to apply for, and swipe left on the jobs you don't
             </p>
           </article>
 
@@ -181,6 +181,121 @@
         </div>
       </div>
     </section>
+
+
+<!-- INTERACTIVE JOB DEMO -->
+<section class="job-demo" id="job-demo">
+  <div class="container">
+
+    <h2 class="section-title" data-reveal>
+      Your next job is
+      <span class="section-accent">one swipe away.</span>
+    </h2>
+
+    <p class="job-demo-subtitle" data-reveal>
+      Swipe right on jobs you love.
+      We'll take care of the application.
+    </p>
+
+    <div class="job-demo-wrapper">
+
+      <div class="job-demo-card" id="demo-card">
+
+        <!-- JOB BACKGROUND IMAGE -->
+        <div class="job-demo-image">
+          <img
+            id="demo-image"
+            src="https://images.pexels.com/photos/6937428/pexels-photo-6937428.jpeg?auto=compress&cs=tinysrgb&w=1200"
+            alt="Restaurant kitchen"
+            draggable="false"
+          />
+        </div>
+
+        <!-- SWIPE BUTTONS -->
+        <div class="job-demo-actions">
+
+          <button
+            class="job-demo-action job-demo-like"
+            id="demo-like"
+            type="button"
+            aria-label="Apply to this example job"
+          >
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"/>
+            </svg>
+          </button>
+
+          <button
+            class="job-demo-action job-demo-dislike"
+            id="demo-dislike"
+            type="button"
+            aria-label="Skip this example job"
+          >
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M15 3H6c-.83 0-1.54.5-1.84 1.22l-3.02 7.05C1.05 11.5 1 11.74 1 12v2c0 1.1.9 2 2 2h6.31l-.95 4.57-.03.32c0 .41.17.79.44 1.06L9.83 23l6.58-6.59c.37-.36.59-.86.59-1.41V5c0-1.1-.9-2-2-2zm4 0v12h4V3h-4z"/>
+            </svg>
+          </button>
+
+        </div>
+
+        <!-- JOB INFORMATION -->
+        <div class="job-demo-information">
+
+          <div class="job-demo-details">
+
+            <div class="job-demo-detail">
+              <span class="job-demo-label">Company</span>
+              <span class="job-demo-value" id="demo-company">
+                Riverside Bistro
+              </span>
+            </div>
+
+            <div class="job-demo-detail">
+              <span class="job-demo-label">State</span>
+              <span class="job-demo-value" id="demo-state">
+                Texas
+              </span>
+            </div>
+
+            <div class="job-demo-detail">
+              <span class="job-demo-label">Level</span>
+              <span class="job-demo-value" id="demo-level">
+                Entry Level
+              </span>
+            </div>
+
+          </div>
+
+          <h3 class="job-demo-title" id="demo-title">
+            Line Cook
+          </h3>
+
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- DEMO PROGRESS -->
+    <div class="job-demo-progress" aria-hidden="true">
+      <span class="job-demo-dot active"></span>
+      <span class="job-demo-dot"></span>
+      <span class="job-demo-dot"></span>
+      <span class="job-demo-dot"></span>
+      <span class="job-demo-dot"></span>
+    </div>
+
+    <p class="job-demo-hint" id="demo-hint" aria-live="polite">
+      Try it yourself — swipe or tap a button.
+    </p>
+
+    <p class="job-demo-disclaimer">
+      Interactive demo. No real applications are submitted.
+    </p>
+
+  </div>
+</section>
+
 
     <!-- WAITLIST -->
     <section class="waitlist" id="waitlist">

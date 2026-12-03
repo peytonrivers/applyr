@@ -684,3 +684,402 @@ img {
   .stat-value { font-size: 2.8rem; }
   .stat-label { font-size: 1.05rem; }
 }
+
+
+/* ============================================================
+   INTERACTIVE JOB DEMO
+   ============================================================ */
+
+.job-demo {
+  padding: 40px 0 64px;
+  text-align: center;
+  overflow: hidden;
+}
+
+.job-demo .section-title {
+  margin-bottom: 14px;
+}
+
+.job-demo-subtitle {
+  margin: 0 auto 40px;
+  max-width: 48ch;
+  color: var(--muted);
+  font-size: clamp(1rem, 2.2vw, 1.2rem);
+  line-height: 1.55;
+}
+
+
+/* ============================================================
+   JOB CARD
+   ============================================================ */
+
+.job-demo-wrapper {
+  width: min(660px, 100%);
+  margin: 0 auto;
+}
+
+.job-demo-card {
+  --photo-height: 49%;
+  --action-size: clamp(62px, 14vw, 118px);
+
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1.11 / 1;
+
+  background: #ffffff;
+  border-radius: 28px;
+  overflow: hidden;
+
+  box-shadow:
+    0 24px 48px rgba(31, 111, 209, 0.16),
+    0 4px 12px rgba(16, 17, 20, 0.05);
+
+  isolation: isolate;
+  user-select: none;
+  touch-action: pan-y;
+  cursor: grab;
+
+  transition:
+    transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 320ms ease;
+}
+
+.job-demo-card:active {
+  cursor: grabbing;
+}
+
+
+/* ============================================================
+   FIXED BACKGROUND IMAGE
+   ============================================================ */
+
+.job-demo-image {
+  position: absolute;
+  top: 0;
+  left: 0;
+
+  width: 100%;
+  height: calc(var(--photo-height) + 24px);
+
+  overflow: hidden;
+  background: #e8f5ff;
+}
+
+.job-demo-image img {
+  display: block;
+
+  width: 100%;
+  height: 100%;
+
+  object-fit: cover;
+  object-position: center;
+
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+
+
+/* ============================================================
+   THUMBS-UP / THUMBS-DOWN BUTTONS
+   ============================================================ */
+
+.job-demo-actions {
+  position: absolute;
+  top: var(--photo-height);
+  left: 0;
+
+  width: 100%;
+  padding: 0 4.5%;
+
+  display: flex;
+  justify-content: space-between;
+
+  transform: translateY(-75%);
+  z-index: 3;
+
+  pointer-events: none;
+}
+
+.job-demo-action {
+  width: var(--action-size);
+  height: var(--action-size);
+
+  display: grid;
+  place-items: center;
+
+  padding: 0;
+  border-radius: 50%;
+
+  background: #ffffff;
+  border: clamp(4px, 0.7vw, 7px) solid currentColor;
+
+  box-shadow: 0 0 0 6px #ffffff;
+
+  cursor: pointer;
+  pointer-events: auto;
+
+  transition:
+    transform 180ms ease,
+    background 180ms ease;
+}
+
+.job-demo-action svg {
+  width: 52%;
+  height: 52%;
+}
+
+.job-demo-like {
+  color: var(--blue-2);
+}
+
+.job-demo-dislike {
+  color: #87909c;
+}
+
+.job-demo-like:hover {
+  background: #e8f5ff;
+  transform: scale(1.06);
+}
+
+.job-demo-dislike:hover {
+  background: #f0f2f5;
+  transform: scale(1.06);
+}
+
+.job-demo-action:active {
+  transform: scale(0.94);
+}
+
+.job-demo-action:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 9px;
+}
+
+
+/* ============================================================
+   WHITE JOB INFORMATION PANEL
+   ============================================================ */
+
+.job-demo-information {
+  position: absolute;
+  top: var(--photo-height);
+  bottom: 0;
+  left: 0;
+
+  width: 100%;
+
+  background: #ffffff;
+  border-radius: 26px 26px 0 0;
+
+  padding:
+    calc(var(--action-size) * 0.48)
+    4%
+    4%;
+
+  display: flex;
+  flex-direction: column;
+
+  z-index: 2;
+}
+
+
+/* ============================================================
+   COMPANY / STATE / LEVEL
+   ============================================================ */
+
+.job-demo-details {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr 1fr;
+  align-items: stretch;
+
+  width: 100%;
+}
+
+.job-demo-detail {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+
+  gap: 10px;
+  padding: 0 8px;
+
+  min-width: 0;
+}
+
+.job-demo-detail:not(:last-child) {
+  border-right: 1px solid var(--border);
+}
+
+.job-demo-label {
+  color: #87909c;
+  font-weight: 500;
+  font-size: clamp(0.72rem, 2.4vw, 1.05rem);
+}
+
+.job-demo-value {
+  color: var(--text);
+  font-weight: 700;
+
+  font-size: clamp(0.78rem, 2.6vw, 1.2rem);
+  letter-spacing: -0.025em;
+  line-height: 1.25;
+
+  overflow-wrap: anywhere;
+
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+
+/* ============================================================
+   JOB TITLE
+   ============================================================ */
+
+.job-demo-title {
+  flex: 1;
+  min-height: 0;
+
+  display: grid;
+  place-content: center;
+
+  margin: 12px 0 0;
+  padding: 0 8px;
+
+  color: var(--blue-2);
+  font-size: clamp(1.6rem, 5.4vw, 3.5rem);
+  font-weight: 700;
+
+  line-height: 1.08;
+  letter-spacing: -0.045em;
+
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+
+/* ============================================================
+   SWIPE ANIMATIONS
+   ============================================================ */
+
+.job-demo-card.swipe-right {
+  transform: translateX(115%) rotate(16deg);
+  opacity: 0;
+}
+
+.job-demo-card.swipe-left {
+  transform: translateX(-115%) rotate(-16deg);
+  opacity: 0;
+}
+
+.job-demo-card.demo-reset {
+  transition: none;
+  transform: translateY(14px) scale(0.96);
+  opacity: 0;
+}
+
+
+/* ============================================================
+   DEMO PROGRESS INDICATORS
+   ============================================================ */
+
+.job-demo-progress {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+
+  gap: 8px;
+  margin-top: 28px;
+}
+
+.job-demo-dot {
+  width: 8px;
+  height: 8px;
+
+  background: #cbd5e1;
+  border-radius: 999px;
+
+  transition:
+    width 200ms ease,
+    background 200ms ease;
+}
+
+.job-demo-dot.active {
+  width: 24px;
+  background: var(--blue);
+}
+
+.job-demo-hint {
+  color: var(--muted);
+  font-size: 0.95rem;
+  font-weight: 500;
+
+  margin: 16px 0 8px;
+}
+
+.job-demo-disclaimer {
+  color: var(--muted);
+  font-size: 0.75rem;
+  margin: 0;
+}
+
+
+/* ============================================================
+   MOBILE RESPONSIVENESS
+   ============================================================ */
+
+@media (max-width: 720px) {
+
+  .job-demo {
+    padding: 24px 0 48px;
+  }
+
+  .job-demo-subtitle {
+    margin-bottom: 30px;
+  }
+
+  .job-demo-card {
+    border-radius: 22px;
+  }
+
+  .job-demo-information {
+    border-radius: 20px 20px 0 0;
+  }
+
+  .job-demo-detail {
+    padding: 0 5px;
+    gap: 7px;
+  }
+
+  .job-demo-action {
+    box-shadow: 0 0 0 4px #ffffff;
+  }
+
+}
+
+@media (max-width: 420px) {
+
+  .job-demo-card {
+    aspect-ratio: 1 / 1.04;
+  }
+
+  .job-demo-title {
+    font-size: clamp(1.35rem, 6.8vw, 2rem);
+  }
+
+  .job-demo-value {
+    font-size: 0.78rem;
+  }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .job-demo-card,
+  .job-demo-action,
+  .job-demo-dot {
+    transition: none;
+  }
+
+}

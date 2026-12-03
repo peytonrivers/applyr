@@ -197,3 +197,427 @@ if (header) {
     }
   });
 }
+
+
+/* ============================================================
+   INTERACTIVE JOB DEMO
+   ============================================================ */
+
+(function () {
+
+  function initJobDemo() {
+
+    const card = document.getElementById("demo-card");
+
+    // Only run on pages containing the job demo.
+    if (!card) return;
+
+    const image = document.getElementById("demo-image");
+    const company = document.getElementById("demo-company");
+    const state = document.getElementById("demo-state");
+    const level = document.getElementById("demo-level");
+    const title = document.getElementById("demo-title");
+    const hint = document.getElementById("demo-hint");
+
+    const likeButton = document.getElementById("demo-like");
+    const dislikeButton = document.getElementById("demo-dislike");
+
+    const dots = document.querySelectorAll(".job-demo-dot");
+
+
+    /* ========================================================
+       DEMO JOB DATA
+       ======================================================== */
+
+    const jobs = [
+      {
+        company: "Riverside Bistro",
+        state: "Texas",
+        level: "Entry Level",
+        title: "Line Cook",
+        imageId: 6937428,
+        alt: "Professional restaurant kitchen"
+      },
+      {
+        company: "Acme",
+        state: "North Carolina",
+        level: "Entry Level",
+        title: "Software Engineer",
+        imageId: 7988087,
+        alt: "Software development workstation"
+      },
+      {
+        company: "Grandview Hotels",
+        state: "Florida",
+        level: "Entry Level",
+        title: "Hotel Front Desk Agent",
+        imageId: 40624362,
+        alt: "Hotel reception area"
+      },
+      {
+        company: "Creative Media Co.",
+        state: "California",
+        level: "Mid Level",
+        title: "Video Producer",
+        imageId: 38058993,
+        alt: "Professional film production"
+      },
+      {
+        company: "Pinecrest Recreation",
+        state: "Colorado",
+        level: "Mid Level",
+        title: "Recreation Coach",
+        imageId: 20594357,
+        alt: "Outdoor tennis coaching"
+      }
+    ];
+
+
+    /* ========================================================
+       DEMO STATE
+       ======================================================== */
+
+    let currentIndex = 0;
+    let animating = false;
+
+    let startX = 0;
+    let startY = 0;
+    let deltaX = 0;
+
+    let dragging = false;
+    let horizontalDrag = false;
+    let activePointerId = null;
+
+    const reducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    );
+
+
+    /* ========================================================
+       IMAGE URL
+       ======================================================== */
+
+    function getImageUrl(id) {
+      return `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=1200`;
+    }
+
+
+    /* ========================================================
+       PRELOAD IMAGES
+       ======================================================== */
+
+    const preloadedImages = jobs.map((job) => {
+      const preload = new Image();
+      preload.src = getImageUrl(job.imageId);
+      return preload;
+    });
+
+
+    /* ========================================================
+       RENDER CURRENT JOB
+       ======================================================== */
+
+    function renderJob() {
+
+      const job = jobs[currentIndex];
+
+      image.src = preloadedImages[currentIndex].src;
+      image.alt = job.alt;
+
+      company.textContent = job.company;
+      state.textContent = job.state;
+      level.textContent = job.level;
+      title.textContent = job.title;
+
+      dots.forEach((dot, index) => {
+        dot.classList.toggle(
+          "active",
+          index === currentIndex
+        );
+      });
+
+    }
+
+
+    /* ========================================================
+       SWIPE JOB
+       ======================================================== */
+
+    function swipeJob(direction) {
+
+      if (animating) return;
+
+      animating = true;
+
+      likeButton.disabled = true;
+      dislikeButton.disabled = true;
+
+      card.style.transition = "";
+
+      const distance = card.offsetWidth * 1.3;
+
+      // Animate from the current position.
+      card.style.transform =
+        direction === "right"
+          ? `translateX(${distance}px) rotate(16deg)`
+          : `translateX(-${distance}px) rotate(-16deg)`;
+
+      card.style.opacity = "0";
+
+      if (direction === "right") {
+        hint.textContent =
+          "Job selected! ApplyR would handle the application.";
+      } else {
+        hint.textContent =
+          "Job skipped. On to the next opportunity.";
+      }
+
+      setTimeout(() => {
+
+        // Move to the next job.
+        // Restart after the fifth job.
+        currentIndex = (currentIndex + 1) % jobs.length;
+
+        renderJob();
+
+        // Reset the card without an animation.
+        card.style.transition = "none";
+        card.style.transform = "translateY(14px) scale(0.96)";
+        card.style.opacity = "0";
+
+        // Force the browser to apply the reset.
+        void card.offsetWidth;
+
+        requestAnimationFrame(() => {
+
+          card.style.transition = "";
+          card.style.transform = "";
+          card.style.opacity = "";
+
+          setTimeout(() => {
+
+            animating = false;
+
+            likeButton.disabled = false;
+            dislikeButton.disabled = false;
+
+          }, reducedMotion.matches ? 0 : 320);
+
+        });
+
+      }, reducedMotion.matches ? 0 : 320);
+
+    }
+
+
+    /* ========================================================
+       THUMBS-UP / THUMBS-DOWN
+       ======================================================== */
+
+    likeButton.addEventListener("click", () => {
+      swipeJob("right");
+    });
+
+    dislikeButton.addEventListener("click", () => {
+      swipeJob("left");
+    });
+
+
+    /* ========================================================
+       START DRAGGING
+       ======================================================== */
+
+    card.addEventListener("pointerdown", (event) => {
+
+      if (animating) return;
+      if (event.target.closest("button")) return;
+      if (!event.isPrimary || event.button !== 0) return;
+
+      startX = event.clientX;
+      startY = event.clientY;
+
+      deltaX = 0;
+
+      dragging = true;
+      horizontalDrag = false;
+      activePointerId = event.pointerId;
+
+      card.setPointerCapture(event.pointerId);
+
+    });
+
+
+    /* ========================================================
+       DRAG CARD
+       ======================================================== */
+
+    card.addEventListener("pointermove", (event) => {
+
+      if (!dragging || animating) return;
+      if (event.pointerId !== activePointerId) return;
+
+      deltaX = event.clientX - startX;
+
+      const deltaY = event.clientY - startY;
+
+      // Determine whether the user is swiping horizontally
+      // or scrolling vertically.
+      if (!horizontalDrag) {
+
+        if (
+          Math.abs(deltaX) < 8 &&
+          Math.abs(deltaY) < 8
+        ) {
+          return;
+        }
+
+        // Allow normal vertical page scrolling.
+        if (Math.abs(deltaY) > Math.abs(deltaX)) {
+
+          dragging = false;
+
+          if (card.hasPointerCapture(event.pointerId)) {
+            card.releasePointerCapture(event.pointerId);
+          }
+
+          activePointerId = null;
+
+          return;
+
+        }
+
+        horizontalDrag = true;
+
+      }
+
+      card.style.transition = "none";
+
+      const rotation = Math.max(
+        -18,
+        Math.min(18, deltaX / 20)
+      );
+
+      card.style.transform =
+        `translateX(${deltaX}px) rotate(${rotation}deg)`;
+
+    });
+
+
+    /* ========================================================
+       FINISH DRAGGING
+       ======================================================== */
+
+    card.addEventListener("pointerup", (event) => {
+
+      if (!dragging) return;
+      if (event.pointerId !== activePointerId) return;
+
+      dragging = false;
+
+      if (card.hasPointerCapture(event.pointerId)) {
+        card.releasePointerCapture(event.pointerId);
+      }
+
+      activePointerId = null;
+
+      const threshold = card.offsetWidth * 0.20;
+
+      card.style.transition = "";
+
+      if (horizontalDrag && deltaX > threshold) {
+
+        // Swipe right: select job.
+        swipeJob("right");
+
+      } else if (horizontalDrag && deltaX < -threshold) {
+
+        // Swipe left: skip job.
+        swipeJob("left");
+
+      } else {
+
+        // Not far enough: return to the center.
+        card.style.transform = "";
+
+      }
+
+      deltaX = 0;
+      horizontalDrag = false;
+
+    });
+
+
+    /* ========================================================
+       CANCEL DRAGGING
+       ======================================================== */
+
+    function cancelDrag() {
+
+      if (!dragging) return;
+
+      dragging = false;
+      horizontalDrag = false;
+      deltaX = 0;
+      activePointerId = null;
+
+      card.style.transition = "";
+      card.style.transform = "";
+
+    }
+
+    card.addEventListener("pointercancel", cancelDrag);
+    card.addEventListener("lostpointercapture", cancelDrag);
+
+
+    /* ========================================================
+       KEYBOARD CONTROLS
+       ======================================================== */
+
+    card.tabIndex = 0;
+
+    card.addEventListener("keydown", (event) => {
+
+      if (event.target !== card) return;
+
+      if (event.key === "ArrowRight") {
+
+        event.preventDefault();
+        swipeJob("right");
+
+      } else if (event.key === "ArrowLeft") {
+
+        event.preventDefault();
+        swipeJob("left");
+
+      }
+
+    });
+
+
+    /* ========================================================
+       INITIALIZE FIRST JOB
+       ======================================================== */
+
+    renderJob();
+
+  }
+
+
+  /* ==========================================================
+     WAIT FOR PAGE TO LOAD
+     ========================================================== */
+
+  if (document.readyState === "loading") {
+
+    document.addEventListener(
+      "DOMContentLoaded",
+      initJobDemo
+    );
+
+  } else {
+
+    initJobDemo();
+
+  }
+
+})();
