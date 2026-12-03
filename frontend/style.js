@@ -1,7 +1,6 @@
+
 /* ============================================================
-   style.js  —  Scroll Reveal
-   Uses IntersectionObserver to add .visible to [data-reveal]
-   elements as they enter the viewport.
+   SCROLL REVEAL
    ============================================================ */
 
 (function () {
@@ -33,24 +32,38 @@
 })();
 
 
-// ---------- API CONFIG ----------
+/* ============================================================
+   API CONFIG
+   ============================================================ */
 
 const API_URL = "https://api.apply-r.com";
 
 async function apiFetch(url, options = {}) {
-  const res = await fetch(url, { credentials: "include", ...options });
+
+  const res = await fetch(url, {
+    credentials: "include",
+    ...options
+  });
 
   if (res.status === 401) {
+
     const refreshRes = await fetch(`${API_URL}/auth/refresh`, {
       method: "POST",
       credentials: "include",
     });
 
     if (refreshRes.ok) {
-      return fetch(url, { credentials: "include", ...options });
+
+      return fetch(url, {
+        credentials: "include",
+        ...options
+      });
+
     } else {
+
       window.location.href = "index.html";
       return;
+
     }
   }
 
@@ -58,11 +71,14 @@ async function apiFetch(url, options = {}) {
 }
 
 
-// ---------- SIGN UP BUTTONS ----------
+/* ============================================================
+   SIGN UP BUTTONS
+   ============================================================ */
 
 const googleAuthUrl = `${API_URL}/auth/google`;
 
 const headerSignUpBtn = document.getElementById("headerSignUpBtn");
+
 if (headerSignUpBtn) {
   headerSignUpBtn.addEventListener("click", () => {
     window.location.href = googleAuthUrl;
@@ -70,6 +86,7 @@ if (headerSignUpBtn) {
 }
 
 const heroSignUpBtn = document.getElementById("heroSignUpBtn");
+
 if (heroSignUpBtn) {
   heroSignUpBtn.addEventListener("click", () => {
     window.location.href = googleAuthUrl;
@@ -83,9 +100,12 @@ document.querySelectorAll(".btn-signup").forEach((btn) => {
 });
 
 
-// ---------- SIGNUP FORM ----------
+/* ============================================================
+   SIGNUP FORM
+   ============================================================ */
 
 document.addEventListener("DOMContentLoaded", () => {
+
   const form = document.getElementById("signupForm");
   const firstNameInput = document.getElementById("firstName");
   const lastNameInput = document.getElementById("lastName");
@@ -99,34 +119,60 @@ document.addEventListener("DOMContentLoaded", () => {
   const isValidPhone = /^\d{10}$/;
 
   [firstNameInput, lastNameInput].forEach((input) => {
+
     if (!input) return;
 
     input.addEventListener("input", () => {
+
       input.setCustomValidity("");
-      input.value = input.value.replace(lettersOnly, "");
+
+      input.value = input.value.replace(
+        lettersOnly,
+        ""
+      );
+
     });
+
   });
 
   if (phoneInput) {
+
     phoneInput.addEventListener("input", () => {
+
       phoneInput.setCustomValidity("");
 
-      const digits = phoneInput.value.replace(digitsOnly, "").slice(0, 10);
+      const digits = phoneInput.value
+        .replace(digitsOnly, "")
+        .slice(0, 10);
+
       let formatted = "";
 
       if (digits.length <= 3) {
-        formatted = digits.length ? `(${digits}` : "";
+
+        formatted = digits.length
+          ? `(${digits}`
+          : "";
+
       } else if (digits.length <= 6) {
-        formatted = `(${digits.slice(0, 3)}) ${digits.slice(3)}`;
+
+        formatted =
+          `(${digits.slice(0, 3)}) ${digits.slice(3)}`;
+
       } else {
-        formatted = `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`;
+
+        formatted =
+          `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`;
+
       }
 
       phoneInput.value = formatted;
+
     });
+
   }
 
   form.addEventListener("submit", async (e) => {
+
     e.preventDefault();
 
     if (!form.reportValidity()) {
@@ -135,67 +181,123 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const first_name = firstNameInput.value.trim();
     const last_name = lastNameInput.value.trim();
-    const phone_number = phoneInput.value.replace(digitsOnly, "");
-    const us_citizen = document.querySelector('input[name="usCitizen"]:checked').value;
+
+    const phone_number = phoneInput.value.replace(
+      digitsOnly,
+      ""
+    );
+
+    const us_citizen = document.querySelector(
+      'input[name="usCitizen"]:checked'
+    ).value;
 
     if (!isValidName.test(first_name)) {
-      firstNameInput.setCustomValidity("Please enter a valid first name.");
+
+      firstNameInput.setCustomValidity(
+        "Please enter a valid first name."
+      );
+
       firstNameInput.reportValidity();
+
       return;
     }
 
     if (!isValidName.test(last_name)) {
-      lastNameInput.setCustomValidity("Please enter a valid last name.");
+
+      lastNameInput.setCustomValidity(
+        "Please enter a valid last name."
+      );
+
       lastNameInput.reportValidity();
+
       return;
     }
 
     if (!isValidPhone.test(phone_number)) {
-      phoneInput.setCustomValidity("Please enter a valid 10-digit phone number.");
+
+      phoneInput.setCustomValidity(
+        "Please enter a valid 10-digit phone number."
+      );
+
       phoneInput.reportValidity();
+
       return;
     }
 
     try {
-      const response = await apiFetch(`${API_URL}/complete-signup`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          first_name,
-          last_name,
-          phone_number,
-          us_citizen,
-        }),
-      });
+
+      const response = await apiFetch(
+        `${API_URL}/complete-signup`,
+        {
+          method: "POST",
+
+          headers: {
+            "Content-Type": "application/json"
+          },
+
+          body: JSON.stringify({
+            first_name,
+            last_name,
+            phone_number,
+            us_citizen,
+          }),
+        }
+      );
 
       if (response.ok) {
+
         window.location.href = "skill.html";
+
       } else if (response.status === 401) {
+
         window.location.href = "index.html";
+
       } else {
-        console.error("Signup error:", await response.json());
+
+        console.error(
+          "Signup error:",
+          await response.json()
+        );
+
         window.location.href = "error.html";
+
       }
+
     } catch (error) {
+
       console.error("Request failed:", error);
+
       window.location.href = "error.html";
+
     }
+
   });
+
 });
 
 
-// ---------- HEADER SCROLL ----------
+/* ============================================================
+   HEADER SCROLL
+   ============================================================ */
 
 const header = document.querySelector(".site-header");
 
 if (header) {
+
   window.addEventListener("scroll", () => {
+
     if (window.scrollY > 20) {
+
       header.classList.add("scrolled");
+
     } else {
+
       header.classList.remove("scrolled");
+
     }
+
   });
+
 }
 
 
@@ -203,39 +305,45 @@ if (header) {
    INTERACTIVE JOB DEMO
    ============================================================ */
 
-(function initJobDemo() {
+(function () {
 
-  function initialize() {
+  function initJobDemo() {
 
-    const card = document.getElementById("demo-card");
-    const image = document.getElementById("demo-image");
+    const get = id => document.getElementById(id);
 
-    const company = document.getElementById("demo-company");
-    const state = document.getElementById("demo-state");
-    const level = document.getElementById("demo-level");
-    const title = document.getElementById("demo-title");
+    const card = get("demo-card");
+    const image = get("demo-image");
 
-    const likeButton = document.getElementById("demo-like");
-    const dislikeButton = document.getElementById("demo-dislike");
+    const company = get("demo-company");
+    const state = get("demo-state");
+    const level = get("demo-level");
+    const title = get("demo-title");
 
-    const feedback = document.getElementById("demo-feedback");
-    const hint = document.getElementById("demo-hint");
+    const like = get("demo-like");
+    const dislike = get("demo-dislike");
 
-    const dots = document.querySelectorAll(".job-demo-dot");
+    const feedback = get("demo-feedback");
+    const hint = get("demo-hint");
 
     if (
-      !card ||
-      !image ||
-      !company ||
-      !state ||
-      !level ||
-      !title ||
-      !likeButton ||
-      !dislikeButton ||
-      !feedback
+      ![
+        card,
+        image,
+        company,
+        state,
+        level,
+        title,
+        like,
+        dislike,
+        feedback
+      ].every(Boolean)
     ) {
       return;
     }
+
+    const dots = document.querySelectorAll(
+      ".job-demo-dot"
+    );
 
 
     /* ========================================================
@@ -243,94 +351,94 @@ if (header) {
        ======================================================== */
 
     const jobs = [
-      {
-        company: "Riverside Bistro",
-        state: "Texas",
-        level: "Entry Level",
-        title: "Line Cook",
-        image: 6937428,
-        alt: "Professional restaurant kitchen"
-      },
-      {
-        company: "Acme",
-        state: "North Carolina",
-        level: "Entry Level",
-        title: "Software Engineer",
-        image: 7988087,
-        alt: "Software development workspace"
-      },
-      {
-        company: "Grandview Hotels",
-        state: "Florida",
-        level: "Entry Level",
-        title: "Hotel Front Desk Agent",
-        image: 40624362,
-        alt: "Hotel hospitality environment"
-      },
-      {
-        company: "Creative Media Co.",
-        state: "California",
-        level: "Mid Level",
-        title: "Video Producer",
-        image: 38058993,
-        alt: "Media production workspace"
-      },
-      {
-        company: "Pinecrest Recreation",
-        state: "Colorado",
-        level: "Mid Level",
-        title: "Recreation Coach",
-        image: 20594357,
-        alt: "Sports and recreation environment"
-      }
+
+      [
+        "Riverside Bistro",
+        "Texas",
+        "Entry Level",
+        "Line Cook",
+        6937428,
+        "Professional restaurant kitchen"
+      ],
+
+      [
+        "Acme",
+        "North Carolina",
+        "Entry Level",
+        "Software Engineer",
+        7988087,
+        "Software development workspace"
+      ],
+
+      [
+        "Grandview Hotels",
+        "Florida",
+        "Entry Level",
+        "Hotel Front Desk Agent",
+        40624362,
+        "Hotel hospitality environment"
+      ],
+
+      [
+        "Creative Media Co.",
+        "California",
+        "Mid Level",
+        "Video Producer",
+        38058993,
+        "Media production workspace"
+      ],
+
+      [
+        "Pinecrest Recreation",
+        "Colorado",
+        "Mid Level",
+        "Recreation Coach",
+        20594357,
+        "Sports and recreation environment"
+      ]
+
     ];
-
-
-    /* ========================================================
-       CONFIGURATION
-       ======================================================== */
-
-    const SWIPE_THRESHOLD = 0.20;
-
-    const ANIMATION_DURATION = window.matchMedia(
-      "(prefers-reduced-motion: reduce)"
-    ).matches ? 0 : 320;
-
-    let currentIndex = 0;
-
-    let animating = false;
-    let dragging = false;
-
-    let activePointer = null;
-
-    let startX = 0;
-    let startY = 0;
-
-    let currentX = 0;
-    let currentY = 0;
-
-    let gestureDirection = null;
 
 
     /* ========================================================
        IMAGE PRELOADING
        ======================================================== */
 
-    function imageURL(id) {
-      return (
-        `https://images.pexels.com/photos/${id}/` +
-        `pexels-photo-${id}.jpeg` +
-        `?auto=compress&cs=tinysrgb&w=1200`
-      );
-    }
+    const url = id =>
+      `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=1200`;
 
-    const preloadedImages = jobs.map(job => {
-      const preload = new Image();
+    const preloads = jobs.map(job => {
 
-      preload.src = imageURL(job.image);
+      const img = new Image();
 
-      return preload;
+      img.src = url(job[4]);
+
+      return img;
+
     });
+
+
+    /* ========================================================
+       SWIPE CONFIGURATION
+       ======================================================== */
+
+    const duration = matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches ? 0 : 650;
+
+    let index = 0;
+
+    let busy = false;
+
+    let pointer = null;
+
+    let startX = 0;
+    let startY = 0;
+
+    let x = 0;
+    let y = 0;
+
+    let axis = null;
 
 
     /* ========================================================
@@ -339,50 +447,37 @@ if (header) {
 
     function renderJob() {
 
-      const job = jobs[currentIndex];
+      const job = jobs[index];
 
-      company.textContent = job.company;
-      state.textContent = job.state;
-      level.textContent = job.level;
-      title.textContent = job.title;
+      [company, state, level, title].forEach(
+        (el, i) => {
 
-      image.src = preloadedImages[currentIndex].src;
-      image.alt = job.alt;
+          el.textContent = job[i];
 
-      dots.forEach((dot, index) => {
+        }
+      );
+
+      image.src = preloads[index].src;
+
+      image.alt = job[5];
+
+      dots.forEach((dot, i) => {
+
         dot.classList.toggle(
           "active",
-          index === currentIndex
+          i === index
         );
+
       });
+
     }
 
 
     /* ========================================================
-       SWIPE CONFIRMATION POPUP
+       CLEAR POPUP MESSAGE
        ======================================================== */
 
-    function showSwipeFeedback(direction) {
-
-      const isApply = direction === "right";
-
-      feedback.textContent = isApply
-        ? "✓ Application Queued!"
-        : "× Job Skipped";
-
-      feedback.classList.toggle("is-apply", isApply);
-      feedback.classList.toggle("is-skip", !isApply);
-
-      feedback.classList.add("visible");
-
-      if (hint) {
-        hint.textContent = isApply
-          ? "Application queued! (Demo)"
-          : "Job skipped.";
-      }
-    }
-
-    function clearSwipeFeedback() {
+    function clearFeedback() {
 
       feedback.classList.remove(
         "visible",
@@ -391,43 +486,144 @@ if (header) {
       );
 
       feedback.textContent = "";
+
+      if (hint) {
+
+        hint.textContent =
+          "Try it yourself — swipe or tap a button.";
+
+      }
+
     }
 
 
     /* ========================================================
-       SWIPE JOB
+       SHOW POPUP MESSAGE
+
+       The popup is attached directly to the job card.
+
+       Right movement: Apply
+       Left movement: Skip
+       Centered: Hidden
+
+       No minimum movement is required to show the popup.
+       ======================================================== */
+
+    function showFeedback(direction, confirmed = false) {
+
+      // Hide the popup when the card is centered.
+
+      if (!direction) {
+
+        clearFeedback();
+
+        return;
+
+      }
+
+      const apply = direction > 0;
+
+      // Show a confirmation after completing a swipe.
+
+      if (confirmed) {
+
+        feedback.textContent = apply
+          ? "✓ Application Queued!"
+          : "× Job Skipped";
+
+      } else {
+
+        // Show immediately while dragging.
+
+        feedback.textContent = apply
+          ? "✓ Apply"
+          : "× Skip";
+
+      }
+
+      // Update the popup styling.
+
+      feedback.classList.toggle(
+        "is-apply",
+        apply
+      );
+
+      feedback.classList.toggle(
+        "is-skip",
+        !apply
+      );
+
+      feedback.classList.add("visible");
+
+      if (confirmed && hint) {
+
+        hint.textContent = apply
+          ? "Application queued! (Demo)"
+          : "Job skipped.";
+
+      }
+
+    }
+
+
+    /* ========================================================
+       RESET CARD
+
+       Return the card to its original position if the
+       user does not complete the swipe.
+       ======================================================== */
+
+    function reset() {
+
+      card.classList.remove("is-dragging");
+
+      card.style.transform = "";
+
+      clearFeedback();
+
+      x = 0;
+      y = 0;
+
+    }
+
+
+    /* ========================================================
+       COMPLETE SWIPE
        ======================================================== */
 
     function swipeJob(direction) {
 
-      if (animating) {
-        return;
-      }
+      if (busy) return;
 
-      animating = true;
-      dragging = false;
+      busy = true;
 
-      // Show the popup immediately.
-      showSwipeFeedback(direction);
-
-      // Preserve the current dragged position before
-      // beginning the original CSS animation.
       card.classList.remove("is-dragging");
+
+      // Change the popup from preview to confirmation.
+
+      showFeedback(direction, true);
+
+      // Preserve the current dragged position.
 
       void card.offsetWidth;
 
+      // Swipe the entire job card, including the popup.
+
       card.classList.add(
-        direction === "right"
+        direction === 1
           ? "swipe-right"
           : "swipe-left"
       );
 
       card.style.transform = "";
+      card.style.opacity = "";
 
-      // Original 320ms slide-out animation.
+      // Wait for the 650ms slide-out animation.
+
       setTimeout(() => {
 
-        // Prepare the next card without a transition.
+        // Prepare the next card.
+
         card.classList.add("demo-reset");
 
         card.classList.remove(
@@ -435,203 +631,213 @@ if (header) {
           "swipe-left"
         );
 
-        clearSwipeFeedback();
+        // Only remove the popup after the old card exits.
 
-        currentIndex =
-          (currentIndex + 1) % jobs.length;
+        clearFeedback();
+
+        // Move to the next job.
+
+        index = (index + 1) % jobs.length;
 
         renderJob();
 
-        // Ensure the reset position is rendered before
-        // starting the original entrance animation.
+        // Smoothly animate the next card into position.
+
         requestAnimationFrame(() => {
 
           requestAnimationFrame(() => {
 
             card.classList.remove("demo-reset");
 
-            currentX = 0;
-            currentY = 0;
-
             setTimeout(() => {
 
-              animating = false;
+              busy = false;
 
-              if (hint) {
-                hint.textContent =
-                  "Swipe right to apply or left to skip.";
-              }
+              x = 0;
+              y = 0;
 
-            }, ANIMATION_DURATION);
+            }, duration);
 
           });
 
         });
 
-      }, ANIMATION_DURATION);
-    }
+      }, duration);
 
-
-    /* ========================================================
-       RESET CARD
-       ======================================================== */
-
-    function resetCard() {
-
-      card.classList.remove("is-dragging");
-
-      card.style.transform = "";
-
-      currentX = 0;
-      currentY = 0;
-
-      clearSwipeFeedback();
     }
 
 
     /* ========================================================
        POINTER DOWN
+
+       Begin dragging the job card.
        ======================================================== */
 
-    card.addEventListener("pointerdown", event => {
-
-      if (animating || dragging) {
-        return;
-      }
-
-      if (!event.isPrimary) {
-        return;
-      }
+    card.addEventListener("pointerdown", e => {
 
       if (
-        event.pointerType === "mouse" &&
-        event.button !== 0
+        busy ||
+        pointer !== null ||
+        !e.isPrimary ||
+        e.button !== 0 ||
+        e.target.closest("button")
       ) {
+
         return;
+
       }
 
-      if (event.target.closest("button")) {
-        return;
-      }
+      pointer = e.pointerId;
 
-      dragging = true;
+      startX = e.clientX;
+      startY = e.clientY;
 
-      activePointer = event.pointerId;
+      x = 0;
+      y = 0;
 
-      startX = event.clientX;
-      startY = event.clientY;
+      axis = null;
 
-      currentX = 0;
-      currentY = 0;
-
-      gestureDirection = null;
+      // Disable transitions while actively dragging.
 
       card.classList.add("is-dragging");
 
-      card.setPointerCapture(event.pointerId);
+      card.setPointerCapture(pointer);
+
     });
 
 
     /* ========================================================
        POINTER MOVE
+
+       Move the card with the user's finger or mouse.
+
+       Immediately show the popup for any horizontal
+       movement, even if it is only one pixel.
        ======================================================== */
 
-    card.addEventListener("pointermove", event => {
+    card.addEventListener("pointermove", e => {
 
-      if (
-        !dragging ||
-        animating ||
-        event.pointerId !== activePointer
-      ) {
+      if (e.pointerId !== pointer) {
+
         return;
+
       }
 
-      const deltaX = event.clientX - startX;
-      const deltaY = event.clientY - startY;
+      const dx = e.clientX - startX;
+      const dy = e.clientY - startY;
 
-      // Determine whether the user is swiping
-      // horizontally or scrolling vertically.
+      // Determine whether the user is swiping horizontally
+      // or scrolling vertically.
 
-      if (!gestureDirection) {
+      if (!axis) {
 
-        if (
-          Math.abs(deltaX) < 6 &&
-          Math.abs(deltaY) < 6
-        ) {
+        if (dx === 0 && dy === 0) {
+
           return;
+
         }
 
-        gestureDirection =
-          Math.abs(deltaX) > Math.abs(deltaY)
-            ? "horizontal"
-            : "vertical";
+        axis = Math.abs(dx) >= Math.abs(dy)
+          ? "x"
+          : "y";
+
       }
 
-      // Allow normal vertical page scrolling.
+      // Preserve normal vertical page scrolling.
 
-      if (gestureDirection === "vertical") {
+      if (axis !== "x") {
+
         return;
+
       }
 
-      currentX = deltaX;
-      currentY = deltaY;
+      x = dx;
+      y = dy;
+
+      // Calculate the rotation of the job card.
 
       const rotation = Math.max(
         -16,
         Math.min(
           16,
-          (currentX / card.offsetWidth) * 30
+          x / card.offsetWidth * 30
         )
       );
 
+      // Move and rotate the entire job card.
+      // The popup moves with the card because it is
+      // a child element inside the job card.
+
       card.style.transform = `
         translate3d(
-          ${currentX}px,
-          ${currentY * 0.25}px,
+          ${x}px,
+          ${y * 0.25}px,
           0
         )
         rotate(${rotation}deg)
       `;
+
+      // Show the popup immediately.
+
+      if (x > 0) {
+
+        showFeedback(1);
+
+      } else if (x < 0) {
+
+        showFeedback(-1);
+
+      } else {
+
+        clearFeedback();
+
+      }
+
     });
 
 
     /* ========================================================
        POINTER UP
+
+       Complete the swipe if the user has moved the card
+       at least 20% of its width.
        ======================================================== */
 
-    card.addEventListener("pointerup", event => {
+    card.addEventListener("pointerup", e => {
 
-      if (
-        !dragging ||
-        event.pointerId !== activePointer
-      ) {
+      if (e.pointerId !== pointer) {
+
         return;
+
       }
 
-      dragging = false;
-      activePointer = null;
+      pointer = null;
 
-      if (card.hasPointerCapture(event.pointerId)) {
-        card.releasePointerCapture(event.pointerId);
+      if (card.hasPointerCapture(e.pointerId)) {
+
+        card.releasePointerCapture(e.pointerId);
+
       }
 
-      const threshold =
-        card.offsetWidth * SWIPE_THRESHOLD;
+      const threshold = card.offsetWidth * 0.20;
 
       if (
-        gestureDirection === "horizontal" &&
-        Math.abs(currentX) >= threshold
+        axis === "x" &&
+        Math.abs(x) >= threshold
       ) {
 
-        swipeJob(
-          currentX > 0 ? "right" : "left"
-        );
+        // Complete the swipe.
+
+        swipeJob(Math.sign(x));
 
       } else {
 
-        resetCard();
+        // Return to the original position.
+
+        reset();
 
       }
+
     });
 
 
@@ -639,45 +845,54 @@ if (header) {
        CANCELLED SWIPE
        ======================================================== */
 
-    function cancelSwipe() {
+    function cancel(e) {
 
-      if (!dragging) {
-        return;
+      if (e.pointerId === pointer) {
+
+        pointer = null;
+
+        reset();
+
       }
 
-      dragging = false;
-      activePointer = null;
-
-      resetCard();
     }
 
     card.addEventListener(
       "pointercancel",
-      cancelSwipe
+      cancel
     );
 
     card.addEventListener(
       "lostpointercapture",
-      cancelSwipe
+      cancel
     );
 
 
     /* ========================================================
-       THUMBS-UP / THUMBS-DOWN BUTTONS
+       THUMBS-UP BUTTON
        ======================================================== */
 
-    likeButton.addEventListener("click", () => {
+    like.addEventListener("click", () => {
 
-      if (!dragging) {
-        swipeJob("right");
+      if (pointer === null) {
+
+        swipeJob(1);
+
       }
 
     });
 
-    dislikeButton.addEventListener("click", () => {
 
-      if (!dragging) {
-        swipeJob("left");
+    /* ========================================================
+       THUMBS-DOWN BUTTON
+       ======================================================== */
+
+    dislike.addEventListener("click", () => {
+
+      if (pointer === null) {
+
+        swipeJob(-1);
+
       }
 
     });
@@ -687,30 +902,28 @@ if (header) {
        KEYBOARD ACCESSIBILITY
        ======================================================== */
 
-    card.setAttribute("tabindex", "0");
+    card.tabIndex = 0;
 
-    card.addEventListener("keydown", event => {
+    card.addEventListener("keydown", e => {
 
-      if (animating || dragging) {
-        return;
-      }
+      if (
+        pointer === null &&
+        ["ArrowRight", "ArrowLeft"].includes(e.key)
+      ) {
 
-      if (event.key === "ArrowRight") {
+        e.preventDefault();
 
-        event.preventDefault();
-        swipeJob("right");
-
-      } else if (event.key === "ArrowLeft") {
-
-        event.preventDefault();
-        swipeJob("left");
+        swipeJob(
+          e.key === "ArrowRight" ? 1 : -1
+        );
 
       }
+
     });
 
 
     /* ========================================================
-       INITIALIZE
+       INITIALIZE DEMO
        ======================================================== */
 
     renderJob();
@@ -721,12 +934,12 @@ if (header) {
 
     document.addEventListener(
       "DOMContentLoaded",
-      initialize
+      initJobDemo
     );
 
   } else {
 
-    initialize();
+    initJobDemo();
 
   }
 

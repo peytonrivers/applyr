@@ -740,8 +740,8 @@ img {
   cursor: grab;
 
   transition:
-    transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 320ms ease;
+    transform 650ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 650ms ease;
 }
 
 .job-demo-card:active {
@@ -1142,3 +1142,8 @@ img {
 @media (prefers-reduced-motion: reduce) {
   .job-demo-feedback { transition: none; }
 }
+
+/* Keep confirmation outside the moving card. */
+.job-demo-wrapper { position: relative; isolation: isolate; }
+.job-demo-feedback { z-index: 20; box-shadow: 0 8px 24px rgba(16,17,20,.16); }
+.job-demo-feedback.visible { opacity: 1; }
