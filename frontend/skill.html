@@ -1,9 +1,13 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
   <title>ApplyR • Tell Us About You</title>
+
+  <link rel="icon" type="image/svg+xml" href="applyr-logo.svg" />
   <link rel="stylesheet" href="skill.css" />
 </head>
 
@@ -11,113 +15,206 @@
   <!-- HEADER -->
   <header class="site-header">
     <div class="header-box">
+
       <div class="header-box-left">
         <a href="index.html" aria-label="ApplyR home">
-          <svg class="brand-icon" xmlns="http://www.w3.org/2000/svg" height="44" viewBox="0 -960 960 960" width="44" fill="currentColor" aria-hidden="true">
-            <path d="M40-480v-80h80v80H40Zm800 0v-80h80v80h-80ZM40-640v-80h80v80H40Zm800 0v-80h80v80h-80ZM40-800v-80h80v80H40Zm160 320v-80h80v80h-80Zm480 0v-80h80v80h-80Zm160-320v-80h80v80h-80Zm-640 0v-80h80v80h-80Zm160 0v-80h80v80h-80Zm160 0v-80h80v80h-80Zm160 0v-80h80v80h-80ZM473-40q-24 0-46-9t-39-26L184-280l33-34q14-14 34-19t40 0l69 20v-327q0-17 11.5-28.5T400-680q17 0 28.5 11.5T440-640v433l-98-28 103 103q6 6 13 9t15 3h167q33 0 56.5-23.5T720-200v-160q0-17 11.5-28.5T760-400q17 0 28.5 11.5T800-360v160q0 66-47 113T640-40H473Zm7-280v-160q0-17 11.5-28.5T520-520q17 0 28.5 11.5T560-480v160h-80Zm120 0v-120q0-17 11.5-28.5T640-480q17 0 28.5 11.5T680-440v120h-80Zm40 200H445h195Z"/>
-          </svg>
+          <img
+            class="brand-icon"
+            src="applyr-logo.svg"
+            width="44"
+            height="44"
+            alt=""
+          />
         </a>
+
         <a href="index.html" class="brand">ApplyR</a>
       </div>
 
       <div class="header-box-right">
         <a class="btn btn-primary" href="index.html">Home</a>
       </div>
+
     </div>
   </header>
 
   <main>
     <section class="register">
+
+      <!-- REGISTRATION PROGRESS -->
       <div class="register-step">
-            <div class="step-track">
-                <div class="step-dot done">1</div>
-                <div class="step-line"></div>
-                <div class="step-dot current">2</div>
-                <div class="step-line"></div>
-                <div class="step-dot" id="">3</div>
-            </div>
-            <p class="step-caption">Step 2 of 3</p>
+        <div class="step-track">
+          <div class="step-dot done">1</div>
+          <div class="step-line"></div>
+          <div class="step-dot current">2</div>
+          <div class="step-line"></div>
+          <div class="step-dot">3</div>
         </div>
 
-        <section class="register-card" data-reveal>
-            <h1 class="register-title">Complete Your Profile</h1>
-            <p class="register-subtitle">
-                Just a few more details to get you started.
-            </p>
+        <p class="step-caption">Step 2 of 3</p>
+      </div>
 
-          <form id="skillForm" class="register-form" autocomplete="on">
+      <!-- REGISTRATION CARD -->
+      <section class="register-card" data-reveal>
 
-            <div id="work-experience-section">
-              <button type="button" class="btn btn-primary register-submit" id="show-work-experience">
-                Add Work Experience +
-              </button>
+        <h1 class="register-title">Complete Your Profile</h1>
 
-              <div id="work-experience" class="hidden">
-                <div id="work-experience-container"></div>
+        <p class="register-subtitle">
+          Just a few more details to get you started.
+        </p>
 
-                <button type="button" class="btn btn-primary register-submit" id="continue-work-experience">
-                  + Add More Work Experience
-                </button>
-              </div>
-            </div>
+        <form id="skillForm" class="register-form" autocomplete="on">
 
-            <div id="education-section">
-              <button type="button" class="btn btn-primary register-submit" id="show-education">
-                Add Education +
-              </button>
+          <!-- WORK EXPERIENCE -->
+          <div id="work-experience-section">
 
-              <div id="education" class="hidden">
-                <div id="education-container"></div>
-
-                <button type="button" class="btn btn-primary register-submit" id="continue-education">
-                  + Add More Education
-                </button>
-              </div>
-            </div>
-
-            <div class="field">
-              <label class="field-label" for="resume">Resume</label>
-              <label class="upload-box" for="resume">
-                <span id="resumeFileName">Upload your resume</span>
-                <span class="browse-pill">Browse</span>
-              </label>
-              <input class="file-input" type="file" id="resume" name="resume" accept=".pdf,.docx" required />
-              <p class="field-help">PDF ONLY Max 5MB.</p>
-            </div>
-
-            <div class="field">
-              <label class="field-label" for="coverLetter">Cover Letter</label>
-              <label class="upload-box" for="coverLetter">
-                <span id="coverLetterFileName">Upload your cover letter</span>
-                <span class="browse-pill">Browse</span>
-              </label>
-              <input class="file-input" type="file" id="coverLetter" name="cover_letter" accept=".pdf,.docx" required />
-              <p class="field-help">PDF or DOCX Max 5MB.</p>
-            </div>
-
-            <button class="btn btn-primary register-submit" type="submit">
-              Save & Continue
+            <button
+              type="button"
+              class="btn btn-primary register-submit"
+              id="show-work-experience"
+            >
+              Add Work Experience +
             </button>
 
-            <div class="register-trust">
-              <div class="trust-chip">
-                <span class="chip-lock">⌕</span>
-                <span>Secure &amp; Private</span>
-              </div>
-            </div>
+            <div id="work-experience" class="hidden">
 
-          </form>
-        </div>
-      </div>
+              <div id="work-experience-container"></div>
+
+              <button
+                type="button"
+                class="btn btn-primary register-submit"
+                id="continue-work-experience"
+              >
+                + Add More Work Experience
+              </button>
+
+            </div>
+          </div>
+
+          <!-- EDUCATION -->
+          <div id="education-section">
+
+            <button
+              type="button"
+              class="btn btn-primary register-submit"
+              id="show-education"
+            >
+              Add Education +
+            </button>
+
+            <div id="education" class="hidden">
+
+              <div id="education-container"></div>
+
+              <button
+                type="button"
+                class="btn btn-primary register-submit"
+                id="continue-education"
+              >
+                + Add More Education
+              </button>
+
+            </div>
+          </div>
+
+          <!-- RESUME UPLOAD -->
+          <div class="field">
+
+            <label class="field-label" for="resume">
+              Resume
+            </label>
+
+            <label class="upload-box" for="resume">
+              <span id="resumeFileName">
+                Upload your resume
+              </span>
+
+              <span class="browse-pill">Browse</span>
+            </label>
+
+            <input
+              class="file-input"
+              type="file"
+              id="resume"
+              name="resume"
+              accept=".pdf,.docx"
+              required
+            />
+
+            <p class="field-help">PDF ONLY Max 5MB.</p>
+
+          </div>
+
+          <!-- COVER LETTER UPLOAD -->
+          <div class="field">
+
+            <label class="field-label" for="coverLetter">
+              Cover Letter
+            </label>
+
+            <label class="upload-box" for="coverLetter">
+              <span id="coverLetterFileName">
+                Upload your cover letter
+              </span>
+
+              <span class="browse-pill">Browse</span>
+            </label>
+
+            <input
+              class="file-input"
+              type="file"
+              id="coverLetter"
+              name="cover_letter"
+              accept=".pdf,.docx"
+              required
+            />
+
+            <p class="field-help">PDF or DOCX Max 5MB.</p>
+
+          </div>
+
+          <!-- SUBMIT BUTTON -->
+          <button
+            class="btn btn-primary register-submit"
+            type="submit"
+          >
+            Save &amp; Continue
+          </button>
+
+          <!-- TRUST INDICATOR -->
+          <div class="register-trust">
+            <div class="trust-chip">
+              <span class="chip-lock">⌕</span>
+              <span>Secure &amp; Private</span>
+            </div>
+          </div>
+
+        </form>
+
+      </section>
+
     </section>
   </main>
 
+  <!-- FOOTER -->
   <footer class="footer">
     <div class="container footer-inner">
+
       <div class="footer-brand">
+        <img
+          class="brand-icon small"
+          src="applyr-logo.svg"
+          width="22"
+          height="22"
+          alt=""
+        />
+
         <span class="brand">ApplyR</span>
       </div>
-      <div class="footer-copy">© 2026 ApplyR. All rights reserved.</div>
+
+      <div class="footer-copy">
+        © 2026 ApplyR. All rights reserved.
+      </div>
+
     </div>
   </footer>
 

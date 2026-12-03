@@ -1,9 +1,13 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
   <title>ApplyR • Complete Registration</title>
+
+  <link rel="icon" type="image/svg+xml" href="applyr-logo.svg" />
   <link rel="stylesheet" href="signup.css" />
 </head>
 
@@ -11,18 +15,25 @@
   <!-- HEADER -->
   <header class="site-header">
     <div class="header-box">
+
       <div class="header-box-left">
         <a href="index.html" aria-label="ApplyR home">
-          <svg class="brand-icon" xmlns="http://www.w3.org/2000/svg" height="44" viewBox="0 -960 960 960" width="44" fill="currentColor" aria-hidden="true">
-            <path d="M40-480v-80h80v80H40Zm800 0v-80h80v80h-80ZM40-640v-80h80v80H40Zm800 0v-80h80v80h-80ZM40-800v-80h80v80H40Zm160 320v-80h80v80h-80Zm480 0v-80h80v80h-80Zm160-320v-80h80v80h-80Zm-640 0v-80h80v80h-80Zm160 0v-80h80v80h-80Zm160 0v-80h80v80h-80Zm160 0v-80h80v80h-80ZM473-40q-24 0-46-9t-39-26L184-280l33-34q14-14 34-19t40 0l69 20v-327q0-17 11.5-28.5T400-680q17 0 28.5 11.5T440-640v433l-98-28 103 103q6 6 13 9t15 3h167q33 0 56.5-23.5T720-200v-160q0-17 11.5-28.5T760-400q17 0 28.5 11.5T800-360v160q0 66-47 113T640-40H473Zm7-280v-160q0-17 11.5-28.5T520-520q17 0 28.5 11.5T560-480v160h-80Zm120 0v-120q0-17 11.5-28.5T640-480q17 0 28.5 11.5T680-440v120h-80Zm40 200H445h195Z"/>
-          </svg>
+          <img
+            class="brand-icon"
+            src="applyr-logo.svg"
+            width="44"
+            height="44"
+            alt=""
+          />
         </a>
+
         <a href="index.html" class="brand">ApplyR</a>
       </div>
 
       <div class="header-box-right">
         <a class="btn btn-primary" href="index.html">Home</a>
       </div>
+
     </div>
   </header>
 
@@ -36,20 +47,29 @@
             <div class="step-line"></div>
             <div class="step-dot current" id="step-2">2</div>
             <div class="step-line"></div>
-            <div class="step-dot current" id="step-2">3</div>
+            <div class="step-dot current" id="step-3">3</div>
           </div>
+
           <div class="step-caption">Step 1 of 3</div>
         </div>
 
         <div class="register-card">
+
           <p class="register-title">Complete Your Profile</p>
-          <p class="register-subtitle">Just a few more details to get you started</p>
+
+          <p class="register-subtitle">
+            Just a few more details to get you started
+          </p>
 
           <form id="signupForm" class="register-form" autocomplete="on">
 
             <div class="grid-two">
+
               <div class="field">
-                <label class="field-label" for="firstName">First Name</label>
+                <label class="field-label" for="firstName">
+                  First Name
+                </label>
+
                 <input
                   class="field-input field-input-square"
                   id="firstName"
@@ -61,7 +81,10 @@
               </div>
 
               <div class="field">
-                <label class="field-label" for="lastName">Last Name</label>
+                <label class="field-label" for="lastName">
+                  Last Name
+                </label>
+
                 <input
                   class="field-input field-input-square"
                   id="lastName"
@@ -71,10 +94,14 @@
                   required
                 />
               </div>
+
             </div>
 
             <div class="field">
-              <label class="field-label" for="phoneNumber">Phone Number</label>
+              <label class="field-label" for="phoneNumber">
+                Phone Number
+              </label>
+
               <input
                 class="field-input field-input-square"
                 id="phoneNumber"
@@ -86,11 +113,13 @@
             </div>
 
             <div class="field">
+
               <label class="field-label">
                 Are you a U.S. Citizen?
               </label>
 
               <div style="display:flex; gap:24px;">
+
                 <div style="display:flex; align-items:center; gap:8px;">
                   <input
                     type="radio"
@@ -98,7 +127,8 @@
                     name="usCitizen"
                     value="yes"
                     required
-                  >
+                  />
+
                   <label for="usCitizenYes">Yes</label>
                 </div>
 
@@ -108,17 +138,20 @@
                     id="usCitizenNo"
                     name="usCitizen"
                     value="no"
-                  >
+                  />
+
                   <label for="usCitizenNo">No</label>
                 </div>
+
               </div>
             </div>
 
             <button class="btn btn-primary register-submit" type="submit">
-              Save & Continue
+              Save &amp; Continue
             </button>
 
             <div class="register-trust">
+
               <div class="trust-chip">
                 <span class="chip-check">✓</span>
                 <span>Secure &amp; Private</span>
@@ -128,6 +161,7 @@
                 <span class="chip-check">✓</span>
                 <span>No Credit Card</span>
               </div>
+
             </div>
 
           </form>
@@ -137,15 +171,26 @@
     </section>
   </main>
 
+  <!-- FOOTER -->
   <footer class="footer">
     <div class="container footer-inner">
+
       <div class="footer-brand">
+        <img
+          class="brand-icon small"
+          src="applyr-logo.svg"
+          width="22"
+          height="22"
+          alt=""
+        />
+
         <span class="brand">ApplyR</span>
       </div>
 
       <div class="footer-copy">
         © 2026 ApplyR. All rights reserved.
       </div>
+
     </div>
   </footer>
 
