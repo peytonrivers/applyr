@@ -1,243 +1,723 @@
+
 const API_URL = "https://api.apply-r.com";
 
 async function apiFetch(url, options = {}) {
-    const res = await fetch(url, {
-        credentials: "include",
-        ...options
+  const res = await fetch(url, {
+    credentials: "include",
+    ...options,
+  });
+
+  if (res.status === 401) {
+    const refreshRes = await fetch(`${API_URL}/auth/refresh`, {
+      method: "POST",
+      credentials: "include",
     });
 
-    if (res.status === 401) {
-        const refreshRes = await fetch(`${API_URL}/auth/refresh`, {
-            method: "POST",
-            credentials: "include"
-        });
-
-        if (refreshRes.ok) {
-            return fetch(url, {
-                credentials: "include",
-                ...options
-            });
-        } else {
-            window.location.href = "index.html";
-            return;
-        }
+    if (refreshRes.ok) {
+      return fetch(url, {
+        credentials: "include",
+        ...options,
+      });
     }
 
-    return res;
+    window.location.href = "index.html";
+    return null;
+  }
+
+  return res;
 }
 
 
-// ---------- SCROLL REVEAL ----------
-
-(function () {
-    const OBSERVER_OPTIONS = {
-        threshold: 0.06,
-        rootMargin: "0px 0px -40px 0px",
-    };
-
-    const observer = new IntersectionObserver((entries) => {
-        entries.forEach((entry) => {
-            if (entry.isIntersecting) {
-                entry.target.classList.add("visible");
-                observer.unobserve(entry.target);
-            }
-        });
-    }, OBSERVER_OPTIONS);
-
-    function initReveal() {
-        document.querySelectorAll("[data-reveal]").forEach((el) => {
-            observer.observe(el);
-        });
-    }
-
-    if (document.readyState === "loading") {
-        document.addEventListener("DOMContentLoaded", initReveal);
-    } else {
-        initReveal();
-    }
-})();
-
-
-// ---------- HEADER SCROLL ----------
+/* ============================================================
+   HEADER
+   ============================================================ */
 
 const header = document.querySelector(".site-header");
 
-window.addEventListener("scroll", () => {
-    if (!header) return;
-
-    if (window.scrollY > 20) {
-        header.classList.add("scrolled");
-    } else {
-        header.classList.remove("scrolled");
-    }
-});
+if (header) {
+  window.addEventListener("scroll", () => {
+    header.classList.toggle("scrolled", window.scrollY > 20);
+  });
+}
 
 
-// ---------- DETAILS FORM ----------
+/* ============================================================
+   REGISTRATION FORM
+   ============================================================ */
 
 document.addEventListener("DOMContentLoaded", () => {
-    const detailsForm = document.getElementById("details-form");
 
-    const countryInput = document.getElementById("country");
-    const stateInput = document.getElementById("state");
-    const cityInput = document.getElementById("city");
-    const zipcodeInput = document.getElementById("zip-code");
-    const disabilityInput = document.getElementById("disability");
-    const veteranInput = document.getElementById("veteran");
-    const ethnicityInput = document.getElementById("ethnicity");
+  const form = document.getElementById("detailsForm");
 
-    if (!detailsForm) return;
+  if (!form) return;
 
-    function clearValidityOnInput(input) {
-        if (!input) return;
+  const submitButton = document.getElementById("submitButton");
 
-        input.addEventListener("input", () => {
-            input.setCustomValidity("");
-        });
+  const formError = document.getElementById("formError");
 
-        input.addEventListener("change", () => {
-            input.setCustomValidity("");
-        });
+  // Demographic information
+  const raceInput = document.getElementById("race");
+
+  const multipleRacesField = document.getElementById(
+    "multipleRacesField"
+  );
+
+  const multipleRaceInputs = form.querySelectorAll(
+    'input[name="multiple_races"]'
+  );
+
+  const raceSelectionCounter = document.getElementById(
+    "raceSelectionCounter"
+  );
+
+  const raceSelectionError = document.getElementById(
+    "raceSelectionError"
+  );
+
+  const veteranInput = document.getElementById("veteran");
+
+  // Additional professional information
+  const extraProfessionalInformationInput =
+    document.getElementById(
+      "extraProfessionalInformation"
+    );
+
+  // Authorization and agreements
+  const informationConfirmedInput = document.getElementById(
+    "informationConfirmed"
+  );
+
+  const applicationAuthorizedInput = document.getElementById(
+    "applicationAuthorized"
+  );
+
+  const termsAcceptedInput = document.getElementById(
+    "termsAccepted"
+  );
+
+  const privacyAcknowledgedInput = document.getElementById(
+    "privacyAcknowledged"
+  );
+
+  let submitting = false;
+
+
+  /* ============================================================
+     GET RADIO VALUE
+     ============================================================ */
+
+  function getRadioValue(name) {
+
+    const selected = form.querySelector(
+      `input[name="${name}"]:checked:not(:disabled)`
+    );
+
+    if (!selected) {
+      return null;
     }
 
-    [
-        countryInput,
-        stateInput,
-        cityInput,
-        zipcodeInput,
-        disabilityInput,
-        veteranInput,
-        ethnicityInput
-    ].forEach(clearValidityOnInput);
+    return selected.value;
+  }
 
-    document.querySelectorAll('input[name="work-authorization"]').forEach((input) => {
-        input.addEventListener("change", () => {
-            input.setCustomValidity("");
-        });
+
+  /* ============================================================
+     GET BOOLEAN VALUE
+     ============================================================ */
+
+  function getBooleanValue(name) {
+
+    const selected = getRadioValue(name);
+
+    if (selected === "yes") {
+      return true;
+    }
+
+    if (selected === "no") {
+      return false;
+    }
+
+    return null;
+  }
+
+
+  /* ============================================================
+     GET TEXT VALUE
+     ============================================================ */
+
+  function getTextValue(input) {
+
+    if (!input || input.disabled) {
+      return null;
+    }
+
+    const value = input.value.trim();
+
+    return value || null;
+  }
+
+
+  /* ============================================================
+     GET CHECKBOX VALUES
+     ============================================================ */
+
+  function getCheckboxValues(name) {
+
+    const selected = form.querySelectorAll(
+      `input[name="${name}"]:checked:not(:disabled)`
+    );
+
+    return Array.from(selected).map(
+      (input) => input.value
+    );
+
+  }
+
+
+  /* ============================================================
+     CLEAR OPTIONAL RADIO ANSWERS
+     ============================================================ */
+
+  const clearAnswerButtons = form.querySelectorAll(
+    "[data-clear-radio]"
+  );
+
+  clearAnswerButtons.forEach((button) => {
+
+    const name = button.dataset.clearRadio;
+
+    const inputs = form.querySelectorAll(
+      `input[name="${name}"]`
+    );
+
+    function updateClearButton() {
+
+      button.hidden = getRadioValue(name) === null;
+
+    }
+
+    inputs.forEach((input) => {
+
+      input.addEventListener(
+        "change",
+        updateClearButton
+      );
+
     });
 
-    document.querySelectorAll('input[name="gender"]').forEach((input) => {
-        input.addEventListener("change", () => {
-            input.setCustomValidity("");
-        });
+    button.addEventListener("click", () => {
+
+      inputs.forEach((input) => {
+
+        input.checked = false;
+
+      });
+
+      updateClearButton();
+
     });
 
-    detailsForm.addEventListener("submit", async (event) => {
-        event.preventDefault();
+    updateClearButton();
 
-        const country = countryInput.value;
-        const state = stateInput.value;
-        const city = cityInput.value.trim();
-        const zipcode = zipcodeInput.value.trim();
-        const disability = disabilityInput.value;
-        const veteran = veteranInput.value;
-        const ethnicityValue = ethnicityInput.value;
+  });
 
-        const usAuthorizationInput = document.querySelector(
-            'input[name="work-authorization"]:checked'
-        );
 
-        const authorizationReporter = document.querySelector(
-            'input[name="work-authorization"]'
-        );
+  /* ============================================================
+     CONDITIONAL FIELD VISIBILITY
+     ============================================================ */
 
-        const genderInput = document.querySelector(
-            'input[name="gender"]:checked'
-        );
+  function setConditionalVisibility(container, visible) {
 
-        const genderReporter = document.querySelector(
-            'input[name="gender"]'
-        );
+    container.classList.toggle("hidden", !visible);
 
-        if (!country) {
-            countryInput.setCustomValidity("Please select your country.");
-            countryInput.reportValidity();
-            return;
+    const inputs = container.querySelectorAll(
+      "input, select, textarea"
+    );
+
+    inputs.forEach((input) => {
+
+      input.disabled = !visible;
+
+      if (!visible) {
+
+        if (
+          input.type === "radio" ||
+          input.type === "checkbox"
+        ) {
+
+          input.checked = false;
+
+        } else {
+
+          input.value = "";
+
         }
 
-        if (!state) {
-            stateInput.setCustomValidity("Please select your state.");
-            stateInput.reportValidity();
-            return;
-        }
+        input.setCustomValidity("");
 
-        if (!city) {
-            cityInput.setCustomValidity("Please enter your city.");
-            cityInput.reportValidity();
-            return;
-        }
+      }
 
-        if (!zipcode) {
-            zipcodeInput.setCustomValidity("Please enter your zip code.");
-            zipcodeInput.reportValidity();
-            return;
-        }
-
-        if (!usAuthorizationInput) {
-            authorizationReporter.setCustomValidity("Please select yes or no.");
-            authorizationReporter.reportValidity();
-            return;
-        }
-
-        if (!disability) {
-            disabilityInput.setCustomValidity("Please select your disability status.");
-            disabilityInput.reportValidity();
-            return;
-        }
-
-        if (!veteran) {
-            veteranInput.setCustomValidity("Please select your veteran status.");
-            veteranInput.reportValidity();
-            return;
-        }
-
-        if (!genderInput) {
-            genderReporter.setCustomValidity("Please select your gender.");
-            genderReporter.reportValidity();
-            return;
-        }
-
-        if (!ethnicityValue) {
-            ethnicityInput.setCustomValidity("Please select your ethnicity.");
-            ethnicityInput.reportValidity();
-            return;
-        }
-
-        const detailsData = {
-            country,
-            state,
-            city,
-            zipcode,
-            us_authorization: usAuthorizationInput.value,
-            disability,
-            veteran,
-            gender: genderInput.value,
-            ethnicity: [ethnicityValue]
-        };
-
-        try {
-            const response = await apiFetch(`${API_URL}/complete-details`, {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify(detailsData)
-            });
-
-            if (!response) return;
-
-            if (response.ok) {
-                window.location.href = "complete.html";
-            } else if (response.status === 401) {
-                window.location.href = "index.html";
-            } else {
-                console.error("Details error:", await response.json());
-                window.location.href = "error.html";
-            }
-
-        } catch (error) {
-            console.error("Request failed:", error);
-            window.location.href = "error.html";
-        }
     });
+
+  }
+
+
+  /* ============================================================
+     MULTIPLE RACE VALIDATION
+     ============================================================ */
+
+  function validateMultipleRaces() {
+
+    // Reset previous validation
+    raceInput.setCustomValidity("");
+
+    raceInput.classList.remove("invalid");
+
+    if (raceInput.value !== "multiple") {
+
+      raceSelectionCounter.textContent =
+        "0 races selected";
+
+      raceSelectionCounter.classList.remove(
+        "valid-selection"
+      );
+
+      raceSelectionError.classList.add("hidden");
+
+      return true;
+
+    }
+
+    const selectedRaces = getCheckboxValues(
+      "multiple_races"
+    );
+
+    const selectedCount = selectedRaces.length;
+
+    const validSelection = selectedCount >= 2;
+
+    raceSelectionCounter.textContent =
+      `${selectedCount} ${selectedCount === 1 ? "race" : "races"} selected`;
+
+    raceSelectionCounter.classList.toggle(
+      "valid-selection",
+      validSelection
+    );
+
+    raceSelectionError.classList.toggle(
+      "hidden",
+      validSelection
+    );
+
+    if (!validSelection) {
+
+      raceInput.setCustomValidity(
+        "Please select at least two races."
+      );
+
+      raceInput.classList.add("invalid");
+
+    }
+
+    return validSelection;
+
+  }
+
+
+  /* ============================================================
+     MULTIPLE RACE CONDITIONAL QUESTIONS
+     ============================================================ */
+
+  function updateMultipleRacesField() {
+
+    const multipleSelected =
+      raceInput.value === "multiple";
+
+    setConditionalVisibility(
+      multipleRacesField,
+      multipleSelected
+    );
+
+    validateMultipleRaces();
+
+  }
+
+  raceInput.addEventListener(
+    "change",
+    updateMultipleRacesField
+  );
+
+  multipleRaceInputs.forEach((input) => {
+
+    input.addEventListener(
+      "change",
+      validateMultipleRaces
+    );
+
+  });
+
+
+  /* ============================================================
+     COUNT WORDS
+     ============================================================ */
+
+  function countWords(text) {
+
+    const trimmedText = text.trim();
+
+    if (!trimmedText) {
+      return 0;
+    }
+
+    return trimmedText.split(/\s+/).length;
+
+  }
+
+
+  /* ============================================================
+     WORD COUNTER
+     ============================================================ */
+
+  function updateWordCounter(textarea) {
+
+    const maxWords = Number(
+      textarea.dataset.wordLimit
+    );
+
+    const counter = document.getElementById(
+      `${textarea.id}Counter`
+    );
+
+    if (!counter) return;
+
+    const wordCount = countWords(textarea.value);
+
+    counter.textContent =
+      `${wordCount} / ${maxWords} words`;
+
+    counter.classList.toggle(
+      "near-limit",
+      wordCount >= maxWords * 0.9 &&
+      wordCount < maxWords
+    );
+
+    counter.classList.toggle(
+      "at-limit",
+      wordCount >= maxWords
+    );
+
+  }
+
+
+  /* ============================================================
+     ENFORCE WORD LIMIT
+     ============================================================ */
+
+  function enforceWordLimit(textarea) {
+
+    const maxWords = Number(
+      textarea.dataset.wordLimit
+    );
+
+    if (!Number.isInteger(maxWords) || maxWords <= 0) {
+      return;
+    }
+
+    const text = textarea.value;
+
+    const words = Array.from(
+      text.matchAll(/\S+/g)
+    );
+
+    if (words.length > maxWords) {
+
+      const lastAllowedWord = words[maxWords - 1];
+
+      const endIndex =
+        lastAllowedWord.index +
+        lastAllowedWord[0].length;
+
+      textarea.value = text.slice(0, endIndex);
+
+    }
+
+    updateWordCounter(textarea);
+
+  }
+
+
+  /* ============================================================
+     WORD LIMIT EVENT LISTENERS
+     ============================================================ */
+
+  const limitedTextareas = form.querySelectorAll(
+    "textarea[data-word-limit]"
+  );
+
+  limitedTextareas.forEach((textarea) => {
+
+    textarea.addEventListener("input", (event) => {
+
+      if (event.isComposing) return;
+
+      enforceWordLimit(textarea);
+
+    });
+
+    textarea.addEventListener("compositionend", () => {
+
+      enforceWordLimit(textarea);
+
+    });
+
+    updateWordCounter(textarea);
+
+  });
+
+
+  /* ============================================================
+     PROCESS ETHNICITY INFORMATION
+     ============================================================ */
+
+  function processEthnicityInformation() {
+
+    const hispanicOrLatino = getBooleanValue(
+      "hispanic_or_latino"
+    );
+
+    const selectedRace = getTextValue(raceInput);
+
+    let multipleEthnicities = null;
+
+    let ethnicities = null;
+
+    if (selectedRace === "multiple") {
+
+      multipleEthnicities = true;
+
+      ethnicities = getCheckboxValues(
+        "multiple_races"
+      );
+
+    } else if (selectedRace !== null) {
+
+      multipleEthnicities = false;
+
+      ethnicities = [selectedRace];
+
+    }
+
+    // No demographic information was provided
+    if (
+      hispanicOrLatino === null &&
+      selectedRace === null
+    ) {
+
+      return null;
+
+    }
+
+    return {
+
+      hispanic_or_latino: hispanicOrLatino,
+
+      multiple_ethnicities: multipleEthnicities,
+
+      ethnicities: ethnicities,
+
+    };
+
+  }
+
+
+  /* ============================================================
+     PROCESS DETAILS INFORMATION
+     ============================================================ */
+
+  function processDetailsInformation() {
+
+    const gender = getRadioValue("gender");
+
+    const veteran = getTextValue(veteranInput);
+
+    const disability = getBooleanValue("disability");
+
+    return {
+
+      // Demographic information
+      gender:
+        gender !== null
+          ? { gender: gender }
+          : null,
+
+      ethnicity:
+        processEthnicityInformation(),
+
+      veteran:
+        veteran !== null
+          ? { status: veteran }
+          : null,
+
+      disability:
+        disability !== null
+          ? { has_disability: disability }
+          : null,
+
+
+      // Additional professional information
+      extra_professional_information:
+        getTextValue(
+          extraProfessionalInformationInput
+        ),
+
+
+      // Authorization and agreements
+      information_confirmed:
+        informationConfirmedInput.checked,
+
+      application_authorized:
+        applicationAuthorizedInput.checked,
+
+      terms_accepted:
+        termsAcceptedInput.checked,
+
+      privacy_acknowledged:
+        privacyAcknowledgedInput.checked,
+
+    };
+
+  }
+
+
+  /* ============================================================
+     FORM ERROR HANDLING
+     ============================================================ */
+
+  function showFormError(message) {
+
+    formError.textContent = message;
+
+    formError.classList.remove("hidden");
+
+  }
+
+  function clearFormError() {
+
+    formError.textContent = "";
+
+    formError.classList.add("hidden");
+
+  }
+
+
+  /* ============================================================
+     INITIAL FORM STATE
+     ============================================================ */
+
+  updateMultipleRacesField();
+
+
+  /* ============================================================
+     FORM SUBMISSION
+     ============================================================ */
+
+  form.addEventListener("submit", async (e) => {
+
+    e.preventDefault();
+
+    if (submitting) return;
+
+    clearFormError();
+
+    // Validate multiple race selection
+    if (!validateMultipleRaces()) {
+
+      form.reportValidity();
+
+      return;
+
+    }
+
+    // Final word-limit validation
+    limitedTextareas.forEach((textarea) => {
+
+      if (!textarea.disabled) {
+        enforceWordLimit(textarea);
+      }
+
+    });
+
+    // Validate required agreements
+    if (!form.reportValidity()) return;
+
+    const detailsInformation =
+      processDetailsInformation();
+
+    // Prevent duplicate submissions
+    submitting = true;
+
+    submitButton.disabled = true;
+
+    submitButton.textContent =
+      "Completing Registration...";
+
+    try {
+
+      const response = await apiFetch(
+        `${API_URL}/complete-details`,
+        {
+          method: "POST",
+
+          headers: {
+            "Content-Type": "application/json",
+          },
+
+          body: JSON.stringify(
+            detailsInformation
+          ),
+        }
+      );
+
+      if (!response) return;
+
+      if (response.ok) {
+
+        window.location.href = "complete.html";
+
+      } else {
+
+        console.error(
+          "Details form request failed:",
+          response.status
+        );
+
+        showFormError(
+          "Unable to complete your registration. Please try again."
+        );
+
+      }
+
+    } catch (error) {
+
+      console.error(
+        "Request failed:",
+        error
+      );
+
+      showFormError(
+        "Unable to connect to ApplyR. Please try again."
+      );
+
+    } finally {
+
+      submitting = false;
+
+      submitButton.disabled = false;
+
+      submitButton.textContent =
+        "Complete Registration";
+
+    }
+
+  });
+
 });

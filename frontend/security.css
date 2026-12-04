@@ -1,0 +1,177 @@
+
+@import url("./preferences.css");
+
+
+/* ============================================================
+   CONDITIONAL QUESTION GROUPS
+   ============================================================ */
+
+.conditional-group {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+
+
+/* ============================================================
+   THREE-OPTION RADIO GROUPS
+   ============================================================ */
+
+.radio-group-three {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.radio-group-three .radio-option {
+  min-width: 0;
+  height: 100%;
+}
+
+.radio-group-three .radio-option span {
+  line-height: 1.4;
+}
+
+
+/* ============================================================
+   TEXTAREA INPUTS
+   ============================================================ */
+
+.field-textarea {
+  display: block;
+  width: 100%;
+  min-height: 120px;
+  resize: vertical;
+  line-height: 1.6;
+  font-family: inherit;
+  font-size: 0.95rem;
+}
+
+.field-textarea::placeholder {
+  color: rgba(16, 17, 20, 0.38);
+}
+
+#extraSecurityInformation {
+  min-height: 150px;
+}
+
+
+/* ============================================================
+   TEXTAREA FOOTER
+   ============================================================ */
+
+.textarea-footer {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.textarea-footer .field-help {
+  flex: 1;
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+
+/* ============================================================
+   WORD COUNTER
+   ============================================================ */
+
+.word-counter {
+  flex-shrink: 0;
+  color: rgba(16, 17, 20, 0.5);
+  font-size: 0.8rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  transition: color 160ms ease;
+}
+
+.word-counter.near-limit {
+  color: #b45309;
+}
+
+.word-counter.at-limit {
+  color: #dc2626;
+  font-weight: 600;
+}
+
+
+/* ============================================================
+   SECURITY PRIVACY NOTICE
+   ============================================================ */
+
+.security-privacy-note {
+  margin: 4px 0 0;
+  color: rgba(16, 17, 20, 0.5);
+  font-size: 0.8rem;
+  line-height: 1.6;
+}
+
+
+/* ============================================================
+   MOBILE RESPONSIVENESS
+   ============================================================ */
+
+@media (max-width: 720px) {
+
+  .conditional-group {
+    gap: 16px;
+  }
+
+  .radio-group-three {
+    gap: 10px;
+  }
+
+  .radio-group-three .radio-option {
+    padding: 12px;
+    gap: 8px;
+  }
+
+  .field-textarea {
+    min-height: 110px;
+  }
+
+  #extraSecurityInformation {
+    min-height: 140px;
+  }
+
+}
+
+@media (max-width: 480px) {
+
+  .radio-group-three {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .radio-group-three .radio-option:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .textarea-footer {
+    gap: 8px;
+  }
+
+  .textarea-footer .field-help,
+  .word-counter {
+    font-size: 0.75rem;
+  }
+
+}
+
+@media (max-width: 380px) {
+
+  .textarea-footer {
+    flex-wrap: wrap;
+  }
+
+  .textarea-footer .field-help {
+    flex-basis: 100%;
+  }
+
+  .word-counter {
+    margin-left: auto;
+  }
+
+}

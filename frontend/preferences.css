@@ -1,0 +1,675 @@
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+:root {
+  --blue: #308ae4;
+  --text: #101114;
+  --border: rgba(16, 17, 20, 0.1);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+  font-size: clamp(15px, 1.8vw, 18px);
+}
+
+body {
+  margin: 0;
+  color: var(--text);
+  background: linear-gradient(
+    135deg,
+    #e8f5ff 0%,
+    #ffffff 50%,
+    #f0f8ff 100%
+  );
+}
+
+.container {
+  width: min(1100px, calc(100% - 32px));
+  margin: 0 auto;
+}
+
+
+/* ============================================================
+   BUTTONS
+   ============================================================ */
+
+.btn {
+  border: none;
+  border-radius: 999px;
+  font-family: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 160ms ease,
+              box-shadow 160ms ease,
+              opacity 160ms ease,
+              filter 160ms ease;
+  user-select: none;
+}
+
+.btn:hover {
+  transform: translateY(-1px);
+}
+
+.btn:active {
+  transform: translateY(0);
+  opacity: 0.96;
+}
+
+.btn-primary {
+  background: var(--blue);
+  color: #fff;
+  box-shadow: 0 10px 22px rgba(10, 102, 194, 0.22);
+  padding: 10px 16px;
+  font-size: 0.95rem;
+}
+
+.btn-primary:hover {
+  filter: brightness(0.98);
+  box-shadow: 0 14px 28px rgba(10, 102, 194, 0.26);
+}
+
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+
+/* ============================================================
+   HEADER
+   ============================================================ */
+
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border);
+  transition: padding 300ms ease, background 300ms ease;
+}
+
+.site-header.scrolled {
+  padding: 10px 12px;
+  background: transparent;
+  border-bottom: none;
+  backdrop-filter: none;
+}
+
+.site-header.scrolled .header-box {
+  width: calc(100% - 24px);
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  box-shadow: 0 8px 32px rgba(16, 17, 20, 0.10);
+  padding: 10px 20px;
+  transition: all 300ms ease;
+}
+
+.header-box {
+  width: min(1100px, calc(100% - 32px));
+  margin: 0 auto;
+  padding: 14px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.header-box-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.brand-icon {
+  color: var(--blue);
+}
+
+.brand {
+  font-weight: 600;
+  font-size: 1.15rem;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  cursor: pointer;
+  color: black;
+}
+
+
+/* ============================================================
+   REGISTRATION
+   ============================================================ */
+
+.register {
+  padding: 74px 0 92px;
+}
+
+.register-step {
+  display: grid;
+  place-items: center;
+  gap: 10px;
+  margin: 10px 0 22px;
+}
+
+
+/* ============================================================
+   FIVE-STEP REGISTRATION PROGRESS
+   ============================================================ */
+
+.step-track {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: min(620px, 100%);
+}
+
+.step-dot {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #ffffff;
+  color: rgba(16, 17, 20, 0.55);
+  border: 1px solid var(--border);
+  font-weight: 700;
+  box-shadow: 0 6px 16px rgba(16, 17, 20, 0.06);
+  user-select: none;
+}
+
+.step-dot.done,
+.step-dot.current {
+  background: var(--blue);
+  color: #ffffff;
+  border-color: var(--blue);
+  box-shadow: 0 14px 26px rgba(10, 102, 194, 0.14);
+}
+
+.step-line {
+  flex: 1;
+  width: auto;
+  max-width: 92px;
+  min-width: 8px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(48, 138, 228, 0.18);
+}
+
+.step-line.done {
+  background: var(--blue);
+}
+
+.step-caption {
+  color: rgba(16, 17, 20, 0.58);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+
+/* ============================================================
+   REGISTRATION CARD
+   ============================================================ */
+
+.register-card {
+  width: min(920px, 100%);
+  margin: 0 auto;
+  background: rgba(255, 255, 255, 0.82);
+  border: 1px solid var(--border);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 18px 44px rgba(16, 17, 20, 0.1);
+  border-radius: 18px;
+  padding: 54px 44px 38px;
+  text-align: center;
+}
+
+.register-title {
+  margin: 0 0 10px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  font-size: clamp(2rem, 4.8vw, 3.15rem);
+  line-height: 1.12;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.register-subtitle {
+  margin: 0 auto 34px;
+  color: rgba(16, 17, 20, 0.56);
+  font-weight: 500;
+  line-height: 1.55;
+  max-width: 60ch;
+  font-size: 1.02rem;
+}
+
+.register-form {
+  width: min(640px, 100%);
+  margin: 0 auto;
+  display: grid;
+  gap: 18px;
+  text-align: left;
+}
+
+.register-submit {
+  width: 100%;
+  padding: 16px 18px;
+  font-size: 1rem;
+  margin-top: 10px;
+  border-radius: 14px;
+  box-shadow: 0 14px 26px rgba(10, 102, 194, 0.2);
+}
+
+
+/* ============================================================
+   FORM SECTION HEADINGS
+   ============================================================ */
+
+.form-section-heading {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.form-section-heading h2 {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--text);
+}
+
+.form-section-heading p {
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 400;
+  line-height: 1.5;
+  color: rgba(16, 17, 20, 0.55);
+}
+
+.form-divider {
+  width: 100%;
+  height: 1px;
+  background: var(--border);
+  margin: 12px 0;
+}
+
+
+/* ============================================================
+   FORM LAYOUT
+   ============================================================ */
+
+.grid-two {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 18px;
+}
+
+.field {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.field-label {
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  font-size: 0.95rem;
+  color: rgba(16, 17, 20, 0.78);
+}
+
+.optional-label {
+  font-size: 0.78rem;
+  font-weight: 400;
+  color: rgba(16, 17, 20, 0.45);
+  margin-left: 3px;
+}
+
+.field-help {
+  margin: 0;
+  color: rgba(16, 17, 20, 0.45);
+  font-weight: 500;
+  font-size: 0.9rem;
+}
+
+.field-error {
+  margin: 0;
+  color: #dc2626;
+  font-size: 0.82rem;
+  font-weight: 500;
+}
+
+.hidden {
+  display: none !important;
+}
+
+
+/* ============================================================
+   FORM INPUTS
+   ============================================================ */
+
+.field-input {
+  width: 100%;
+  min-width: 0;
+  border-radius: 12px;
+  border: 1px solid rgba(16, 17, 20, 0.1);
+  background: rgba(16, 17, 20, 0.03);
+  padding: 16px;
+  font-family: inherit;
+  font-size: 1rem;
+  color: var(--text);
+  outline: none;
+  transition: box-shadow 160ms ease,
+              border-color 160ms ease,
+              transform 160ms ease;
+}
+
+.field-input:focus {
+  border-color: rgba(48, 138, 228, 0.55);
+  box-shadow: 0 0 0 6px rgba(48, 138, 228, 0.14);
+}
+
+.field-input::placeholder {
+  color: rgba(16, 17, 20, 0.38);
+}
+
+.field-input:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.field-input.invalid {
+  border-color: #dc2626;
+}
+
+.field-input.invalid:focus {
+  box-shadow: 0 0 0 6px rgba(220, 38, 38, 0.10);
+}
+
+
+/* ============================================================
+   SALARY RANGE
+   ============================================================ */
+
+.salary-input-wrapper {
+  position: relative;
+  width: 100%;
+}
+
+.currency-symbol {
+  position: absolute;
+  left: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: rgba(16, 17, 20, 0.55);
+  font-size: 1rem;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.salary-input {
+  padding-left: 36px;
+  padding-right: 16px;
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+.salary-input::-webkit-inner-spin-button,
+.salary-input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+
+/* ============================================================
+   SELECT INPUTS
+   ============================================================ */
+
+select.field-input {
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  padding-right: 42px;
+
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  background-size: 18px;
+}
+
+select.field-input option {
+  color: var(--text);
+  background: #ffffff;
+}
+
+
+/* ============================================================
+   RADIO BUTTONS
+   ============================================================ */
+
+.radio-field {
+  border: none;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+
+.radio-field legend {
+  padding: 0;
+  margin-bottom: 10px;
+}
+
+.radio-group {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.radio-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: rgba(16, 17, 20, 0.03);
+  cursor: pointer;
+  font-size: 0.95rem;
+  font-weight: 500;
+  transition: background 160ms ease,
+              border-color 160ms ease;
+}
+
+.radio-option input[type="radio"] {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  flex-shrink: 0;
+  accent-color: var(--blue);
+  cursor: pointer;
+}
+
+.radio-option:hover {
+  border-color: rgba(48, 138, 228, 0.5);
+}
+
+.radio-option:has(input:checked) {
+  background: rgba(48, 138, 228, 0.07);
+  border-color: var(--blue);
+}
+
+.radio-option:focus-within {
+  box-shadow: 0 0 0 4px rgba(48, 138, 228, 0.10);
+}
+
+
+/* ============================================================
+   OPTIONAL QUESTIONS NOTICE
+   ============================================================ */
+
+.optional-notice {
+  margin: 0;
+  text-align: center;
+  color: rgba(16, 17, 20, 0.5);
+  font-size: 0.85rem;
+  line-height: 1.5;
+  font-weight: 500;
+}
+
+
+/* ============================================================
+   TRUST INDICATORS
+   ============================================================ */
+
+.register-trust {
+  margin-top: 18px;
+  display: flex;
+  gap: 26px;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  color: rgba(16, 17, 20, 0.6);
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.trust-chip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.chip-check {
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  background: rgba(20, 150, 90, 0.12);
+  color: rgb(20, 150, 90);
+  font-weight: 900;
+  font-size: 0.9rem;
+}
+
+
+/* ============================================================
+   FOOTER
+   ============================================================ */
+
+.footer {
+  padding: 34px 0 36px;
+  border-top: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.65);
+  backdrop-filter: blur(10px);
+}
+
+.footer-inner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 10px;
+  text-align: center;
+}
+
+.footer-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.brand-icon.small {
+  color: var(--blue);
+}
+
+.footer-copy {
+  color: rgba(16, 17, 20, 0.55);
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+
+/* ============================================================
+   MOBILE RESPONSIVENESS
+   ============================================================ */
+
+@media (max-width: 720px) {
+
+  .register {
+    padding: 38px 0 60px;
+  }
+
+  .register-card {
+    padding: 36px 22px 28px;
+  }
+
+  .step-track {
+    gap: 8px;
+  }
+
+  .step-dot {
+    width: 36px;
+    height: 36px;
+    font-size: 0.9rem;
+  }
+
+  .step-line {
+    width: auto;
+    height: 3px;
+    min-width: 6px;
+  }
+
+  .grid-two {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .register-form {
+    gap: 16px;
+  }
+
+  .register-subtitle {
+    margin-bottom: 28px;
+  }
+
+  .form-divider {
+    margin: 8px 0;
+  }
+
+}
+
+@media (max-width: 380px) {
+
+  .step-track {
+    gap: 5px;
+  }
+
+  .step-dot {
+    width: 30px;
+    height: 30px;
+  }
+
+  .register-card {
+    padding: 30px 16px 24px;
+  }
+
+  .radio-group {
+    gap: 10px;
+  }
+
+  .radio-option {
+    padding: 12px;
+  }
+
+}

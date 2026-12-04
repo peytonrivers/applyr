@@ -1,0 +1,739 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <title>ApplyR • Employment Eligibility & Security</title>
+
+  <link rel="icon" type="image/svg+xml" href="applyr-logo.svg" />
+  <link rel="stylesheet" href="security.css" />
+</head>
+
+<body>
+
+  <!-- HEADER -->
+  <header class="site-header">
+    <div class="header-box">
+
+      <div class="header-box-left">
+        <a href="index.html" aria-label="ApplyR home">
+          <img
+            class="brand-icon"
+            src="applyr-logo.svg"
+            width="44"
+            height="44"
+            alt=""
+          />
+        </a>
+
+        <a href="index.html" class="brand">ApplyR</a>
+      </div>
+
+      <div class="header-box-right">
+        <a class="btn btn-primary" href="index.html">Home</a>
+      </div>
+
+    </div>
+  </header>
+
+  <main>
+    <section class="register">
+      <div class="container">
+
+        <!-- REGISTRATION PROGRESS -->
+        <div class="register-step">
+
+          <div class="step-track" aria-hidden="true">
+
+            <div class="step-dot done">1</div>
+            <div class="step-line done"></div>
+
+            <div class="step-dot done">2</div>
+            <div class="step-line done"></div>
+
+            <div class="step-dot done">3</div>
+            <div class="step-line done"></div>
+
+            <div class="step-dot current">4</div>
+            <div class="step-line"></div>
+
+            <div class="step-dot">5</div>
+
+          </div>
+
+          <div class="step-caption">Step 4 of 5</div>
+
+        </div>
+
+        <!-- REGISTRATION CARD -->
+        <section class="register-card">
+
+          <h1 class="register-title">
+            Employment Eligibility &amp; Security
+          </h1>
+
+          <p class="register-subtitle">
+            Help us understand your employment eligibility,
+            security qualifications, and existing obligations.
+          </p>
+
+          <form
+            id="securityForm"
+            class="register-form"
+            autocomplete="on"
+          >
+
+            <!-- EMPLOYMENT ELIGIBILITY -->
+            <div class="form-section-heading">
+              <h2>Employment Eligibility</h2>
+
+              <p>
+                Tell us about your authorization to work
+                in the United States.
+              </p>
+            </div>
+
+            <!-- US CITIZENSHIP -->
+            <fieldset class="field radio-field">
+
+              <legend class="field-label">
+                Are you a U.S. citizen?
+              </legend>
+
+              <div class="radio-group">
+                <label class="radio-option">
+                  <input type="radio" name="us_citizen" value="yes" />
+                  <span>Yes</span>
+                </label>
+
+                <label class="radio-option">
+                  <input type="radio" name="us_citizen" value="no" />
+                  <span>No</span>
+                </label>
+              </div>
+
+            </fieldset>
+
+            <!-- WORK AUTHORIZATION -->
+            <fieldset class="field radio-field">
+
+              <legend class="field-label">
+                Are you legally authorized to work in the United States?
+              </legend>
+
+              <div class="radio-group">
+                <label class="radio-option">
+                  <input type="radio" name="work_authorized" value="yes" />
+                  <span>Yes</span>
+                </label>
+
+                <label class="radio-option">
+                  <input type="radio" name="work_authorized" value="no" />
+                  <span>No</span>
+                </label>
+              </div>
+
+            </fieldset>
+
+            <!-- CURRENT SPONSORSHIP -->
+            <fieldset class="field radio-field">
+
+              <legend class="field-label">
+                Do you currently require employment visa sponsorship?
+              </legend>
+
+              <div class="radio-group">
+                <label class="radio-option">
+                  <input type="radio" name="requires_sponsorship" value="yes" />
+                  <span>Yes</span>
+                </label>
+
+                <label class="radio-option">
+                  <input type="radio" name="requires_sponsorship" value="no" />
+                  <span>No</span>
+                </label>
+              </div>
+
+            </fieldset>
+
+            <!-- FUTURE SPONSORSHIP -->
+            <fieldset class="field radio-field">
+
+              <legend class="field-label">
+                Will you require employment visa sponsorship in the future?
+              </legend>
+
+              <div class="radio-group">
+                <label class="radio-option">
+                  <input type="radio" name="requires_future_sponsorship" value="yes" />
+                  <span>Yes</span>
+                </label>
+
+                <label class="radio-option">
+                  <input type="radio" name="requires_future_sponsorship" value="no" />
+                  <span>No</span>
+                </label>
+              </div>
+
+            </fieldset>
+
+            <div class="form-divider"></div>
+
+            <!-- EMPLOYMENT SCREENING -->
+            <div class="form-section-heading">
+
+              <h2>Employment Screening</h2>
+
+              <p>
+                Let us know your willingness to participate
+                in common pre-employment screening procedures.
+              </p>
+
+            </div>
+
+            <!-- BACKGROUND CHECK -->
+            <fieldset class="field radio-field">
+
+              <legend class="field-label">
+                Are you willing to undergo a background check?
+              </legend>
+
+              <div class="radio-group">
+                <label class="radio-option">
+                  <input type="radio" name="willing_background_check" value="yes" />
+                  <span>Yes</span>
+                </label>
+
+                <label class="radio-option">
+                  <input type="radio" name="willing_background_check" value="no" />
+                  <span>No</span>
+                </label>
+              </div>
+
+            </fieldset>
+
+            <!-- DRUG SCREENING -->
+            <fieldset class="field radio-field">
+
+              <legend class="field-label">
+                Are you willing to undergo a drug screening?
+              </legend>
+
+              <div class="radio-group">
+                <label class="radio-option">
+                  <input type="radio" name="willing_drug_screening" value="yes" />
+                  <span>Yes</span>
+                </label>
+
+                <label class="radio-option">
+                  <input type="radio" name="willing_drug_screening" value="no" />
+                  <span>No</span>
+                </label>
+              </div>
+
+            </fieldset>
+
+            <!-- FINGERPRINTING -->
+            <fieldset class="field radio-field">
+
+              <legend class="field-label">
+                Are you willing to undergo fingerprinting?
+              </legend>
+
+              <div class="radio-group">
+                <label class="radio-option">
+                  <input type="radio" name="willing_fingerprinting" value="yes" />
+                  <span>Yes</span>
+                </label>
+
+                <label class="radio-option">
+                  <input type="radio" name="willing_fingerprinting" value="no" />
+                  <span>No</span>
+                </label>
+              </div>
+
+            </fieldset>
+
+            <div class="form-divider"></div>
+
+            <!-- GOVERNMENT EMPLOYMENT -->
+            <div class="form-section-heading">
+
+              <h2>Government Employment</h2>
+
+              <p>
+                Provide information relevant to government
+                and public sector employment opportunities.
+              </p>
+
+            </div>
+
+            <!-- GOVERNMENT INTEREST -->
+            <fieldset class="field radio-field">
+
+              <legend class="field-label">
+                Are you interested in government employment?
+              </legend>
+
+              <div class="radio-group">
+                <label class="radio-option">
+                  <input type="radio" name="interested_government_employment" value="yes" />
+                  <span>Yes</span>
+                </label>
+
+                <label class="radio-option">
+                  <input type="radio" name="interested_government_employment" value="no" />
+                  <span>No</span>
+                </label>
+              </div>
+
+            </fieldset>
+
+            <!-- CONDITIONAL GOVERNMENT QUESTIONS -->
+            <div
+              class="conditional-group hidden"
+              id="governmentQuestions"
+            >
+
+              <!-- GOVERNMENT EMPLOYEE -->
+              <fieldset class="field radio-field">
+
+                <legend class="field-label">
+                  Are you currently or have you previously been
+                  a government employee?
+                </legend>
+
+                <div class="radio-group">
+                  <label class="radio-option">
+                    <input type="radio" name="government_employee" value="yes" disabled />
+                    <span>Yes</span>
+                  </label>
+
+                  <label class="radio-option">
+                    <input type="radio" name="government_employee" value="no" disabled />
+                    <span>No</span>
+                  </label>
+                </div>
+
+              </fieldset>
+
+              <!-- GOVERNMENT CONTRACTOR -->
+              <fieldset class="field radio-field">
+
+                <legend class="field-label">
+                  Are you currently or have you previously been
+                  a government contractor?
+                </legend>
+
+                <div class="radio-group">
+                  <label class="radio-option">
+                    <input type="radio" name="government_contractor" value="yes" disabled />
+                    <span>Yes</span>
+                  </label>
+
+                  <label class="radio-option">
+                    <input type="radio" name="government_contractor" value="no" disabled />
+                    <span>No</span>
+                  </label>
+                </div>
+
+              </fieldset>
+
+              <!-- SELECTIVE SERVICE -->
+              <fieldset class="field radio-field">
+
+                <legend class="field-label">
+                  Are you registered with the Selective Service System?
+                </legend>
+
+                <div class="radio-group radio-group-three">
+
+                  <label class="radio-option">
+                    <input type="radio" name="selective_service" value="yes" disabled />
+                    <span>Yes</span>
+                  </label>
+
+                  <label class="radio-option">
+                    <input type="radio" name="selective_service" value="no" disabled />
+                    <span>No</span>
+                  </label>
+
+                  <label class="radio-option">
+                    <input type="radio" name="selective_service" value="not_applicable" disabled />
+                    <span>Not Applicable</span>
+                  </label>
+
+                </div>
+
+              </fieldset>
+
+              <!-- VETERANS PREFERENCE -->
+              <fieldset class="field radio-field">
+
+                <legend class="field-label">
+                  Are you eligible for veterans' preference
+                  in government employment?
+                </legend>
+
+                <div class="radio-group radio-group-three">
+
+                  <label class="radio-option">
+                    <input type="radio" name="veterans_preference" value="yes" disabled />
+                    <span>Yes</span>
+                  </label>
+
+                  <label class="radio-option">
+                    <input type="radio" name="veterans_preference" value="no" disabled />
+                    <span>No</span>
+                  </label>
+
+                  <label class="radio-option">
+                    <input type="radio" name="veterans_preference" value="not_applicable" disabled />
+                    <span>Not Applicable</span>
+                  </label>
+
+                </div>
+
+              </fieldset>
+
+            </div>
+
+            <div class="form-divider"></div>
+
+            <!-- SECURITY CLEARANCE -->
+            <div class="form-section-heading">
+
+              <h2>Security Clearance</h2>
+
+              <p>
+                Let us know if you currently hold
+                a government security clearance.
+              </p>
+
+            </div>
+
+            <!-- CURRENT CLEARANCE -->
+            <fieldset class="field radio-field">
+
+              <legend class="field-label">
+                Do you currently hold a security clearance?
+              </legend>
+
+              <div class="radio-group">
+
+                <label class="radio-option">
+                  <input type="radio" name="has_security_clearance" value="yes" />
+                  <span>Yes</span>
+                </label>
+
+                <label class="radio-option">
+                  <input type="radio" name="has_security_clearance" value="no" />
+                  <span>No</span>
+                </label>
+
+              </div>
+
+            </fieldset>
+
+            <!-- CONDITIONAL CLEARANCE LEVEL -->
+            <div
+              class="conditional-group hidden"
+              id="securityClearanceQuestions"
+            >
+
+              <div class="field">
+
+                <label class="field-label" for="securityClearanceLevel">
+                  What level of security clearance do you hold?
+                </label>
+
+                <select
+                  class="field-input"
+                  id="securityClearanceLevel"
+                  name="security_clearance_level"
+                  disabled
+                >
+
+                  <option value="">Select clearance level</option>
+
+                  <option value="confidential">Confidential</option>
+                  <option value="secret">Secret</option>
+                  <option value="top_secret">Top Secret</option>
+                  <option value="top_secret_sci">Top Secret / SCI</option>
+                  <option value="other">Other</option>
+
+                </select>
+
+              </div>
+
+              <!-- OTHER CLEARANCE -->
+              <div
+                class="field hidden"
+                id="otherClearanceField"
+              >
+
+                <label class="field-label" for="otherClearance">
+                  Specify your clearance type
+                </label>
+
+                <input
+                  class="field-input"
+                  id="otherClearance"
+                  name="other_security_clearance"
+                  type="text"
+                  maxlength="150"
+                  placeholder="Enter clearance type"
+                  disabled
+                />
+
+              </div>
+
+            </div>
+
+            <div class="form-divider"></div>
+
+            <!-- EMPLOYMENT AGREEMENTS -->
+            <div class="form-section-heading">
+
+              <h2>Employment Agreements</h2>
+
+              <p>
+                Tell us about any existing agreements that
+                may affect your future employment.
+              </p>
+
+            </div>
+
+            <!-- NDA -->
+            <fieldset class="field radio-field">
+
+              <legend class="field-label">
+                Are you currently subject to a non-disclosure
+                agreement (NDA)?
+              </legend>
+
+              <div class="radio-group">
+
+                <label class="radio-option">
+                  <input type="radio" name="has_nda" value="yes" />
+                  <span>Yes</span>
+                </label>
+
+                <label class="radio-option">
+                  <input type="radio" name="has_nda" value="no" />
+                  <span>No</span>
+                </label>
+
+              </div>
+
+            </fieldset>
+
+            <!-- CONDITIONAL NDA EXPLANATION -->
+            <div class="field hidden" id="ndaExplanationField">
+
+              <label class="field-label" for="ndaExplanation">
+                Please explain any relevant NDA restrictions
+                <span class="optional-label">(Optional)</span>
+              </label>
+
+              <textarea
+                class="field-input field-textarea"
+                id="ndaExplanation"
+                name="nda_explanation"
+                rows="4"
+                data-word-limit="100"
+                placeholder="Briefly describe any restrictions that may affect your future employment..."
+                disabled
+              ></textarea>
+
+              <div class="textarea-footer">
+
+                <p class="field-help">
+                  Do not include confidential or proprietary information.
+                </p>
+
+                <span class="word-counter" id="ndaExplanationCounter">
+                  0 / 100 words
+                </span>
+
+              </div>
+
+            </div>
+
+            <!-- NON-COMPETE -->
+            <fieldset class="field radio-field">
+
+              <legend class="field-label">
+                Are you currently subject to a non-compete
+                agreement or clause?
+              </legend>
+
+              <div class="radio-group">
+
+                <label class="radio-option">
+                  <input type="radio" name="has_non_compete" value="yes" />
+                  <span>Yes</span>
+                </label>
+
+                <label class="radio-option">
+                  <input type="radio" name="has_non_compete" value="no" />
+                  <span>No</span>
+                </label>
+
+              </div>
+
+            </fieldset>
+
+            <!-- CONDITIONAL NON-COMPETE EXPLANATION -->
+            <div class="field hidden" id="nonCompeteExplanationField">
+
+              <label class="field-label" for="nonCompeteExplanation">
+                Please explain your non-compete restrictions
+                <span class="optional-label">(Optional)</span>
+              </label>
+
+              <textarea
+                class="field-input field-textarea"
+                id="nonCompeteExplanation"
+                name="non_compete_explanation"
+                rows="4"
+                data-word-limit="100"
+                placeholder="Briefly describe any relevant industry, location, duration, or employment restrictions..."
+                disabled
+              ></textarea>
+
+              <div class="textarea-footer">
+
+                <p class="field-help">
+                  Only include information you are permitted to disclose.
+                </p>
+
+                <span class="word-counter" id="nonCompeteExplanationCounter">
+                  0 / 100 words
+                </span>
+
+              </div>
+
+            </div>
+
+            <div class="form-divider"></div>
+
+            <!-- ADDITIONAL SECURITY INFORMATION -->
+            <div class="form-section-heading">
+
+              <h2>Additional Security Information</h2>
+
+              <p>
+                Share any additional employment eligibility,
+                security, or contractual information that
+                was not covered above.
+              </p>
+
+            </div>
+
+            <div class="field">
+
+              <label class="field-label" for="extraSecurityInformation">
+                Extra Security Information About Yourself
+                <span class="optional-label">(Optional)</span>
+              </label>
+
+              <textarea
+                class="field-input field-textarea"
+                id="extraSecurityInformation"
+                name="extra_security_information"
+                rows="5"
+                data-word-limit="100"
+                placeholder="Enter any additional information that may be relevant to your employment eligibility or security qualifications..."
+              ></textarea>
+
+              <div class="textarea-footer">
+
+                <p class="field-help">
+                  Maximum 100 words.
+                </p>
+
+                <span class="word-counter" id="extraSecurityInformationCounter">
+                  0 / 100 words
+                </span>
+
+              </div>
+
+              <p class="security-privacy-note">
+                Do not include Social Security numbers, passwords,
+                classified information, or confidential employer information.
+              </p>
+
+            </div>
+
+            <div class="form-divider"></div>
+
+            <!-- OPTIONAL QUESTIONS NOTICE -->
+            <p class="optional-notice">
+              All questions on this page are optional.
+              You can continue without answering them.
+            </p>
+
+            <!-- SUBMIT BUTTON -->
+            <button
+              class="btn btn-primary register-submit"
+              type="submit"
+              id="submitButton"
+            >
+              Save &amp; Continue
+            </button>
+
+            <!-- TRUST INDICATORS -->
+            <div class="register-trust">
+
+              <div class="trust-chip">
+                <span class="chip-check">✓</span>
+                <span>Secure &amp; Private</span>
+              </div>
+
+              <div class="trust-chip">
+                <span class="chip-check">✓</span>
+                <span>No Credit Card</span>
+              </div>
+
+            </div>
+
+          </form>
+
+        </section>
+
+      </div>
+    </section>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="footer">
+    <div class="container footer-inner">
+
+      <div class="footer-brand">
+
+        <img
+          class="brand-icon small"
+          src="applyr-logo.svg"
+          width="22"
+          height="22"
+          alt=""
+        />
+
+        <span class="brand">ApplyR</span>
+
+      </div>
+
+      <div class="footer-copy">
+        © 2026 ApplyR. All rights reserved.
+      </div>
+
+    </div>
+  </footer>
+
+  <script src="security.js" defer></script>
+
+</body>
+</html>

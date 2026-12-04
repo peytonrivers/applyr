@@ -1,0 +1,526 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <title>ApplyR • Job Preferences</title>
+
+  <link rel="icon" type="image/svg+xml" href="applyr-logo.svg" />
+  <link rel="stylesheet" href="preferences.css" />
+</head>
+
+<body>
+  <!-- HEADER -->
+  <header class="site-header">
+    <div class="header-box">
+
+      <div class="header-box-left">
+        <a href="index.html" aria-label="ApplyR home">
+          <img
+            class="brand-icon"
+            src="applyr-logo.svg"
+            width="44"
+            height="44"
+            alt=""
+          />
+        </a>
+
+        <a href="index.html" class="brand">ApplyR</a>
+      </div>
+
+      <div class="header-box-right">
+        <a class="btn btn-primary" href="index.html">Home</a>
+      </div>
+
+    </div>
+  </header>
+
+  <main>
+    <section class="register">
+      <div class="container">
+
+        <!-- REGISTRATION PROGRESS -->
+        <div class="register-step">
+
+          <div class="step-track" aria-hidden="true">
+
+            <div class="step-dot done">1</div>
+            <div class="step-line done"></div>
+
+            <div class="step-dot done">2</div>
+            <div class="step-line done"></div>
+
+            <div class="step-dot current">3</div>
+            <div class="step-line"></div>
+
+            <div class="step-dot">4</div>
+            <div class="step-line"></div>
+
+            <div class="step-dot">5</div>
+
+          </div>
+
+          <div class="step-caption">Step 3 of 5</div>
+
+        </div>
+
+        <!-- REGISTRATION CARD -->
+        <section class="register-card">
+
+          <h1 class="register-title">Job Preferences</h1>
+
+          <p class="register-subtitle">
+            Tell us what you're looking for in your next opportunity.
+          </p>
+
+          <form
+            id="preferencesForm"
+            class="register-form"
+            autocomplete="on"
+          >
+
+            <!-- COMPENSATION & AVAILABILITY -->
+            <div class="form-section-heading">
+              <h2>Compensation &amp; Availability</h2>
+
+              <p>
+                Tell us about your salary expectations
+                and availability.
+              </p>
+            </div>
+
+            <!-- SALARY RANGE -->
+            <div class="field">
+
+              <label class="field-label" id="salaryRangeLabel">
+                Desired Annual Salary Range
+                <span class="optional-label">(Optional)</span>
+              </label>
+
+              <div
+                class="grid-two"
+                role="group"
+                aria-labelledby="salaryRangeLabel"
+              >
+
+                <div class="field">
+
+                  <label class="field-label" for="minimumSalary">
+                    Minimum Salary
+                  </label>
+
+                  <div class="salary-input-wrapper">
+
+                    <span class="currency-symbol">$</span>
+
+                    <input
+                      class="field-input salary-input"
+                      id="minimumSalary"
+                      name="minimum_salary"
+                      type="number"
+                      inputmode="numeric"
+                      min="0"
+                      step="1"
+                      placeholder="60000"
+                    />
+
+                  </div>
+
+                </div>
+
+                <div class="field">
+
+                  <label class="field-label" for="maximumSalary">
+                    Maximum Salary
+                  </label>
+
+                  <div class="salary-input-wrapper">
+
+                    <span class="currency-symbol">$</span>
+
+                    <input
+                      class="field-input salary-input"
+                      id="maximumSalary"
+                      name="maximum_salary"
+                      type="number"
+                      inputmode="numeric"
+                      min="0"
+                      step="1"
+                      placeholder="90000"
+                    />
+
+                  </div>
+
+                </div>
+
+              </div>
+
+              <p class="field-help">
+                Enter your desired annual salary range in USD.
+              </p>
+
+              <p
+                class="field-error hidden"
+                id="salaryError"
+                role="alert"
+              ></p>
+
+            </div>
+
+            <!-- AVAILABLE START DATE -->
+            <div class="field">
+
+              <label class="field-label" for="availableStartDate">
+                Available Start Date
+                <span class="optional-label">(Optional)</span>
+              </label>
+
+              <input
+                class="field-input"
+                id="availableStartDate"
+                name="available_start_date"
+                type="date"
+              />
+
+            </div>
+
+            <div class="form-divider"></div>
+
+            <!-- RELOCATION & TRAVEL -->
+            <div class="form-section-heading">
+
+              <h2>Relocation &amp; Travel</h2>
+
+              <p>
+                Let us know your flexibility when it comes
+                to location and business travel.
+              </p>
+
+            </div>
+
+            <!-- RELOCATION -->
+            <fieldset class="field radio-field">
+
+              <legend class="field-label">
+                Are you willing to relocate?
+              </legend>
+
+              <div class="radio-group">
+
+                <label class="radio-option">
+                  <input
+                    type="radio"
+                    name="willing_to_relocate"
+                    value="yes"
+                  />
+                  <span>Yes</span>
+                </label>
+
+                <label class="radio-option">
+                  <input
+                    type="radio"
+                    name="willing_to_relocate"
+                    value="no"
+                  />
+                  <span>No</span>
+                </label>
+
+              </div>
+
+            </fieldset>
+
+            <!-- TRAVEL -->
+            <fieldset class="field radio-field">
+
+              <legend class="field-label">
+                Are you willing to travel for work?
+              </legend>
+
+              <div class="radio-group">
+
+                <label class="radio-option">
+                  <input
+                    type="radio"
+                    name="willing_to_travel"
+                    value="yes"
+                  />
+                  <span>Yes</span>
+                </label>
+
+                <label class="radio-option">
+                  <input
+                    type="radio"
+                    name="willing_to_travel"
+                    value="no"
+                  />
+                  <span>No</span>
+                </label>
+
+              </div>
+
+            </fieldset>
+
+            <!-- TRAVEL PERCENTAGE -->
+            <div class="field hidden" id="travelPercentageField">
+
+              <label class="field-label" for="travelPercentage">
+                What percentage of time are you willing to travel?
+              </label>
+
+              <select
+                class="field-input"
+                id="travelPercentage"
+                name="travel_percentage"
+                disabled
+              >
+
+                <option value="" selected>
+                  Select travel percentage
+                </option>
+
+                <option value="10">Up to 10%</option>
+                <option value="25">Up to 25%</option>
+                <option value="50">Up to 50%</option>
+                <option value="75">Up to 75%</option>
+                <option value="100">Up to 100%</option>
+
+              </select>
+
+            </div>
+
+            <div class="form-divider"></div>
+
+            <!-- WORK SCHEDULE -->
+            <div class="form-section-heading">
+
+              <h2>Work Schedule</h2>
+
+              <p>
+                Let us know your scheduling flexibility.
+              </p>
+
+            </div>
+
+            <!-- WEEKENDS -->
+            <fieldset class="field radio-field">
+
+              <legend class="field-label">
+                Are you willing to work weekends?
+              </legend>
+
+              <div class="radio-group">
+
+                <label class="radio-option">
+                  <input
+                    type="radio"
+                    name="willing_to_work_weekends"
+                    value="yes"
+                  />
+                  <span>Yes</span>
+                </label>
+
+                <label class="radio-option">
+                  <input
+                    type="radio"
+                    name="willing_to_work_weekends"
+                    value="no"
+                  />
+                  <span>No</span>
+                </label>
+
+              </div>
+
+            </fieldset>
+
+            <!-- EVENINGS -->
+            <fieldset class="field radio-field">
+
+              <legend class="field-label">
+                Are you willing to work evenings?
+              </legend>
+
+              <div class="radio-group">
+
+                <label class="radio-option">
+                  <input
+                    type="radio"
+                    name="willing_to_work_evenings"
+                    value="yes"
+                  />
+                  <span>Yes</span>
+                </label>
+
+                <label class="radio-option">
+                  <input
+                    type="radio"
+                    name="willing_to_work_evenings"
+                    value="no"
+                  />
+                  <span>No</span>
+                </label>
+
+              </div>
+
+            </fieldset>
+
+            <!-- OVERTIME -->
+            <fieldset class="field radio-field">
+
+              <legend class="field-label">
+                Are you willing to work overtime?
+              </legend>
+
+              <div class="radio-group">
+
+                <label class="radio-option">
+                  <input
+                    type="radio"
+                    name="willing_to_work_overtime"
+                    value="yes"
+                  />
+                  <span>Yes</span>
+                </label>
+
+                <label class="radio-option">
+                  <input
+                    type="radio"
+                    name="willing_to_work_overtime"
+                    value="no"
+                  />
+                  <span>No</span>
+                </label>
+
+              </div>
+
+            </fieldset>
+
+            <!-- HOLIDAYS -->
+            <fieldset class="field radio-field">
+
+              <legend class="field-label">
+                Are you willing to work holidays?
+              </legend>
+
+              <div class="radio-group">
+
+                <label class="radio-option">
+                  <input
+                    type="radio"
+                    name="willing_to_work_holidays"
+                    value="yes"
+                  />
+                  <span>Yes</span>
+                </label>
+
+                <label class="radio-option">
+                  <input
+                    type="radio"
+                    name="willing_to_work_holidays"
+                    value="no"
+                  />
+                  <span>No</span>
+                </label>
+
+              </div>
+
+            </fieldset>
+
+            <!-- FLEXIBLE SHIFTS -->
+            <fieldset class="field radio-field">
+
+              <legend class="field-label">
+                Are you willing to work flexible shifts?
+              </legend>
+
+              <div class="radio-group">
+
+                <label class="radio-option">
+                  <input
+                    type="radio"
+                    name="willing_to_work_flexible_shifts"
+                    value="yes"
+                  />
+                  <span>Yes</span>
+                </label>
+
+                <label class="radio-option">
+                  <input
+                    type="radio"
+                    name="willing_to_work_flexible_shifts"
+                    value="no"
+                  />
+                  <span>No</span>
+                </label>
+
+              </div>
+
+            </fieldset>
+
+            <div class="form-divider"></div>
+
+            <!-- OPTIONAL QUESTIONS NOTICE -->
+            <p class="optional-notice">
+              All questions on this page are optional.
+              You can continue without answering them.
+            </p>
+
+            <!-- SUBMIT BUTTON -->
+            <button
+              class="btn btn-primary register-submit"
+              type="submit"
+              id="submitButton"
+            >
+              Save &amp; Continue
+            </button>
+
+            <!-- TRUST INDICATORS -->
+            <div class="register-trust">
+
+              <div class="trust-chip">
+                <span class="chip-check">✓</span>
+                <span>Secure &amp; Private</span>
+              </div>
+
+              <div class="trust-chip">
+                <span class="chip-check">✓</span>
+                <span>No Credit Card</span>
+              </div>
+
+            </div>
+
+          </form>
+
+        </section>
+
+      </div>
+    </section>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="footer">
+    <div class="container footer-inner">
+
+      <div class="footer-brand">
+        <img
+          class="brand-icon small"
+          src="applyr-logo.svg"
+          width="22"
+          height="22"
+          alt=""
+        />
+
+        <span class="brand">ApplyR</span>
+      </div>
+
+      <div class="footer-copy">
+        © 2026 ApplyR. All rights reserved.
+      </div>
+
+    </div>
+  </footer>
+
+  <script src="preferences.js" defer></script>
+</body>
+</html>

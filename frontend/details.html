@@ -1,17 +1,22 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ApplyR Details</title>
-    <link rel="icon" type="image/svg+xml" href="applyr-logo.svg" />
-    <link rel="stylesheet" href="details.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <title>ApplyR • Additional Details & Final Setup</title>
+
+  <link rel="icon" type="image/svg+xml" href="applyr-logo.svg" />
+  <link rel="stylesheet" href="details.css" />
 </head>
+
 <body>
 
-<!-- HEADER -->
+  <!-- HEADER -->
   <header class="site-header">
     <div class="header-box">
+
       <div class="header-box-left">
         <a href="index.html" aria-label="ApplyR home">
           <img
@@ -22,225 +27,665 @@
             alt=""
           />
         </a>
+
         <a href="index.html" class="brand">ApplyR</a>
       </div>
 
       <div class="header-box-right">
         <a class="btn btn-primary" href="index.html">Home</a>
       </div>
+
     </div>
   </header>
 
-<main class="register">
-    <div class="container">
+  <main>
+    <section class="register">
+      <div class="container">
 
+        <!-- REGISTRATION PROGRESS -->
         <div class="register-step">
-            <div class="step-track">
-                <div class="step-dot done">1</div>
-                <div class="step-line"></div>
-                <div class="step-dot current">2</div>
-                <div class="step-line"></div>
-                <div class="step-dot current">3</div>
-            </div>
-            <p class="step-caption">Step 3 of 3</p>
+
+          <div class="step-track" aria-hidden="true">
+
+            <div class="step-dot done">1</div>
+            <div class="step-line done"></div>
+
+            <div class="step-dot done">2</div>
+            <div class="step-line done"></div>
+
+            <div class="step-dot done">3</div>
+            <div class="step-line done"></div>
+
+            <div class="step-dot done">4</div>
+            <div class="step-line done"></div>
+
+            <div class="step-dot current">5</div>
+
+          </div>
+
+          <div class="step-caption">Step 5 of 5</div>
+
         </div>
 
-        <section class="register-card" data-reveal>
-            <h1 class="register-title">Complete Your Profile</h1>
-            <p class="register-subtitle">
-                Just a few more details to get you started.
+        <!-- REGISTRATION CARD -->
+        <section class="register-card">
+
+          <h1 class="register-title">
+            Additional Details &amp; Final Setup
+          </h1>
+
+          <p class="register-subtitle">
+            You're almost there! Complete your profile and
+            get ready to discover your next opportunity.
+          </p>
+
+          <form
+            id="detailsForm"
+            class="register-form"
+            autocomplete="on"
+          >
+
+            <!-- DEMOGRAPHIC INFORMATION -->
+            <div class="form-section-heading">
+
+              <h2>Demographic Information</h2>
+
+              <p>
+                Provide demographic information that may be
+                requested on employment applications.
+                All questions in this section are optional.
+              </p>
+
+            </div>
+
+            <!-- GENDER -->
+            <fieldset class="field radio-field">
+
+              <legend class="field-label">
+                What is your gender?
+              </legend>
+
+              <div class="radio-group">
+
+                <label class="radio-option">
+                  <input
+                    type="radio"
+                    name="gender"
+                    value="male"
+                  />
+                  <span>Male</span>
+                </label>
+
+                <label class="radio-option">
+                  <input
+                    type="radio"
+                    name="gender"
+                    value="female"
+                  />
+                  <span>Female</span>
+                </label>
+
+              </div>
+
+              <button
+                class="clear-answer"
+                type="button"
+                data-clear-radio="gender"
+                hidden
+              >
+                Clear answer
+              </button>
+
+            </fieldset>
+
+            <!-- HISPANIC OR LATINO -->
+            <fieldset class="field radio-field">
+
+              <legend class="field-label">
+                Are you Hispanic or Latino?
+              </legend>
+
+              <div class="radio-group">
+
+                <label class="radio-option">
+                  <input
+                    type="radio"
+                    name="hispanic_or_latino"
+                    value="yes"
+                  />
+                  <span>Yes</span>
+                </label>
+
+                <label class="radio-option">
+                  <input
+                    type="radio"
+                    name="hispanic_or_latino"
+                    value="no"
+                  />
+                  <span>No</span>
+                </label>
+
+              </div>
+
+              <button
+                class="clear-answer"
+                type="button"
+                data-clear-radio="hispanic_or_latino"
+                hidden
+              >
+                Clear answer
+              </button>
+
+            </fieldset>
+
+            <!-- RACE -->
+            <div class="field">
+
+              <label class="field-label" for="race">
+                What is your race?
+              </label>
+
+              <select
+                class="field-input"
+                id="race"
+                name="race"
+              >
+
+                <option value="">
+                  Select your race
+                </option>
+
+                <option value="american_indian_alaska_native">
+                  American Indian or Alaska Native
+                </option>
+
+                <option value="asian">
+                  Asian
+                </option>
+
+                <option value="black_african_american">
+                  Black or African American
+                </option>
+
+                <option value="native_hawaiian_pacific_islander">
+                  Native Hawaiian or Other Pacific Islander
+                </option>
+
+                <option value="white">
+                  White
+                </option>
+
+                <option value="middle_eastern_north_african">
+                  Middle Eastern or North African
+                </option>
+
+                <option value="multiple">
+                  Two or more races
+                </option>
+
+              </select>
+
+            </div>
+
+            <!-- CONDITIONAL MULTIPLE RACES -->
+            <fieldset
+              class="field radio-field hidden"
+              id="multipleRacesField"
+            >
+
+              <legend class="field-label">
+                Select all races that apply to you.
+                <span class="required-label">(Required)</span>
+              </legend>
+
+              <p class="field-help">
+                You must select at least two races.
+              </p>
+
+              <div class="checkbox-group">
+
+                <label class="checkbox-option">
+
+                  <input
+                    type="checkbox"
+                    name="multiple_races"
+                    value="american_indian_alaska_native"
+                    disabled
+                  />
+
+                  <span>American Indian or Alaska Native</span>
+
+                </label>
+
+                <label class="checkbox-option">
+
+                  <input
+                    type="checkbox"
+                    name="multiple_races"
+                    value="asian"
+                    disabled
+                  />
+
+                  <span>Asian</span>
+
+                </label>
+
+                <label class="checkbox-option">
+
+                  <input
+                    type="checkbox"
+                    name="multiple_races"
+                    value="black_african_american"
+                    disabled
+                  />
+
+                  <span>Black or African American</span>
+
+                </label>
+
+                <label class="checkbox-option">
+
+                  <input
+                    type="checkbox"
+                    name="multiple_races"
+                    value="native_hawaiian_pacific_islander"
+                    disabled
+                  />
+
+                  <span>Native Hawaiian or Other Pacific Islander</span>
+
+                </label>
+
+                <label class="checkbox-option">
+
+                  <input
+                    type="checkbox"
+                    name="multiple_races"
+                    value="white"
+                    disabled
+                  />
+
+                  <span>White</span>
+
+                </label>
+
+                <label class="checkbox-option">
+
+                  <input
+                    type="checkbox"
+                    name="multiple_races"
+                    value="middle_eastern_north_african"
+                    disabled
+                  />
+
+                  <span>Middle Eastern or North African</span>
+
+                </label>
+
+              </div>
+
+              <div class="selection-footer">
+
+                <span
+                  class="selection-counter"
+                  id="raceSelectionCounter"
+                  aria-live="polite"
+                >
+                  0 races selected
+                </span>
+
+                <span
+                  class="field-error"
+                  id="raceSelectionError"
+                  role="alert"
+                >
+                  Select at least two races.
+                </span>
+
+              </div>
+
+            </fieldset>
+
+            <!-- VETERAN STATUS -->
+            <div class="field">
+
+              <label class="field-label" for="veteran">
+                What is your veteran status?
+              </label>
+
+              <select
+                class="field-input"
+                id="veteran"
+                name="veteran"
+              >
+
+                <option value="">
+                  Select veteran status
+                </option>
+
+                <option value="not_veteran">
+                  I am not a veteran
+                </option>
+
+                <option value="protected_veteran">
+                  I am a protected veteran
+                </option>
+
+                <option value="non_protected_veteran">
+                  I am a veteran but not a protected veteran
+                </option>
+
+              </select>
+
+            </div>
+
+            <!-- DISABILITY STATUS -->
+            <fieldset class="field radio-field">
+
+              <legend class="field-label">
+                Do you have a disability?
+              </legend>
+
+              <div class="radio-group radio-group-vertical">
+
+                <label class="radio-option">
+
+                  <input
+                    type="radio"
+                    name="disability"
+                    value="yes"
+                  />
+
+                  <span>
+                    Yes, I have a disability or have had
+                    one in the past.
+                  </span>
+
+                </label>
+
+                <label class="radio-option">
+
+                  <input
+                    type="radio"
+                    name="disability"
+                    value="no"
+                  />
+
+                  <span>
+                    No, I do not have a disability and
+                    have not had one in the past.
+                  </span>
+
+                </label>
+
+              </div>
+
+              <button
+                class="clear-answer"
+                type="button"
+                data-clear-radio="disability"
+                hidden
+              >
+                Clear answer
+              </button>
+
+            </fieldset>
+
+            <!-- DEMOGRAPHIC PRIVACY -->
+            <p class="security-privacy-note">
+              Providing demographic information is voluntary.
+              Your answers are intended only for applicable
+              voluntary employment disclosures, not for
+              determining which jobs you are eligible to view.
             </p>
 
-            <form id="details-form" class="register-form">
+            <div class="form-divider"></div>
 
-                <div class="grid-two">
-                    <div class="field">
-                        <label class="field-label" for="country">Country</label>
-                        <select class="field-input" name="country" id="country" required>
-                            <option value="">Select a Country</option>
-                            <option value="United States">United States</option>
-                            <option value="Canada">Canada</option>
-                            <option value="Mexico">Mexico</option>
-                            <option value="United Kingdom">United Kingdom</option>
-                            <option value="Australia">Australia</option>
-                            <option value="Brazil">Brazil</option>
-                            <option value="China">China</option>
-                            <option value="France">France</option>
-                            <option value="Germany">Germany</option>
-                            <option value="India">India</option>
-                            <option value="Ireland">Ireland</option>
-                            <option value="Italy">Italy</option>
-                            <option value="Japan">Japan</option>
-                            <option value="Netherlands">Netherlands</option>
-                            <option value="New Zealand">New Zealand</option>
-                            <option value="Nigeria">Nigeria</option>
-                            <option value="South Korea">South Korea</option>
-                            <option value="Spain">Spain</option>
-                            <option value="Sweden">Sweden</option>
-                        </select>
-                    </div>
+            <!-- ADDITIONAL PROFESSIONAL INFORMATION -->
+            <div class="form-section-heading">
 
-                    <div class="field">
-                        <label class="field-label" for="state">State</label>
-                        <select class="field-input" name="state" id="state" required>
-                            <option value="">Select a State or Territory</option>
-                            <option value="Alabama">Alabama</option>
-                            <option value="Alaska">Alaska</option>
-                            <option value="Arizona">Arizona</option>
-                            <option value="Arkansas">Arkansas</option>
-                            <option value="California">California</option>
-                            <option value="Colorado">Colorado</option>
-                            <option value="Connecticut">Connecticut</option>
-                            <option value="Delaware">Delaware</option>
-                            <option value="District of Columbia">District of Columbia</option>
-                            <option value="Florida">Florida</option>
-                            <option value="Georgia">Georgia</option>
-                            <option value="Hawaii">Hawaii</option>
-                            <option value="Idaho">Idaho</option>
-                            <option value="Illinois">Illinois</option>
-                            <option value="Indiana">Indiana</option>
-                            <option value="Iowa">Iowa</option>
-                            <option value="Kansas">Kansas</option>
-                            <option value="Kentucky">Kentucky</option>
-                            <option value="Louisiana">Louisiana</option>
-                            <option value="Maine">Maine</option>
-                            <option value="Maryland">Maryland</option>
-                            <option value="Massachusetts">Massachusetts</option>
-                            <option value="Michigan">Michigan</option>
-                            <option value="Minnesota">Minnesota</option>
-                            <option value="Mississippi">Mississippi</option>
-                            <option value="Missouri">Missouri</option>
-                            <option value="Montana">Montana</option>
-                            <option value="Nebraska">Nebraska</option>
-                            <option value="Nevada">Nevada</option>
-                            <option value="New Hampshire">New Hampshire</option>
-                            <option value="New Jersey">New Jersey</option>
-                            <option value="New Mexico">New Mexico</option>
-                            <option value="New York">New York</option>
-                            <option value="North Carolina">North Carolina</option>
-                            <option value="North Dakota">North Dakota</option>
-                            <option value="Ohio">Ohio</option>
-                            <option value="Oklahoma">Oklahoma</option>
-                            <option value="Oregon">Oregon</option>
-                            <option value="Pennsylvania">Pennsylvania</option>
-                            <option value="Rhode Island">Rhode Island</option>
-                            <option value="South Carolina">South Carolina</option>
-                            <option value="South Dakota">South Dakota</option>
-                            <option value="Tennessee">Tennessee</option>
-                            <option value="Texas">Texas</option>
-                            <option value="Utah">Utah</option>
-                            <option value="Vermont">Vermont</option>
-                            <option value="Virginia">Virginia</option>
-                            <option value="Washington">Washington</option>
-                            <option value="West Virginia">West Virginia</option>
-                            <option value="Wisconsin">Wisconsin</option>
-                            <option value="Wyoming">Wyoming</option>
-                        </select>
-                    </div>
+              <h2>Additional Professional Information</h2>
+
+              <p>
+                Share any relevant information that was
+                not covered during your registration.
+              </p>
+
+            </div>
+
+            <div class="field">
+
+              <label
+                class="field-label"
+                for="extraProfessionalInformation"
+              >
+                Additional Information About Yourself
+                <span class="optional-label">(Optional)</span>
+              </label>
+
+              <textarea
+                class="field-input field-textarea"
+                id="extraProfessionalInformation"
+                name="extra_professional_information"
+                rows="5"
+                data-word-limit="100"
+                placeholder="Tell us anything else that may help ApplyR accurately complete your job applications..."
+              ></textarea>
+
+              <div class="textarea-footer">
+
+                <p class="field-help">
+                  Maximum 100 words.
+                </p>
+
+                <span
+                  class="word-counter"
+                  id="extraProfessionalInformationCounter"
+                >
+                  0 / 100 words
+                </span>
+
+              </div>
+
+              <p class="security-privacy-note">
+                Do not include passwords, Social Security
+                numbers, or confidential information.
+              </p>
+
+            </div>
+
+            <div class="form-divider"></div>
+
+            <!-- AUTHORIZATION & AGREEMENTS -->
+            <div class="form-section-heading">
+
+              <h2>Authorization &amp; Agreements</h2>
+
+              <p>
+                Please review and confirm the following
+                before completing your registration.
+              </p>
+
+            </div>
+
+            <div class="agreement-group">
+
+              <!-- INFORMATION ACCURACY -->
+              <label class="checkbox-option agreement-option">
+
+                <input
+                  type="checkbox"
+                  id="informationConfirmed"
+                  name="information_confirmed"
+                  required
+                />
+
+                <span>
+                  I confirm that the information I provided
+                  is accurate to the best of my knowledge.
+
+                  <span class="required-label">
+                    (Required)
+                  </span>
+                </span>
+
+              </label>
+
+              <!-- APPLICATION AUTHORIZATION -->
+              <label class="checkbox-option agreement-option">
+
+                <input
+                  type="checkbox"
+                  id="applicationAuthorized"
+                  name="application_authorized"
+                  required
+                />
+
+                <span>
+                  I authorize ApplyR to complete and submit
+                  job applications on my behalf for jobs
+                  I approve.
+
+                  <span class="required-label">
+                    (Required)
+                  </span>
+                </span>
+
+              </label>
+
+              <!-- TERMS OF SERVICE -->
+              <div class="checkbox-option agreement-option">
+
+                <input
+                  type="checkbox"
+                  id="termsAccepted"
+                  name="terms_accepted"
+                  required
+                />
+
+                <div class="agreement-text">
+
+                  <label for="termsAccepted">
+                    I agree to the Terms of Service.
+
+                    <span class="required-label">
+                      (Required)
+                    </span>
+                  </label>
+
+                  <a
+                    class="agreement-link"
+                    href="terms.html"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Read Terms of Service
+                  </a>
+
                 </div>
 
-                <div class="grid-two">
-                    <div class="field">
-                        <label class="field-label" for="city">City</label>
-                        <input class="field-input" type="text" id="city" name="city" placeholder="Enter your city" required>
-                    </div>
+              </div>
 
-                    <div class="field">
-                        <label class="field-label" for="zip-code">Zip Code</label>
-                        <input class="field-input" type="text" id="zip-code" name="zip-code" placeholder="Enter your zip code" required>
-                    </div>
+              <!-- PRIVACY POLICY -->
+              <div class="checkbox-option agreement-option">
+
+                <input
+                  type="checkbox"
+                  id="privacyAcknowledged"
+                  name="privacy_acknowledged"
+                  required
+                />
+
+                <div class="agreement-text">
+
+                  <label for="privacyAcknowledged">
+                    I acknowledge the Privacy Policy.
+
+                    <span class="required-label">
+                      (Required)
+                    </span>
+                  </label>
+
+                  <a
+                    class="agreement-link"
+                    href="privacy.html"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Read Privacy Policy
+                  </a>
+
                 </div>
 
-                <div class="field">
-                    <label class="field-label">Are you authorized to work in the U.S.?</label>
-                    <div class="radio-group">
-                        <label>
-                            <input type="radio" name="work-authorization" value="Yes" required>
-                            Yes
-                        </label>
+              </div>
 
-                        <label>
-                            <input type="radio" name="work-authorization" value="No">
-                            No
-                        </label>
-                    </div>
-                </div>
+            </div>
 
-                <div class="grid-two">
-                    <div class="field">
-                        <label class="field-label" for="disability">Disability Status</label>
-                        <select class="field-input" name="disability" id="disability" required>
-                            <option value="">Select Disability Status</option>
-                            <option value="Yes">Yes</option>
-                            <option value="No">No</option>
-                            <option value="I Prefer Not to Say">I Prefer Not to Say</option>
-                        </select>
-                    </div>
+            <!-- FORM ERROR -->
+            <p
+              class="field-error form-error hidden"
+              id="formError"
+              role="alert"
+            ></p>
 
-                    <div class="field">
-                        <label class="field-label" for="veteran">Veteran Status</label>
-                        <select class="field-input" name="veteran" id="veteran" required>
-                            <option value="">Select Veteran Status</option>
-                            <option value="Yes">Yes</option>
-                            <option value="No">No</option>
-                            <option value="Protected Veteran">Protected Veteran</option>
-                            <option value="Recently Separated Veteran">Recently Separated Veteran</option>
-                            <option value="Disabled Veteran">Disabled Veteran</option>
-                            <option value="I Prefer Not to Say">I Prefer Not to Say</option>
-                        </select>
-                    </div>
-                </div>
+            <!-- SUBMIT BUTTON -->
+            <button
+              class="btn btn-primary register-submit"
+              type="submit"
+              id="submitButton"
+            >
+              Complete Registration
+            </button>
 
-                <div class="field">
-                    <label class="field-label">Gender</label>
-                    <div class="radio-group">
-                        <label>
-                            <input type="radio" name="gender" value="Male" required>
-                            Male
-                        </label>
+            <!-- TRUST INDICATORS -->
+            <div class="register-trust">
 
-                        <label>
-                            <input type="radio" name="gender" value="Female">
-                            Female
-                        </label>
-                    </div>
-                </div>
+              <div class="trust-chip">
+                <span class="chip-check">✓</span>
+                <span>Secure &amp; Private</span>
+              </div>
 
-                <div class="field">
-                    <label class="field-label" for="ethnicity">Ethnicity</label>
-                    <select class="field-input" name="ethnicity" id="ethnicity" required>
-                        <option value="">Select Ethnicity</option>
-                        <option value="American Indian or Alaska Native">American Indian or Alaska Native</option>
-                        <option value="Asian">Asian</option>
-                        <option value="Black or African American">Black or African American</option>
-                        <option value="Hispanic or Latino">Hispanic or Latino</option>
-                        <option value="Native Hawaiian or Other Pacific Islander">Native Hawaiian or Other Pacific Islander</option>
-                        <option value="White">White</option>
-                        <option value="Two or More Races">Two or More Races</option>
-                        <option value="Other">Other</option>
-                        <option value="I Prefer Not to Say">I Prefer Not to Say</option>
-                    </select>
-                </div>
+              <div class="trust-chip">
+                <span class="chip-check">✓</span>
+                <span>No Credit Card</span>
+              </div>
 
-                <button class="btn btn-primary register-submit" type="submit">
-                    Finalize & Submit
-                </button>
+            </div>
 
-            </form>
+          </form>
+
         </section>
-    </div>
-</main>
 
-<footer class="footer">
-    <div class="footer-inner">
-        <div class="footer-brand">
-            <img class="brand-icon small" src="applyr-logo.svg" width="22" height="22" alt="" />
-            <strong>ApplyR</strong>
-        </div>
-        <p class="footer-copy">© 2026 ApplyR. All rights reserved.</p>
-    </div>
-</footer>
+      </div>
+    </section>
+  </main>
 
-<script src="details.js"></script>
+  <!-- FOOTER -->
+  <footer class="footer">
+    <div class="container footer-inner">
+
+      <div class="footer-brand">
+
+        <img
+          class="brand-icon small"
+          src="applyr-logo.svg"
+          width="22"
+          height="22"
+          alt=""
+        />
+
+        <span class="brand">ApplyR</span>
+
+      </div>
+
+      <div class="footer-copy">
+        © 2026 ApplyR. All rights reserved.
+      </div>
+
+    </div>
+  </footer>
+
+  <script src="details.js" defer></script>
+
 </body>
 </html>
