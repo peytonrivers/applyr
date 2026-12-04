@@ -1,4 +1,3 @@
-
 /* ============================================================
    SCROLL REVEAL
    ============================================================ */
@@ -324,6 +323,7 @@ if (header) {
 
     const feedback = get("demo-feedback");
     const hint = get("demo-hint");
+    const unlock = get("demo-unlock");
 
     if (
       ![
@@ -335,7 +335,8 @@ if (header) {
         title,
         like,
         dislike,
-        feedback
+        feedback,
+        unlock
       ].every(Boolean)
     ) {
       return;
@@ -429,6 +430,8 @@ if (header) {
     let index = 0;
 
     let busy = false;
+    let locked = false;
+    let completedSwipes = 0;
 
     let pointer = null;
 
@@ -593,7 +596,7 @@ if (header) {
 
     function swipeJob(direction) {
 
-      if (busy) return;
+      if (busy || locked) return;
 
       busy = true;
 
@@ -618,7 +621,7 @@ if (header) {
       card.style.transform = "";
       card.style.opacity = "";
 
-      // Wait for the 650ms slide-out animation.
+      // Wait for the configured slide-out animation.
 
       setTimeout(() => {
 
@@ -638,8 +641,35 @@ if (header) {
         // Move to the next job.
 
         index = (index + 1) % jobs.length;
+        completedSwipes++;
 
         renderJob();
+
+        // Lock the demo after three completed swipes.
+        // The fourth job remains behind the signup overlay.
+
+        if (completedSwipes >= 3) {
+
+          locked = true;
+
+          card.classList.add("is-locked");
+
+          card.closest(".job-demo").classList.add("is-locked");
+
+          like.disabled = true;
+          dislike.disabled = true;
+
+          card.tabIndex = -1;
+
+          card.querySelector(".job-demo-image")
+            .setAttribute("aria-hidden", "true");
+
+          card.querySelector(".job-demo-information")
+            .setAttribute("aria-hidden", "true");
+
+          unlock.hidden = false;
+
+        }
 
         // Smoothly animate the next card into position.
 
@@ -677,6 +707,7 @@ if (header) {
 
       if (
         busy ||
+        locked ||
         pointer !== null ||
         !e.isPrimary ||
         e.button !== 0 ||
@@ -800,7 +831,7 @@ if (header) {
        POINTER UP
 
        Complete the swipe if the user has moved the card
-       at least 20% of its width.
+       at least 5% of its width.
        ======================================================== */
 
     card.addEventListener("pointerup", e => {
@@ -907,6 +938,7 @@ if (header) {
     card.addEventListener("keydown", e => {
 
       if (
+        !locked &&
         pointer === null &&
         ["ArrowRight", "ArrowLeft"].includes(e.key)
       ) {
