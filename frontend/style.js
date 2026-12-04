@@ -353,16 +353,7 @@ if (header) {
     const jobs = [
 
       [
-        "Riverside Bistro",
-        "Texas",
-        "Entry Level",
-        "Line Cook",
-        6937428,
-        "Professional restaurant kitchen"
-      ],
-
-      [
-        "Acme",
+        "Acme Technologies",
         "North Carolina",
         "Entry Level",
         "Software Engineer",
@@ -371,30 +362,39 @@ if (header) {
       ],
 
       [
-        "Grandview Hotels",
+        "Summit Financial",
+        "New York",
+        "Entry Level",
+        "Financial Analyst",
+        669615,
+        "Financial analysis and investment workspace"
+      ],
+
+      [
+        "Apex Engineering",
+        "Texas",
+        "Mid Level",
+        "Mechanical Engineer",
+        3862130,
+        "Mechanical engineering workspace"
+      ],
+
+      [
+        "Meridian Health",
         "Florida",
         "Entry Level",
-        "Hotel Front Desk Agent",
-        40624362,
-        "Hotel hospitality environment"
+        "Registered Nurse",
+        4386467,
+        "Healthcare and medical environment"
       ],
 
       [
-        "Creative Media Co.",
+        "Pinnacle Construction",
         "California",
         "Mid Level",
-        "Video Producer",
-        38058993,
-        "Media production workspace"
-      ],
-
-      [
-        "Pinecrest Recreation",
-        "Colorado",
-        "Mid Level",
-        "Recreation Coach",
-        20594357,
-        "Sports and recreation environment"
+        "Construction Manager",
+        1216589,
+        "Construction project site"
       ]
 
     ];
