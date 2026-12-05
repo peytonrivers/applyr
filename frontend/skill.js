@@ -99,6 +99,24 @@ document.addEventListener("DOMContentLoaded", () => {
   let educationEntryId = 0;
   let submitting = false;
 
+  /* ============================================================
+   URL NORMALIZATION
+   ============================================================ */
+
+  function normalizeURL(value) {
+
+    value = value.trim();
+
+    if (!value) {
+      return "";
+    }
+
+    if (!/^[a-z][a-z0-9+.-]*:/i.test(value)) {
+      value = "https://" + value;
+    }
+
+    return value;
+  }
 
   /* ============================================================
      FILE UPLOAD VALIDATION
@@ -926,6 +944,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
     });
 
+    // Normalize professional links before validation
+    linkedinInput.value = normalizeURL(linkedinInput.value);
+    githubInput.value = normalizeURL(githubInput.value);
+    portfolioInput.value = normalizeURL(portfolioInput.value);
+
+    // Validate the form
     if (!form.reportValidity()) return;
 
     // Professional links
