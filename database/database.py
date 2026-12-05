@@ -1,7 +1,9 @@
 import sqlalchemy
-from sqlalchemy import create_engine, Column, Integer, String, Boolean, Text, DateTime, func, ForeignKey
+from sqlalchemy import create_engine, Column, Integer, String, Boolean, Text, DateTime, func, ForeignKey, Date
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import sessionmaker, declarative_base
+from typing import Literal
+from pydantic import BaseModel, model_validator
 import uuid
 from uuid import uuid4
 from dotenv import load_dotenv
@@ -11,9 +13,7 @@ load_dotenv()
 
 DATABASE_URL = os.getenv("DATABASE_URL")
 
-
 engine = create_engine(url=DATABASE_URL, echo=True, pool_pre_ping=True)
-
 
 Session = sessionmaker(bind=engine, autocommit=False)
 
@@ -75,11 +75,58 @@ class Users(Base):
     cover_letter = Column(Text, nullable=True)
     cover_letter_text = Column(Text, nullable=True)
 
-    # ── Citizenship and Work Authorization ──────────
-    us_citizen = Column(Text, nullable=True, index=True)
-    us_work_authorization = Column(Text, nullable=True)
+    # ── Salary Preferences ──────────────────────────
+    minimum_salary = Column(Integer, nullable=True)
+    maximum_salary = Column(Integer, nullable=True)
 
-    # ── Demographic Information ──────────────────────
+    # ── Availability ────────────────────────────────
+    available_start_date = Column(Date, nullable=True)
+
+    # ── Relocation and Travel ───────────────────────
+    willing_to_relocate = Column(Boolean, nullable=True)
+    willing_to_travel = Column(Boolean, nullable=True)
+    travel_percentage = Column(Integer, nullable=True)
+
+    # ── Work Schedule Preferences ───────────────────
+    willing_to_work_weekends = Column(Boolean, nullable=True)
+    willing_to_work_evenings = Column(Boolean, nullable=True)
+    willing_to_work_overtime = Column(Boolean, nullable=True)
+    willing_to_work_holidays = Column(Boolean, nullable=True)
+    willing_to_work_flexible_shifts = Column(Boolean, nullable=True)
+
+    # ── Citizenship and Work Authorization ──────────
+    us_citizen = Column(Boolean, nullable=True, index=True)
+    us_work_authorization = Column(Boolean, nullable=True)
+    requires_sponsorship = Column(Boolean, nullable=True)
+    requires_future_sponsorship = Column(Boolean, nullable=True)
+
+    # ── Employment Screening ────────────────────────
+    willing_background_check = Column(Boolean, nullable=True)
+    willing_drug_screening = Column(Boolean, nullable=True)
+    willing_fingerprinting = Column(Boolean, nullable=True)
+
+    # ── Government Employment ───────────────────────
+    interested_government_employment = Column(Boolean, nullable=True)
+    government_employee = Column(Boolean, nullable=True)
+    government_contractor = Column(Boolean, nullable=True)
+    selective_service = Column(Text, nullable=True)
+    veterans_preference = Column(Text, nullable=True)
+
+    # ── Security Clearance ──────────────────────────
+    has_security_clearance = Column(Boolean, nullable=True)
+    security_clearance_level = Column(Text, nullable=True)
+    other_security_clearance = Column(Text, nullable=True)
+
+    # ── Employment Agreements ───────────────────────
+    has_nda = Column(Boolean, nullable=True)
+    nda_explanation = Column(Text, nullable=True)
+    has_non_compete = Column(Boolean, nullable=True)
+    non_compete_explanation = Column(Text, nullable=True)
+
+    # ── Additional Security Information ──────────────
+    extra_security_information = Column(Text, nullable=True)
+
+    # ── Demographic Information ─────────────────────
     disability = Column(Text, nullable=True)
     veteran = Column(Text, nullable=True)
     gender = Column(Text, nullable=True)

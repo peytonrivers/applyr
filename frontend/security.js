@@ -51,6 +51,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
   if (!form) return;
 
+  form.noValidate = true;
+
   const submitButton = document.getElementById("submitButton");
 
   // Government employment
@@ -174,6 +176,7 @@ document.addEventListener("DOMContentLoaded", () => {
     inputs.forEach((input) => {
 
       input.disabled = !visible;
+      input.required = visible;
 
       if (!visible) {
 
@@ -589,97 +592,110 @@ document.addEventListener("DOMContentLoaded", () => {
 
   updateNonCompeteExplanation();
 
+/* ============================================================
+   FORM SUBMISSION
+   ============================================================ */
 
-  /* ============================================================
-     FORM SUBMISSION
-     ============================================================ */
+form.addEventListener("submit", async (e) => {
 
-  form.addEventListener("submit", async (e) => {
+  e.preventDefault();
 
-    e.preventDefault();
+  if (submitting) return;
 
-    if (submitting) return;
+  // Trim all enabled text fields
+  form.querySelectorAll(
+    'input[type="text"]:not(:disabled), textarea:not(:disabled)'
+  ).forEach((input) => {
 
-    // Final word-limit validation
-    limitedTextareas.forEach((textarea) => {
+    input.value = input.value.trim();
 
-      if (!textarea.disabled) {
-        enforceWordLimit(textarea);
-      }
+  });
 
-    });
+  // Final word-limit validation
+  limitedTextareas.forEach((textarea) => {
 
-    if (!form.reportValidity()) return;
-
-    const securityInformation =
-      processSecurityInformation();
-
-    // Prevent duplicate submissions
-    submitting = true;
-
-    submitButton.disabled = true;
-
-    submitButton.textContent =
-      "Saving Your Information...";
-
-    try {
-
-      const response = await apiFetch(
-        `${API_URL}/complete-security`,
-        {
-          method: "POST",
-
-          headers: {
-            "Content-Type": "application/json",
-          },
-
-          body: JSON.stringify(
-            securityInformation
-          ),
-        }
-      );
-
-      if (!response) return;
-
-      if (response.ok) {
-
-        window.location.href = "legal.html";
-
-      } else {
-
-        console.error(
-          "Security form request failed:",
-          response.status
-        );
-
-        alert(
-          "Unable to save your security information. Please try again."
-        );
-
-      }
-
-    } catch (error) {
-
-      console.error(
-        "Request failed:",
-        error
-      );
-
-      alert(
-        "Unable to connect to ApplyR. Please try again."
-      );
-
-    } finally {
-
-      submitting = false;
-
-      submitButton.disabled = false;
-
-      submitButton.textContent =
-        "Save & Continue";
-
+    if (!textarea.disabled) {
+      enforceWordLimit(textarea);
     }
 
   });
+
+  // Validate required and conditional questions
+  if (!form.reportValidity()) return;
+
+  // Process security information
+  const securityInformation =
+    processSecurityInformation();
+
+  // Prevent duplicate submissions
+  submitting = true;
+
+  submitButton.disabled = true;
+
+  submitButton.textContent =
+    "Saving Your Information...";
+
+  try {
+
+    const response = await apiFetch(
+      `${API_URL}/complete-security`,
+      {
+        method: "POST",
+
+        headers: {
+          "Content-Type": "application/json",
+        },
+
+        body: JSON.stringify(
+          securityInformation
+        ),
+      }
+    );
+
+    if (!response) return;
+
+    if (response.ok) {
+
+      window.location.href = "details.html";
+
+    } else {
+
+      const errorText = await response.text();
+
+      console.error(
+        "Security form error:",
+        response.status,
+        errorText
+      );
+
+      alert(
+        "Unable to save your security information. Please try again."
+      );
+
+    }
+
+  } catch (error) {
+
+    console.error(
+      "Request failed:",
+      error
+    );
+
+    alert(
+      "Unable to connect to ApplyR. Please try again."
+    );
+
+  } finally {
+
+    submitting = false;
+
+    submitButton.disabled = false;
+
+    submitButton.textContent =
+      "Save & Continue";
+
+  }
+
+});
 
 });

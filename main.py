@@ -9,7 +9,8 @@ from database.storage import supabase
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from datetime import date
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
+from typing import Literal
 import traceback
 
 
@@ -454,4 +455,148 @@ async def complete_preferences(
         raise HTTPException(
             status_code=500,
             detail="Unable to save preferences"
+        )
+
+class SecurityForm(BaseModel):
+
+    # Employment Eligibility
+    us_citizen: bool
+    work_authorized: bool
+    requires_sponsorship: bool
+    requires_future_sponsorship: bool
+
+    # Employment Screening
+    willing_background_check: bool
+    willing_drug_screening: bool
+    willing_fingerprinting: bool
+
+    # Government Employment
+    interested_government_employment: bool
+
+    # Security Clearance
+    has_security_clearance: bool
+
+    # Employment Agreements
+    has_nda: bool
+    has_non_compete: bool
+
+    # Conditional Government Questions
+    government_employee: bool | None = None
+    government_contractor: bool | None = None
+    selective_service: str | None = None
+    veterans_preference: str | None = None
+
+    # Conditional Security Clearance
+    security_clearance_level: str | None = None
+    other_security_clearance: str | None = None
+
+    # Conditional Employment Agreements
+    nda_explanation: str | None = None
+    non_compete_explanation: str | None = None
+
+    # Optional Additional Information
+    extra_security_information: str | None = None
+
+@app.post("/complete-security")
+async def complete_security(
+    data: SecurityForm,
+    user_id: str = Depends(get_current_user_id),
+    db: Session = Depends(get_db)
+):
+    user = db.query(Users).filter(
+        Users.user_id == user_id
+    ).first()
+
+    if not user:
+        raise HTTPException(
+            status_code=404,
+            detail="User not found"
+        )
+
+    try:
+
+        # ── Employment Eligibility ──────────────────
+        user.us_citizen = data.us_citizen
+
+        user.us_work_authorization = data.work_authorized
+
+        user.requires_sponsorship = (
+            data.requires_sponsorship
+        )
+
+        user.requires_future_sponsorship = (
+            data.requires_future_sponsorship
+        )
+
+        # ── Employment Screening ────────────────────
+        user.willing_background_check = (
+            data.willing_background_check
+        )
+
+        user.willing_drug_screening = (
+            data.willing_drug_screening
+        )
+
+        user.willing_fingerprinting = (
+            data.willing_fingerprinting
+        )
+
+        # ── Government Employment ───────────────────
+        user.interested_government_employment = (
+            data.interested_government_employment
+        )
+
+        user.government_employee = data.government_employee
+
+        user.government_contractor = data.government_contractor
+
+        user.selective_service = data.selective_service
+
+        user.veterans_preference = data.veterans_preference
+
+        # ── Security Clearance ──────────────────────
+        user.has_security_clearance = (
+            data.has_security_clearance
+        )
+
+        user.security_clearance_level = (
+            data.security_clearance_level
+        )
+
+        user.other_security_clearance = (
+            data.other_security_clearance
+        )
+
+        # ── Employment Agreements ───────────────────
+        user.has_nda = data.has_nda
+
+        user.nda_explanation = data.nda_explanation
+
+        user.has_non_compete = data.has_non_compete
+
+        user.non_compete_explanation = (
+            data.non_compete_explanation
+        )
+
+        # ── Additional Security Information ─────────
+        user.extra_security_information = (
+            data.extra_security_information
+        )
+
+        # ── Save Information ────────────────────────
+        db.commit()
+        db.refresh(user)
+
+        return {
+            "message": "Security information saved successfully"
+        }
+
+    except Exception as e:
+
+        traceback.print_exc()
+        db.rollback()
+
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to save security information"
         )
