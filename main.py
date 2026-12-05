@@ -82,6 +82,7 @@ class SignupForm(BaseModel):
     user_state: str
     zip_code: str
 
+
 @app.post("/complete-signup")
 def complete_signup(
     data: SignupForm,
@@ -103,7 +104,6 @@ def complete_signup(
         user.last_name = data.last_name
         user.middle_name = data.middle_name
         user.preferred_name = data.preferred_name
-        user.email = data.email
         user.phone_number = data.phone_number
 
         # ── Age Eligibility ────────────────────────
