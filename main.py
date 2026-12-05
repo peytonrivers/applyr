@@ -12,6 +12,7 @@ from datetime import date
 from pydantic import BaseModel, Field, model_validator
 from typing import Literal
 import traceback
+import io
 
 
 import pdfplumber
@@ -142,10 +143,10 @@ def complete_signup(
             detail="Database error"
         )
 
-def extract_pdf_text(file_path: str) -> str:
+def extract_pdf_text(file_bytes: bytes) -> str:
     text_parts = []
 
-    with pdfplumber.open(file_path) as pdf:
+    with pdfplumber.open(io.BytesIO(file_bytes)) as pdf:
         for page in pdf.pages:
             text = page.extract_text(
                 x_tolerance=2,
@@ -157,8 +158,9 @@ def extract_pdf_text(file_path: str) -> str:
 
     return "\n\n".join(text_parts)
 
-def extract_docx_text(file_path: str) -> str:
-    doc = Document(file_path)
+
+def extract_docx_text(file_bytes: bytes) -> str:
+    doc = Document(io.BytesIO(file_bytes))
     parts = []
 
     for para in doc.paragraphs:
@@ -176,6 +178,7 @@ def extract_docx_text(file_path: str) -> str:
 
     return "\n".join(parts)
 
+
 def extract_text(file_bytes: bytes, filename: str) -> str:
     filename = filename.lower()
 
@@ -189,7 +192,6 @@ def extract_text(file_bytes: bytes, filename: str) -> str:
         status_code=400,
         detail="Only PDF and DOCX files are supported"
     )
-
 
 @app.post("/complete-skill")
 async def complete_skill(
