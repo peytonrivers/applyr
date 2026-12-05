@@ -137,7 +137,6 @@ document.addEventListener("DOMContentLoaded", () => {
   const lastNameInput = document.getElementById("lastName");
   const middleNameInput = document.getElementById("middleName");
   const preferredNameInput = document.getElementById("preferredName");
-  const emailInput = document.getElementById("email");
   const phoneInput = document.getElementById("phoneNumber");
 
   // Residential Address
@@ -238,7 +237,6 @@ document.addEventListener("DOMContentLoaded", () => {
     const last_name = lastNameInput.value.trim();
     const middle_name = middleNameInput.value.trim() || null;
     const preferred_name = preferredNameInput.value.trim() || null;
-    const email = emailInput.value.trim();
 
     const phone_number = phoneInput.value.replace(
       digitsOnly,
@@ -340,7 +338,6 @@ document.addEventListener("DOMContentLoaded", () => {
             last_name,
             middle_name,
             preferred_name,
-            email,
             phone_number,
 
             // Age Eligibility

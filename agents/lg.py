@@ -14963,7 +14963,6 @@ def search_action(current_answer: list, state: ApplicationState):
             pyautogui.hotkey("enter")
     return state
 
-
 def click_and_view_process(current_questions: list, state: ApplicationState):
     page = state["current_page"]["page"]
     context = state.get("context")
@@ -15064,7 +15063,6 @@ extra_steps: [action, icon, current_question, reason]
 save: [action, icon, reason]
 
 add_more: [action, icon, submit_text]
-
 
 Example:
 items: [["skip"], ["fill", 28, {state["user_profile"]["email"]}], ["delete", 5] ["delete_and_fill", 75, "{state["user_profile"]["country"]}], ["click", 32], ["upload_resume", 50], ["upload_cover_letter", 52], ["extra_steps", 20, "What skills do you have"] ["click_and_view", 22, "Add More Work Experience"], ["save", 52], ["save", 20] ["add_more", 30], ["add_more", 50]]
