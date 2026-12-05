@@ -29,44 +29,61 @@ def get_db():
 def gen_random_id():
     return str(uuid.uuid4())
 
+
 class Users(Base):
     __tablename__ = "users"
 
+    # ── Account Information ─────────────────────────
     user_id = Column(String, primary_key=True, nullable=False, default=gen_random_id)
     google_sub = Column(String, nullable=False, unique=True)
     email = Column(String, unique=True, nullable=False, index=True)
     profile_photo_url = Column(String, nullable=True)
 
+    # ── Personal Information ────────────────────────
     first_name = Column(String, nullable=True, index=True)
     last_name = Column(String, nullable=True, index=True)
+    middle_name = Column(Text, nullable=True)
+    preferred_name = Column(Text, nullable=True)
     phone_number = Column(String, nullable=True, index=True)
+    over_18 = Column(Boolean, nullable=True)
 
-    us_citizen = Column(String, nullable=True, index=True)
+    # ── Residential Address ─────────────────────────
+    country = Column(Text, nullable=True)
+    address_line1 = Column(Text, nullable=True)
+    address_line2 = Column(Text, nullable=True)
+    user_state = Column(Text, nullable=True)
+    city = Column(Text, nullable=True)
+    zipcode = Column(Text, nullable=True)
 
+    # ── Signup Status ───────────────────────────────
     signup_time = Column(DateTime, server_default=func.now(), nullable=True, index=True)
     signup_complete = Column(Boolean, nullable=True, server_default="false", index=True)
 
-    work_experience = Column(JSONB, nullable=True)
-    school = Column(JSONB, nullable=True)
+    # ── Professional Links ──────────────────────────
+    linkedin_url = Column(Text, nullable=True)
+    github_url = Column(Text, nullable=True)
+    portfolio_url = Column(Text, nullable=True)
 
+    # ── Work Experience and Education ───────────────
+    work_experience = Column(JSONB, nullable=True, server_default="'[]'::jsonb")
+    school = Column(JSONB, nullable=True, server_default="'[]'::jsonb")
+
+    # ── Resume and Cover Letter ─────────────────────
     resume = Column(Text, nullable=True)
     resume_text = Column(Text, nullable=True)
 
     cover_letter = Column(Text, nullable=True)
     cover_letter_text = Column(Text, nullable=True)
 
-    country = Column(String, nullable=True)
-    user_state = Column(String, nullable=True)
-    city = Column(String, nullable=True)
-    zipcode = Column(String, nullable=True)
+    # ── Citizenship and Work Authorization ──────────
+    us_citizen = Column(Text, nullable=True, index=True)
+    us_work_authorization = Column(Text, nullable=True)
 
-    us_work_authorization = Column(String, nullable=True)
-    disability = Column(String, nullable=True)
-    veteran = Column(String, nullable=True)
-    gender = Column(String, nullable=True)
-
-    ethnicity = Column(JSONB, nullable=True)
-
+    # ── Demographic Information ──────────────────────
+    disability = Column(Text, nullable=True)
+    veteran = Column(Text, nullable=True)
+    gender = Column(Text, nullable=True)
+    ethnicity = Column(JSONB, nullable=True, server_default="'[]'::jsonb")
 
 class RefreshToken(Base):
     __tablename__ = "refresh_tokens"

@@ -114,7 +114,7 @@ def complete_signup(
         user.address_line2 = data.address_line2
         user.city = data.city
         user.user_state = data.user_state
-        user.zip_code = data.zip_code
+        user.zipcode = data.zip_code
 
         # ── Save Information ───────────────────────
         db.commit()
