@@ -150,6 +150,8 @@ class Users(Base):
     privacy_acknowledged = Column(
         Boolean, nullable=True, default=False, server_default="false"
     )
+    
+    companies_applied = Column(JSONB, nullable=False, server_default="'[]'::jsonb")
 
 class RefreshToken(Base):
     __tablename__ = "refresh_tokens"

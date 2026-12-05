@@ -369,18 +369,18 @@ class CloudflareVerificationProcess(TypedDict):
 
 class UserProfile(TypedDict):
 
-
     # ── Current Date ───────────────────────────────
     today_date: str
 
     # ── User Identity ──────────────────────────────
-    user_id: str
     first_name: str
     last_name: str
+    middle_name: str | None
     preferred_name: str | None
     email: str
     password: str
     phone_number: str
+    over_18: bool
 
     # ── Address ────────────────────────────────────
     address_line1: str | None
@@ -390,14 +390,7 @@ class UserProfile(TypedDict):
     zip_code: str | None
     country: str | None
 
-    # ── Work Eligibility ───────────────────────────
-    us_citizen: bool | None
-    work_authorized: bool | None
-    requires_sponsorship: bool | None
-    veteran: bool | None
-    disability: bool | None
-
-    # ── Links ──────────────────────────────────────
+    # ── Professional Links ─────────────────────────
     linkedin_url: str | None
     github_url: str | None
     portfolio_url: str | None
@@ -410,21 +403,74 @@ class UserProfile(TypedDict):
 
     # ── Documents ──────────────────────────────────
     resume_text: str
-    cover_letter_text: str | None
+    cover_letter_text: str
 
-    # -- Job For Application Info ─────────────────────────────
+    # ── Employment Preferences ─────────────────────
+    minimum_salary: int | None
+    maximum_salary: int | None
+    available_start_date: str | None
+    willing_to_relocate: bool | None
+    willing_to_travel: bool | None
+    travel_percentage: int | None
+    willing_to_work_weekends: bool | None
+    willing_to_work_evenings: bool | None
+    willing_to_work_overtime: bool | None
+    willing_to_work_holidays: bool | None
+    willing_to_work_flexible_shifts: bool | None
+
+    # ── Work Eligibility ───────────────────────────
+    us_citizen: bool | None
+    work_authorized: bool | None
+    requires_sponsorship: bool | None
+    requires_future_sponsorship: bool | None
+
+    # ── Employment Screening ───────────────────────
+    willing_background_check: bool | None
+    willing_drug_screening: bool | None
+    willing_fingerprinting: bool | None
+
+    # ── Government Employment ──────────────────────
+    interested_government_employment: bool | None
+    government_employee: bool | None
+    government_contractor: bool | None
+    selective_service: str | None
+    veterans_preference: str | None
+
+    # ── Security Clearance ─────────────────────────
+    has_security_clearance: bool | None
+    security_clearance_level: str | None
+    other_security_clearance: str | None
+
+    # ── Legal Agreements ───────────────────────────
+    has_nda: bool | None
+    nda_explanation: str | None
+    has_non_compete: bool | None
+    non_compete_explanation: str | None
+
+    # ── Demographic Information ────────────────────
+    gender: dict | None
+    ethnicity: dict | None
+    veteran: dict | None
+    disability: dict | None
+
+    # ── Additional Information ─────────────────────
+    extra_professional_information: str | None
+    extra_security_information: str | None
+
+    # ── Job Application Information ────────────────
     job_source: str
     has_account: bool
 
 class ApplicationState(TypedDict):
 
     # ── User Profile ───────────────────────────────
+    user_id: str
     user_profile: UserProfile
 
     # ── Job Info ───────────────────────────────────
     url: str
-    company_name: str | None
-    company_position: str | None
+    company_name: str
+    company_position: str
 
     # ── Forms Loop ─────────────────────────────────
     total_pages: int | None

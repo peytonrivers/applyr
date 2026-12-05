@@ -35,6 +35,7 @@ import math
 import subprocess
 import supervision as sv
 from database.storage import supabase
+from database.database import Session, Users
 from datetime import date, datetime
 from bs4 import BeautifulSoup
 
@@ -1256,6 +1257,7 @@ def answser_question_process(state: ApplicationState):
     all_reasons = []
 
     previous_answers = []
+    print(f"user profile: {state["user_profile"]}")
 
     for attempt in range(5):
         encoded_bytes, full_page_width, full_page_height = screenshot_process(state=state, viewport=True)
@@ -2126,10 +2128,7 @@ def upload_resume_process(current_answer: list, state: ApplicationState):
     if not complete:
         return state
 
-    user_id = -5
-    user_profile = state.get("user_profile")
-    if user_profile is not None:
-        user_id = user_profile.get("user_id")
+    user_id = state.get("user_id")
 
     application_path = "/Users/peytonrivers/application"
     file_path = f"{user_id}/resume/Resume.pdf"
@@ -2185,10 +2184,7 @@ def upload_cover_letter_process(current_answer: list, state: ApplicationState):
     if not complete:
         return state
 
-    user_id = -5
-    user_profile = state.get("user_profile")
-    if user_profile:
-        user_id = user_profile.get("user_id")
+    user_id = state.get("user_id")
 
     application_path = "/Users/peytonrivers/application"
     file_path = f"{user_id}/cover_letter/Cover_Letter.pdf"
@@ -15438,6 +15434,139 @@ Peyton Rivers
 
     return state
 
+def load_user(state: ApplicationState):
+    user_id = state["user_id"]
+    company_name = state["company_name"]
+
+    with Session() as db:
+
+        user = db.query(Users).filter(
+            Users.user_id == user_id
+        ).first()
+
+        if user is None:
+            raise ValueError("User not found.")
+
+        if not user.signup_complete:
+            raise ValueError("User has not completed signup.")
+
+        if not user.application_authorized:
+            raise ValueError("User has not authorized applications.")
+
+        # ── Check Existing Company Account ──────────
+        companies_applied = user.companies_applied or []
+
+        has_account = any(
+            company.strip().casefold() == company_name.strip().casefold()
+            for company in companies_applied
+        )
+
+        state["user_profile"] = {
+
+            # ── Current Date ────────────────────────
+            "today_date": str(date.today()),
+
+            # ── User Identity ───────────────────────
+            "first_name": user.first_name,
+            "last_name": user.last_name,
+            "middle_name": user.middle_name,
+            "preferred_name": user.preferred_name,
+            "email": user.application_email,
+            "password": "Bprivers1!",
+            "phone_number": user.phone_number,
+            "over_18": user.over_18,
+
+            # ── Address ─────────────────────────────
+            "address_line1": user.address_line1,
+            "address_line2": user.address_line2,
+            "city": user.city,
+            "user_state": user.user_state,
+            "zip_code": user.zipcode,
+            "country": user.country,
+
+            # ── Professional Links ──────────────────
+            "linkedin_url": user.linkedin_url,
+            "github_url": user.github_url,
+            "portfolio_url": user.portfolio_url,
+
+            # ── Work Experience ─────────────────────
+            "work_experience": user.work_experience or [],
+
+            # ── Education ───────────────────────────
+            "education": user.school or [],
+
+            # ── Documents ───────────────────────────
+            "resume_text": user.resume_text,
+            "cover_letter_text": user.cover_letter_text,
+
+            # ── Employment Preferences ──────────────
+            "minimum_salary": user.minimum_salary,
+            "maximum_salary": user.maximum_salary,
+            "available_start_date": (
+                str(user.available_start_date)
+                if user.available_start_date is not None
+                else None
+            ),
+            "willing_to_relocate": user.willing_to_relocate,
+            "willing_to_travel": user.willing_to_travel,
+            "travel_percentage": user.travel_percentage,
+            "willing_to_work_weekends": user.willing_to_work_weekends,
+            "willing_to_work_evenings": user.willing_to_work_evenings,
+            "willing_to_work_overtime": user.willing_to_work_overtime,
+            "willing_to_work_holidays": user.willing_to_work_holidays,
+            "willing_to_work_flexible_shifts": user.willing_to_work_flexible_shifts,
+
+            # ── Work Eligibility ────────────────────
+            "us_citizen": user.us_citizen,
+            "work_authorized": user.us_work_authorization,
+            "requires_sponsorship": user.requires_sponsorship,
+            "requires_future_sponsorship": user.requires_future_sponsorship,
+
+            # ── Employment Screening ────────────────
+            "willing_background_check": user.willing_background_check,
+            "willing_drug_screening": user.willing_drug_screening,
+            "willing_fingerprinting": user.willing_fingerprinting,
+
+            # ── Government Employment ───────────────
+            "interested_government_employment": user.interested_government_employment,
+            "government_employee": user.government_employee,
+            "government_contractor": user.government_contractor,
+            "selective_service": user.selective_service,
+            "veterans_preference": user.veterans_preference,
+
+            # ── Security Clearance ──────────────────
+            "has_security_clearance": user.has_security_clearance,
+            "security_clearance_level": user.security_clearance_level,
+            "other_security_clearance": user.other_security_clearance,
+
+            # ── Legal Agreements ────────────────────
+            "has_nda": user.has_nda,
+            "nda_explanation": user.nda_explanation,
+            "has_non_compete": user.has_non_compete,
+            "non_compete_explanation": user.non_compete_explanation,
+
+            # ── Demographic Information ─────────────
+            "gender": user.gender,
+            "ethnicity": user.ethnicity,
+            "veteran": user.veteran,
+            "disability": user.disability,
+
+            # ── Additional Information ──────────────
+            "extra_professional_information": user.extra_professional_information,
+            "extra_security_information": user.extra_security_information,
+
+            # ── Job Application Information ──────────
+            "job_source": "If asked how the job was found, prefer Other, Job Board, Website, or the closest equivalent that accurately describes the source.",
+            "has_account": has_account
+        }
+
+    print("User profile successfully loaded.")
+    print(f"Company: {state['company_name']}")
+    print(f"Position: {state['company_position']}")
+    print(f"Has account: {state['user_profile']['has_account']}")
+
+    return state
+
 """with Stealth().use_sync(sync_playwright()) as p:
     browser = p.chromium.launch(headless=False)
     page = browser.new_page()
@@ -15467,8 +15596,9 @@ graph.add_node("apply_process", apply_process)
 graph.add_node("signup_process", signup_process)
 graph.add_node("wait_process", wait_process)
 graph.add_node("load_test_user", load_test_user)
+graph.add_node("load_user", load_user)
 
-graph.add_edge(START, "load_test_user")
+graph.add_edge(START, "load_user")
 graph.add_edge("load_test_user", "decide_page")
 graph.add_conditional_edges("decide_page", decide_routing, {"cookies": "cookies_process", "apply": "apply_process", "signup": "signup_process", "forms": "signup_process", "wait": "wait_process", "complete": END, "exit": END})
 graph.add_edge("cookies_process", "decide_page")
@@ -15478,7 +15608,7 @@ graph.add_conditional_edges("wait_process", wait_routing, {"continue": "decide_p
 
 mapping = graph.compile()
 
-def complete_application(url2: str):
+def complete_application(user_id: str, url: str, company_name: str, company_position: str):
     with Stealth().use_sync(sync_playwright()) as p:
         browser = p.chromium.launch(channel="chrome", headless=False, ignore_default_args=["--enable-automation"], args=["--disable-blink-features=AutomationControlled"])
         context = browser.new_context()
@@ -15564,16 +15694,21 @@ def complete_application(url2: str):
         user_id = "76f6e1cd-85de-46f7-b4c7-074284b3a1cc"
         time.sleep(5)
         pyautogui.moveTo(0, 0)
-        final_state = mapping.invoke({"url": url2, "current_page": current_page, "token_usage": token_usage, "browser": browser, "context": context, "user_id": user_id, "wait_tracker": 0, "total_ai_calls": 0, "total_omniparser_calls": 0, "click_and_view_questions": [], "user_emails": ""})
+        final_state = mapping.invoke({"user_id": user_id, "url": url, "company_name": company_name, "company_position": company_position, "current_page": current_page, "token_usage": token_usage, "browser": browser, "context": context, "wait_tracker": 0, "total_ai_calls": 0, "total_omniparser_calls": 0, "click_and_view_questions": [], "user_emails": ""})
         print(f"final_state: {final_state}")
         print(f"Final Cost: {final_state.get("token_usage")}")
         leaving_reason = final_state.get("leaving_reason")
         print(f"Browser closing due to : {leaving_reason}")
         browser.close()
 
+user_id = "b9da5d57-e4a2-4fb7-be10-450d9bf74f9b"
+url = "https://assurant.wd1.myworkdayjobs.com/en-US/Assurant_Careers/job/Summer-2027-Intern--Software-Engineering-Intern_R-115727-1"
+company_name = "Assurant"
+company_position = "Summer 2027 Intern - Software Engineering Intern"
+
 the_start_time = time.perf_counter()
 
-complete_application(url)
+complete_application(user_id, url, company_name, company_position)
 
 print(f"Time to complete application: {time.perf_counter() - the_start_time} seconds")
 
