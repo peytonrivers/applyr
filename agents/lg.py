@@ -103,7 +103,6 @@ wait_process_llm2 = llm2.with_structured_output(WaitProcess, include_raw=True)
 review_workday_search_process_llm2 = llm2.with_structured_output(ReviewWorkdaySearchProcess, include_raw=True)
 verification_process_llm2 = llm2.with_structured_output(VerificationProcess, include_raw=True)
 email_verification_process_llm2 = llm2.with_structured_output(EmailVerificationProcess, include_raw=True)
-phone_verification_process_llm2 = llm2.with_structured_output(PhoneVerificationProcess, include_raw=True)
 captcha_verification_process_llm2 = llm2.with_structured_output(CaptchaVerificationProcess, include_raw=True)
 cloudflare_verification_process_llm2 = llm2.with_structured_output(CloudflareVerificationProcess, include_raw=True)
 
@@ -151,6 +150,7 @@ url = "https://searchcareers.caci.com/careers?utm_source=chatgpt.com&query=softw
 url = "https://careers.garmin.com/jobs/20524?lang=en-us&utm_source=chatgpt.com"
 url = "https://tylertechcareers.ttcportals.com/jobs/18531080-lead-software-engineer?utm_source=chatgpt.com"
 url = "https://www.mathworks.com/company/jobs/opportunities/37773-senior-security-assurance-engineer?keywords=&location%5B%5D=US&posting_team_id%5B%5D=7"
+url = "https://trimble.wd1.myworkdayjobs.com/TrimbleCareers/job/US---TN-Knoxville/Software-Engineering-Intern_R58120?utm_source=chatgpt.com"
 
 print(url.title)
 model_ratios = [["gpt-5.4-nano", 0.20 / 1000000, 1.25 / 1000000, 0.02 / 1000000], ["gpt-5.6-luna", 0.20 / 1000000, 1.20 / 1000000, 0.02 / 1000000], ["gpt-6-luna", 0.10 / 1000000, 0.50 / 1000000, 0.01 / 1000000]]
@@ -1301,7 +1301,8 @@ upload_cover_letter: Cover-letter upload field. Requires icon.
 extra_steps: we use this for time questions, dropdown questions, or when we need to search to answer the question. Requires icon + Current Question with guidance between (search, dropdown, time).
 click_and_view: Click only when it reveals additional fields/questions that must be completed. Requires icon + question.
 save: we use this to click and save an entry
-submit: Finalize or advance the completed page/section or submit application (you should always have except in rare situations like there is not submit/advance/continue icon on the page). Requires icon. (use this for applyr or cookies, use submit for those)
+submit: Finalize or advance the completed page/section or submit application (you should always have except in rare situations like there is not submit/advance/continue icon on the page). Requires icon. (use this for applyr or cookies, use submit for those).
+submit: Should also be used to start an application page or accept cookies.
 
 IMPORTANT
 - Use click for visible choices such as radio buttons and checkboxes.
@@ -2124,7 +2125,10 @@ def upload_resume_process(current_answer: list, state: ApplicationState):
     if not complete:
         return state
 
-    user_id = state.get("user_id")
+    user_id = -5
+    user_profile = state.get("user_profile")
+    if user_profile:
+        user_id = user_profile.get("user_id")
 
     application_path = "/Users/peytonrivers/application"
     file_path = f"{user_id}/resume/Resume.pdf"
@@ -2180,7 +2184,10 @@ def upload_cover_letter_process(current_answer: list, state: ApplicationState):
     if not complete:
         return state
 
-    user_id = state.get("user_id")
+    user_id = -5
+    user_profile = state.get("user_profile")
+    if user_profile:
+        user_id = user_profile.get("user_id")
 
     application_path = "/Users/peytonrivers/application"
     file_path = f"{user_id}/cover_letter/Cover_Letter.pdf"
@@ -13898,8 +13905,8 @@ def search_process(current_answer: list[str], list_text: list[str], old_encoded_
     complete, state = shortcut_process(current_answer=current_answer, old_encoded_bytes=old_encoded_bytes, old_boxes_details=old_boxes_details, old_page_height=old_page_height, cut_off_height=cut_off_height, state=state)
     if complete:
         return state
-    if len(list_text) > 7:
-        list_text = list_text[0:7]
+    if len(list_text) > 5:
+        list_text = list_text[0:5]
 
     list_text = list(list_text)
     original_search_count = len(list_text)
