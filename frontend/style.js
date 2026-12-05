@@ -1,33 +1,48 @@
+
 /* ============================================================
    SCROLL REVEAL
    ============================================================ */
 
 (function () {
+
   const OBSERVER_OPTIONS = {
     threshold: 0.06,
     rootMargin: "0px 0px -40px 0px",
   };
 
   const observer = new IntersectionObserver((entries) => {
+
     entries.forEach((entry) => {
+
       if (entry.isIntersecting) {
+
         entry.target.classList.add("visible");
         observer.unobserve(entry.target);
+
       }
+
     });
+
   }, OBSERVER_OPTIONS);
 
   function initReveal() {
+
     document.querySelectorAll("[data-reveal]").forEach((el) => {
       observer.observe(el);
     });
+
   }
 
   if (document.readyState === "loading") {
+
     document.addEventListener("DOMContentLoaded", initReveal);
+
   } else {
+
     initReveal();
+
   }
+
 })();
 
 
@@ -64,9 +79,11 @@ async function apiFetch(url, options = {}) {
       return;
 
     }
+
   }
 
   return res;
+
 }
 
 
@@ -79,23 +96,29 @@ const googleAuthUrl = `${API_URL}/auth/google`;
 const headerSignUpBtn = document.getElementById("headerSignUpBtn");
 
 if (headerSignUpBtn) {
+
   headerSignUpBtn.addEventListener("click", () => {
     window.location.href = googleAuthUrl;
   });
+
 }
 
 const heroSignUpBtn = document.getElementById("heroSignUpBtn");
 
 if (heroSignUpBtn) {
+
   heroSignUpBtn.addEventListener("click", () => {
     window.location.href = googleAuthUrl;
   });
+
 }
 
 document.querySelectorAll(".btn-signup").forEach((btn) => {
+
   btn.addEventListener("click", () => {
     window.location.href = googleAuthUrl;
   });
+
 });
 
 
@@ -106,16 +129,34 @@ document.querySelectorAll(".btn-signup").forEach((btn) => {
 document.addEventListener("DOMContentLoaded", () => {
 
   const form = document.getElementById("signupForm");
-  const firstNameInput = document.getElementById("firstName");
-  const lastNameInput = document.getElementById("lastName");
-  const phoneInput = document.getElementById("phoneNumber");
 
   if (!form) return;
+
+  // Basic Information
+  const firstNameInput = document.getElementById("firstName");
+  const lastNameInput = document.getElementById("lastName");
+  const middleNameInput = document.getElementById("middleName");
+  const preferredNameInput = document.getElementById("preferredName");
+  const emailInput = document.getElementById("email");
+  const phoneInput = document.getElementById("phoneNumber");
+
+  // Residential Address
+  const countryInput = document.getElementById("country");
+  const addressLine1Input = document.getElementById("addressLine1");
+  const addressLine2Input = document.getElementById("addressLine2");
+  const cityInput = document.getElementById("city");
+  const stateInput = document.getElementById("state");
+  const zipCodeInput = document.getElementById("zipCode");
 
   const lettersOnly = /[^A-Za-z]/g;
   const digitsOnly = /\D/g;
   const isValidName = /^[A-Za-z]+$/;
   const isValidPhone = /^\d{10}$/;
+
+
+  /* ============================================================
+     NAME VALIDATION
+     ============================================================ */
 
   [firstNameInput, lastNameInput].forEach((input) => {
 
@@ -133,6 +174,11 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
   });
+
+
+  /* ============================================================
+     PHONE NUMBER FORMATTING
+     ============================================================ */
 
   if (phoneInput) {
 
@@ -170,6 +216,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
   }
 
+
+  /* ============================================================
+     SIGNUP FORM SUBMISSION
+     ============================================================ */
+
   form.addEventListener("submit", async (e) => {
 
     e.preventDefault();
@@ -178,17 +229,47 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
+
+    /* ==========================================================
+       COLLECT BASIC INFORMATION
+       ========================================================== */
+
     const first_name = firstNameInput.value.trim();
     const last_name = lastNameInput.value.trim();
+    const middle_name = middleNameInput.value.trim() || null;
+    const preferred_name = preferredNameInput.value.trim() || null;
+    const email = emailInput.value.trim();
 
     const phone_number = phoneInput.value.replace(
       digitsOnly,
       ""
     );
 
-    const us_citizen = document.querySelector(
-      'input[name="usCitizen"]:checked'
-    ).value;
+
+    /* ==========================================================
+       COLLECT AGE ELIGIBILITY
+       ========================================================== */
+
+    const over_18 = form.querySelector(
+      'input[name="over18"]:checked'
+    ).value === "yes";
+
+
+    /* ==========================================================
+       COLLECT RESIDENTIAL ADDRESS
+       ========================================================== */
+
+    const country = countryInput.value;
+    const address_line1 = addressLine1Input.value.trim();
+    const address_line2 = addressLine2Input.value.trim() || null;
+    const city = cityInput.value.trim();
+    const user_state = stateInput.value;
+    const zip_code = zipCodeInput.value.trim();
+
+
+    /* ==========================================================
+       VALIDATE FIRST NAME
+       ========================================================== */
 
     if (!isValidName.test(first_name)) {
 
@@ -199,7 +280,13 @@ document.addEventListener("DOMContentLoaded", () => {
       firstNameInput.reportValidity();
 
       return;
+
     }
+
+
+    /* ==========================================================
+       VALIDATE LAST NAME
+       ========================================================== */
 
     if (!isValidName.test(last_name)) {
 
@@ -210,7 +297,13 @@ document.addEventListener("DOMContentLoaded", () => {
       lastNameInput.reportValidity();
 
       return;
+
     }
+
+
+    /* ==========================================================
+       VALIDATE PHONE NUMBER
+       ========================================================== */
 
     if (!isValidPhone.test(phone_number)) {
 
@@ -221,7 +314,13 @@ document.addEventListener("DOMContentLoaded", () => {
       phoneInput.reportValidity();
 
       return;
+
     }
+
+
+    /* ==========================================================
+       SEND INFORMATION TO FASTAPI
+       ========================================================== */
 
     try {
 
@@ -235,13 +334,31 @@ document.addEventListener("DOMContentLoaded", () => {
           },
 
           body: JSON.stringify({
+
+            // Basic Information
             first_name,
             last_name,
+            middle_name,
+            preferred_name,
+            email,
             phone_number,
-            us_citizen,
+
+            // Age Eligibility
+            over_18,
+
+            // Residential Address
+            country,
+            address_line1,
+            address_line2,
+            city,
+            user_state,
+            zip_code,
+
           }),
         }
       );
+
+      if (!response) return;
 
       if (response.ok) {
 
@@ -339,7 +456,9 @@ if (header) {
         unlock
       ].every(Boolean)
     ) {
+
       return;
+
     }
 
     const dots = document.querySelectorAll(

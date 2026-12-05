@@ -63,10 +63,25 @@ def root():
 
 
 class SignupForm(BaseModel):
+
+    # ── Basic Information ──────────────────────────
     first_name: str
     last_name: str
+    middle_name: str | None = None
+    preferred_name: str | None = None
+    email: str
     phone_number: str
-    us_citizen: str
+
+    # ── Age Eligibility ────────────────────────────
+    over_18: bool
+
+    # ── Residential Address ────────────────────────
+    country: str
+    address_line1: str
+    address_line2: str | None = None
+    city: str
+    user_state: str
+    zip_code: str
 
 
 @app.post("/complete-signup")
@@ -76,15 +91,32 @@ def complete_signup(
     db: Session = Depends(get_db),
 ):
     user = db.query(Users).filter(Users.user_id == user_id).first()
+
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
 
     try:
-        print(data)
+
+        # ── Basic Information ──────────────────────
         user.first_name = data.first_name
         user.last_name = data.last_name
+        user.middle_name = data.middle_name
+        user.preferred_name = data.preferred_name
+        user.email = data.email
         user.phone_number = data.phone_number
-        user.us_citizen = data.us_citizen
+
+        # ── Age Eligibility ────────────────────────
+        user.over_18 = data.over_18
+
+        # ── Residential Address ────────────────────
+        user.country = data.country
+        user.address_line1 = data.address_line1
+        user.address_line2 = data.address_line2
+        user.city = data.city
+        user.user_state = data.user_state
+        user.zip_code = data.zip_code
+
+        # ── Save Information ───────────────────────
         db.commit()
         db.refresh(user)
 
@@ -95,9 +127,13 @@ def complete_signup(
         }
 
     except Exception as e:
-        print("COMPLETE SIGNUP ERROR:", repr(e))
+        print("COMPLETE SIGNUP ERROR:", type(e).__name__)
         db.rollback()
-        raise HTTPException(status_code=500, detail=f"Database error: {str(e)}")
+
+        raise HTTPException(
+            status_code=500,
+            detail="Database error"
+        )
 
 def extract_pdf_text(file_path: str) -> str:
     text_parts = []

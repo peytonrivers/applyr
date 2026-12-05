@@ -151,6 +151,7 @@ url = "https://careers.garmin.com/jobs/20524?lang=en-us&utm_source=chatgpt.com"
 url = "https://tylertechcareers.ttcportals.com/jobs/18531080-lead-software-engineer?utm_source=chatgpt.com"
 url = "https://www.mathworks.com/company/jobs/opportunities/37773-senior-security-assurance-engineer?keywords=&location%5B%5D=US&posting_team_id%5B%5D=7"
 url = "https://trimble.wd1.myworkdayjobs.com/TrimbleCareers/job/US---TN-Knoxville/Software-Engineering-Intern_R58120?utm_source=chatgpt.com"
+url = "https://cvshealth.wd1.myworkdayjobs.com/en-US/CVS_Health_Careers/job/Innovation---Technology-Internship--Software-Engineering--Data---Intelligence-Summer-2027-Undergrad_R1081114?utm_source=chatgpt.com"
 
 print(url.title)
 model_ratios = [["gpt-5.4-nano", 0.20 / 1000000, 1.25 / 1000000, 0.02 / 1000000], ["gpt-5.6-luna", 0.20 / 1000000, 1.20 / 1000000, 0.02 / 1000000], ["gpt-6-luna", 0.10 / 1000000, 0.50 / 1000000, 0.01 / 1000000]]
@@ -1001,7 +1002,7 @@ def cookies_process(state: ApplicationState):
     decoded_bytes = base64.b64decode(encoded_bytes.encode("utf-8"))
     buffer = io.BytesIO(decoded_bytes)
     image = Image.open(buffer)
-    image.show()
+    # image.show()
     body_text = page.locator("body") or ""
     prompt = f"""
 You are an AI Applicant Helper.
@@ -1262,7 +1263,7 @@ def answser_question_process(state: ApplicationState):
         decoded_bytes2 = base64.b64decode(encoded_bytes2.encode("utf-8"))
         buffer = io.BytesIO(decoded_bytes2)
         image = Image.open(buffer)
-        image.show()
+        # image.show()
         page_elements = []
         for i in range(len(boxes_details)):
             current_box = boxes_details[i]
@@ -2127,7 +2128,7 @@ def upload_resume_process(current_answer: list, state: ApplicationState):
 
     user_id = -5
     user_profile = state.get("user_profile")
-    if user_profile:
+    if user_profile is not None:
         user_id = user_profile.get("user_id")
 
     application_path = "/Users/peytonrivers/application"
@@ -2431,23 +2432,24 @@ def execute_action(current_answer: list, current_box: dict, full_page_width: int
     elif action == "arrow":
         current_option = current_answer[1]
         desired_option = current_answer[2]
-        option_difference = desired_option - current_option
-        if option_difference == 0:
-            time.sleep(0.5)
-            pyautogui.hotkey("enter")
+        if current_option is not None and desired_option is not None:
+            option_difference = desired_option - current_option
+            if option_difference == 0:
+                time.sleep(0.5)
+                pyautogui.hotkey("enter")
 
-        elif option_difference > 0:
-            for i in range(option_difference):
-                pyautogui.hotkey("down")
-                time.sleep(0.1)
-            time.sleep(0.5)
-            pyautogui.hotkey("enter")
-        else:
-            for i in range(abs(option_difference)):
-                pyautogui.hotkey("up")
-                time.sleep(0.1)
-            time.sleep(0.5)
-            pyautogui.hotkey("enter")
+            elif option_difference > 0:
+                for i in range(option_difference):
+                    pyautogui.hotkey("down")                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        
+                    time.sleep(0.1)
+                time.sleep(0.5)
+                pyautogui.hotkey("enter")
+            else:
+                for i in range(abs(option_difference)):
+                    pyautogui.hotkey("up")
+                    time.sleep(0.1)
+                time.sleep(0.5)
+                pyautogui.hotkey("enter")
     elif action == "white_pixel":
         white_x, white_y = empty_pixel_process(state=state)
         if (white_x is not None and white_y is not None and math.isfinite(white_x) and math.isfinite(white_y)):
@@ -4490,7 +4492,7 @@ def review_workday_search_process(
     decoded_bytes = base64.b64decode(encoded_bytes.encode("utf-8"))
     buffer = io.BytesIO(decoded_bytes)
     image = Image.open(buffer)
-    image.show()
+    # image.show()
 
     page_elements = []
 
@@ -9125,7 +9127,7 @@ def review_quick_process(current_answer: list, desired_text: str, old_encoded_by
     decoded_bytes = base64.b64decode(encoded_bytes.encode("utf-8"))
     buffer = io.BytesIO(decoded_bytes)
     image = Image.open(buffer)
-    image.show()
+    # image.show()
 
     if full_page_height == old_page_height:
         print("used pixel image cropping in review quick process")
@@ -9889,7 +9891,7 @@ def setup_scroll_process(current_answer: list[str], old_encoded_bytes: str, old_
     decoded_bytes = base64.b64decode(encoded_bytes.encode("utf-8"))
     buffer = io.BytesIO(decoded_bytes)
     image = Image.open(buffer)
-    image.show()
+    # image.show()
     print("-----------------------------------------------------------------------------------------------")
     time.sleep(10)
     page_elements = []
@@ -14977,7 +14979,7 @@ def click_and_view_process(current_questions: list, state: ApplicationState):
         decoded_bytes = base64.b64decode(encoded_bytes2.encode("utf-8"))
         buffer = io.BytesIO(decoded_bytes)
         image = Image.open(buffer)
-        image.show()
+        # image.show()
 
         # Convert the OmniParser results into the smaller format
         # that will be sent to the AI.
@@ -15144,7 +15146,7 @@ def load_test_user(state: ApplicationState):
         "today_date": str(date.today()),
 
         # ── User Identity ──────────────────────────
-        "user_id": "test-user-001",
+        "user_id": "76f6e1cd-85de-46f7-b4c7-074284b3a1cc",
         "first_name": "Peyton",
         "last_name": "Rivers",
         "preferred_name": None,
@@ -15168,20 +15170,12 @@ def load_test_user(state: ApplicationState):
         "disability": False,
 
         # ── Links ──────────────────────────────────
-        "linkedin_url": "https://linkedin.com/in/johndoe",
-        "github_url": "https://github.com/johndoe",
-        "portfolio_url": "https://johndoe.dev",
+        "linkedin_url": "https://linkedin.com/in/peytonrivers",
+        "github_url": "https://github.com/peytonrivers",
+        "portfolio_url": "https://apply-r.com",
 
         # ── Work Experience ────────────────────────
-        "work_experience": [
-            {
-                "company": "Google",
-                "position": "Software Engineering Intern",
-                "start_date": "May 2026",
-                "end_date": "August 2026",
-                "currently_working": False
-            }
-        ],
+
 
         # ── Education ──────────────────────────────
         "education": [
@@ -15228,7 +15222,7 @@ Expected Graduation: May 2029
 GPA: 4.00/4.00
 
 Academic Achievements:
-- Chancellor's List
+- Chancellor's List 2x
 - Strong academic performance in computer science and mathematics
 
 Relevant Coursework:
