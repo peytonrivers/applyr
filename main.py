@@ -8,6 +8,8 @@ from database.database import Users, get_db
 from database.storage import supabase
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
+from datetime import date
+from pydantic import BaseModel, Field
 import traceback
 
 
@@ -190,6 +192,9 @@ def extract_text(file_bytes: bytes, filename: str) -> str:
 
 @app.post("/complete-skill")
 async def complete_skill(
+    linkedin_url: str | None = Form(None),
+    github_url: str | None = Form(None),
+    portfolio_url: str | None = Form(None),
     work_experience: str | None = Form(None),
     school: str | None = Form(None),
     resume: UploadFile = File(...),
@@ -197,47 +202,83 @@ async def complete_skill(
     user_id: str = Depends(get_current_user_id),
     db: Session = Depends(get_db)
 ):
-    user = db.query(Users).filter(Users.user_id == user_id).first()
-    print(work_experience)
-    print(school)
-    print(resume)
-    print(cover_letter)
+    user = db.query(Users).filter(
+        Users.user_id == user_id
+    ).first()
 
     if not user:
-        raise HTTPException(status_code=404, detail="User not found")
+        raise HTTPException(
+            status_code=404,
+            detail="User not found"
+        )
 
     try:
-        work_experience_data = json.loads(work_experience) if work_experience else []
-        school_data = json.loads(school) if school else []
+        # ── Process JSON Data ──────────────────────
+        work_experience_data = (
+            json.loads(work_experience)
+            if work_experience else []
+        )
 
+        school_data = (
+            json.loads(school)
+            if school else []
+        )
+
+        # ── Read Documents ─────────────────────────
         resume_bytes = await resume.read()
         cover_letter_bytes = await cover_letter.read()
 
-        resume_text = extract_text(resume_bytes, resume.filename)
-        cover_letter_text = extract_text(cover_letter_bytes, cover_letter.filename)
+        # ── Extract Document Text ──────────────────
+        resume_text = extract_text(
+            resume_bytes,
+            resume.filename
+        )
 
+        cover_letter_text = extract_text(
+            cover_letter_bytes,
+            cover_letter.filename
+        )
+
+        # ── Generate Storage Paths ─────────────────
         resume_path = f"{user_id}/resume/{resume.filename}"
-        cover_letter_path = f"{user_id}/cover-letter/{cover_letter.filename}"
 
+        cover_letter_path = (
+            f"{user_id}/cover-letter/{cover_letter.filename}"
+        )
+
+        # ── Upload Documents ───────────────────────
         supabase.storage.from_("user-files").upload(
             path=resume_path,
             file=resume_bytes,
+            file_options={"upsert": "true"}
         )
 
         supabase.storage.from_("user-files").upload(
             path=cover_letter_path,
             file=cover_letter_bytes,
+            file_options={"upsert": "true"}
         )
 
+        # ── Professional Links ─────────────────────
+        user.linkedin_url = linkedin_url or None
+        user.github_url = github_url or None
+        user.portfolio_url = portfolio_url or None
+
+        # ── Work Experience ────────────────────────
         user.work_experience = work_experience_data
+
+        # ── Education ──────────────────────────────
         user.school = school_data
 
+        # ── Resume ─────────────────────────────────
         user.resume = resume_path
         user.resume_text = resume_text
 
+        # ── Cover Letter ───────────────────────────
         user.cover_letter = cover_letter_path
         user.cover_letter_text = cover_letter_text
 
+        # ── Save Information ───────────────────────
         db.commit()
         db.refresh(user)
 
@@ -250,9 +291,10 @@ async def complete_skill(
     except Exception as e:
         traceback.print_exc()
         db.rollback()
+
         raise HTTPException(
             status_code=500,
-            detail=f"Database error: {str(e)}"
+            detail="Unable to save skill information"
         )
 
 class DetailsForm(BaseModel):
@@ -301,3 +343,115 @@ def process_details(
     except Exception as e:
         db.rollback()
         raise HTTPException(status_code=500, detail=str(e))
+
+class PreferencesForm(BaseModel):
+
+    # ── Salary Preferences ─────────────────────
+    minimum_salary: int | None = Field(default=None, ge=0)
+    maximum_salary: int | None = Field(default=None, ge=0)
+
+    # ── Availability ───────────────────────────
+    available_start_date: date | None = None
+
+    # ── Relocation and Travel ───────────────────
+    willing_to_relocate: bool | None = None
+    willing_to_travel: bool | None = None
+    travel_percentage: int | None = Field(
+        default=None,
+        ge=0,
+        le=100
+    )
+
+    # ── Work Schedule Preferences ───────────────
+    willing_to_work_weekends: bool | None = None
+    willing_to_work_evenings: bool | None = None
+    willing_to_work_overtime: bool | None = None
+    willing_to_work_holidays: bool | None = None
+    willing_to_work_flexible_shifts: bool | None = None
+
+@app.post("/complete-preferences")
+async def complete_preferences(
+    data: PreferencesForm,
+    user_id: str = Depends(get_current_user_id),
+    db: Session = Depends(get_db)
+):
+    user = db.query(Users).filter(
+        Users.user_id == user_id
+    ).first()
+
+    if not user:
+        raise HTTPException(
+            status_code=404,
+            detail="User not found"
+        )
+
+    # ── Validate Salary Range ──────────────────
+    if (
+        data.minimum_salary is not None
+        and data.maximum_salary is not None
+        and data.maximum_salary < data.minimum_salary
+    ):
+        raise HTTPException(
+            status_code=400,
+            detail="Maximum salary cannot be below minimum salary."
+        )
+
+    try:
+
+        # ── Salary Preferences ─────────────────
+        user.minimum_salary = data.minimum_salary
+        user.maximum_salary = data.maximum_salary
+
+        # ── Availability ───────────────────────
+        user.available_start_date = data.available_start_date
+
+        # ── Relocation and Travel ───────────────
+        user.willing_to_relocate = data.willing_to_relocate
+        user.willing_to_travel = data.willing_to_travel
+
+        if data.willing_to_travel is False:
+            user.travel_percentage = 0
+
+        elif data.willing_to_travel is True:
+            user.travel_percentage = data.travel_percentage
+
+        else:
+            user.travel_percentage = None
+
+        # ── Work Schedule Preferences ───────────
+        user.willing_to_work_weekends = (
+            data.willing_to_work_weekends
+        )
+
+        user.willing_to_work_evenings = (
+            data.willing_to_work_evenings
+        )
+
+        user.willing_to_work_overtime = (
+            data.willing_to_work_overtime
+        )
+
+        user.willing_to_work_holidays = (
+            data.willing_to_work_holidays
+        )
+
+        user.willing_to_work_flexible_shifts = (
+            data.willing_to_work_flexible_shifts
+        )
+
+        # ── Save Information ────────────────────
+        db.commit()
+        db.refresh(user)
+
+        return {
+            "message": "Preferences saved successfully"
+        }
+
+    except Exception as e:
+        traceback.print_exc()
+        db.rollback()
+
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to save preferences"
+        )

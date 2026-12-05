@@ -727,9 +727,16 @@ document.addEventListener("DOMContentLoaded", () => {
           '[name="work_end_date"]'
         ).value;
 
-        const currentlyWorking = card.querySelector(
-          '[name="currently_working"]'
-        ).checked;
+        const today = new Date().toISOString().split("T")[0];
+
+        const currentlyWorking =
+          card.querySelector('[name="currently_working"]').checked ||
+          (
+            startDate &&
+            endDate &&
+            startDate <= today &&
+            endDate >= today
+          ) || false;
 
         const description = card.querySelector(
           '[name="description"]'
@@ -789,9 +796,16 @@ document.addEventListener("DOMContentLoaded", () => {
           '[name="school_end_date"]'
         ).value;
 
-        const currentlyAttending = card.querySelector(
-          '[name="currently_attending"]'
-        ).checked;
+        const today = new Date().toISOString().split("T")[0];
+
+        const currentlyAttending =
+          card.querySelector('[name="currently_attending"]').checked ||
+          (
+            startDate &&
+            endDate &&
+            startDate <= today &&
+            endDate >= today
+          ) || false;
 
         const gpa = card.querySelector(
           '[name="gpa"]'
@@ -967,7 +981,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
       if (response.ok) {
 
-        window.location.href = "details.html";
+        window.location.href = "preferences.html";
 
       } else {
 

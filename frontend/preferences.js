@@ -368,7 +368,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
       if (response.ok) {
 
-        window.location.href = "details.html";
+        window.location.href = "security.html";
 
       } else {
 
