@@ -83,18 +83,20 @@ class SignupForm(BaseModel):
     user_state: str
     zip_code: str
 
-
 @app.post("/complete-signup")
 def complete_signup(
     data: SignupForm,
     user_id: str = Depends(get_current_user_id),
     db: Session = Depends(get_db),
 ):
+    print("step 1 inside of query")
     user = db.query(Users).filter(Users.user_id == user_id).first()
 
+    print("step 2 inside of query")
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
 
+    print("step 3 inside of query")
     try:
 
         # ── Basic Information ──────────────────────
@@ -116,10 +118,13 @@ def complete_signup(
         user.user_state = data.user_state
         user.zipcode = data.zip_code
 
+        print("step 4 inside of query")
         # ── Save Information ───────────────────────
         db.commit()
+        print("step 5 inside of query")
         db.refresh(user)
 
+        print("step 6 inside of query")
         return {
             "message": "Signup completed successfully",
             "user_id": user.user_id,
