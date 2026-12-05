@@ -69,7 +69,6 @@ class SignupForm(BaseModel):
     last_name: str
     middle_name: str | None = None
     preferred_name: str | None = None
-    email: str
     phone_number: str
 
     # ── Age Eligibility ────────────────────────────

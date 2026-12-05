@@ -264,7 +264,6 @@ document.addEventListener("DOMContentLoaded", () => {
     const user_state = stateInput.value;
     const zip_code = zipCodeInput.value.trim();
 
-
     /* ==========================================================
        VALIDATE FIRST NAME
        ========================================================== */
