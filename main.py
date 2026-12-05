@@ -298,53 +298,6 @@ async def complete_skill(
             detail="Unable to save skill information"
         )
 
-class DetailsForm(BaseModel):
-    country: str
-    state: str
-    city: str
-    zipcode: str
-    us_authorization: str
-    disability: str
-    veteran: str
-    gender: str
-    ethnicity: list[str]
-
-
-@app.post("/complete-details")
-def process_details(
-    data: DetailsForm,
-    user_id: str = Depends(get_current_user_id),
-    db: Session = Depends(get_db)
-):
-    user = db.query(Users).filter(Users.user_id == user_id).first()
-
-    if not user:
-        raise HTTPException(status_code=404, detail="User not found")
-
-    try:
-        user.country = data.country
-        user.user_state = data.state
-        user.city = data.city
-        user.zipcode = data.zipcode
-        user.us_work_authorization = data.us_authorization
-        user.disability = data.disability
-        user.veteran = data.veteran
-        user.gender = data.gender
-        user.ethnicity = data.ethnicity
-        user.signup_complete = True
-
-        db.commit()
-        db.refresh(user)
-
-        return {
-            "message": "Details saved successfully",
-            "user_id": user.user_id
-        }
-
-    except Exception as e:
-        db.rollback()
-        raise HTTPException(status_code=500, detail=str(e))
-
 class PreferencesForm(BaseModel):
 
     # ── Salary Preferences ─────────────────────
@@ -599,4 +552,177 @@ async def complete_security(
         raise HTTPException(
             status_code=500,
             detail="Unable to save security information"
+        )
+
+class GenderInformation(BaseModel):
+    gender: Literal["male", "female"]
+
+
+class EthnicityInformation(BaseModel):
+    hispanic_or_latino: bool
+    multiple_ethnicities: bool
+
+    ethnicities: list[Literal[
+        "american_indian_alaska_native",
+        "asian",
+        "black_african_american",
+        "native_hawaiian_pacific_islander",
+        "white",
+        "middle_eastern_north_african"
+    ]]
+
+    @model_validator(mode="after")
+    def validate_ethnicities(self):
+
+        # Prevent duplicate ethnicities
+        if len(self.ethnicities) != len(set(self.ethnicities)):
+            raise ValueError(
+                "Duplicate ethnicities are not allowed."
+            )
+
+        # Require at least two ethnicities if multiple is selected
+        if self.multiple_ethnicities:
+
+            if len(self.ethnicities) < 2:
+                raise ValueError(
+                    "At least two ethnicities must be selected."
+                )
+
+        # Otherwise require exactly one ethnicity
+        else:
+
+            if len(self.ethnicities) != 1:
+                raise ValueError(
+                    "Exactly one ethnicity must be selected."
+                )
+
+        return self
+
+
+class VeteranInformation(BaseModel):
+    status: Literal[
+        "not_veteran",
+        "protected_veteran",
+        "non_protected_veteran"
+    ]
+
+
+class DisabilityInformation(BaseModel):
+    has_disability: bool
+
+
+class DetailsForm(BaseModel):
+
+    # ── Demographic Information ─────────────────────
+    gender: GenderInformation
+    ethnicity: EthnicityInformation
+    veteran: VeteranInformation
+    disability: DisabilityInformation
+
+    # ── Additional Professional Information ─────────
+    extra_professional_information: str | None = None
+
+    # ── Authorization and Agreements ────────────────
+    information_confirmed: bool
+    application_authorized: bool
+    terms_accepted: bool
+    privacy_acknowledged: bool
+
+    @model_validator(mode="after")
+    def validate_details(self):
+
+        # ── Additional Professional Information ─────
+
+        if self.extra_professional_information is not None:
+
+            self.extra_professional_information = (
+                self.extra_professional_information.strip()
+            )
+
+            if not self.extra_professional_information:
+                self.extra_professional_information = None
+
+            elif len(self.extra_professional_information.split()) > 100:
+                raise ValueError(
+                    "Additional professional information cannot exceed 100 words."
+                )
+
+        # ── Required Agreements ─────────────────────
+
+        if not self.information_confirmed:
+            raise ValueError(
+                "You must confirm your information."
+            )
+
+        if not self.application_authorized:
+            raise ValueError(
+                "You must authorize ApplyR to submit applications."
+            )
+
+        if not self.terms_accepted:
+            raise ValueError(
+                "You must accept the terms of service."
+            )
+
+        if not self.privacy_acknowledged:
+            raise ValueError(
+                "You must acknowledge the privacy policy."
+            )
+
+        return self
+
+@app.post("/complete-details")
+def process_details(
+    data: DetailsForm,
+    user_id: str = Depends(get_current_user_id),
+    db: Session = Depends(get_db)
+):
+    user = db.query(Users).filter(
+        Users.user_id == user_id
+    ).first()
+
+    if not user:
+        raise HTTPException(
+            status_code=404,
+            detail="User not found"
+        )
+
+    try:
+
+        # ── Demographic Information ─────────────────
+        user.gender = data.gender.model_dump()
+        user.ethnicity = data.ethnicity.model_dump()
+        user.veteran = data.veteran.model_dump()
+        user.disability = data.disability.model_dump()
+
+        # ── Additional Professional Information ─────
+        user.extra_professional_information = (
+            data.extra_professional_information
+        )
+
+        # ── Authorization and Agreements ────────────
+        user.information_confirmed = data.information_confirmed
+        user.application_authorized = data.application_authorized
+        user.terms_accepted = data.terms_accepted
+        user.privacy_acknowledged = data.privacy_acknowledged
+
+        # ── Complete Registration ───────────────────
+        user.signup_complete = True
+
+        db.commit()
+        db.refresh(user)
+
+        return {
+            "message": "Details saved successfully",
+            "user_id": user.user_id
+        }
+
+    except Exception as e:
+
+        traceback.print_exc()
+        db.rollback()
+
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to save details information"
         )

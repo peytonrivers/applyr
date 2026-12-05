@@ -51,6 +51,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
   if (!form) return;
 
+  form.noValidate = true;
+
   const submitButton = document.getElementById("submitButton");
 
   const formError = document.getElementById("formError");
@@ -171,55 +173,6 @@ document.addEventListener("DOMContentLoaded", () => {
     );
 
   }
-
-
-  /* ============================================================
-     CLEAR OPTIONAL RADIO ANSWERS
-     ============================================================ */
-
-  const clearAnswerButtons = form.querySelectorAll(
-    "[data-clear-radio]"
-  );
-
-  clearAnswerButtons.forEach((button) => {
-
-    const name = button.dataset.clearRadio;
-
-    const inputs = form.querySelectorAll(
-      `input[name="${name}"]`
-    );
-
-    function updateClearButton() {
-
-      button.hidden = getRadioValue(name) === null;
-
-    }
-
-    inputs.forEach((input) => {
-
-      input.addEventListener(
-        "change",
-        updateClearButton
-      );
-
-    });
-
-    button.addEventListener("click", () => {
-
-      inputs.forEach((input) => {
-
-        input.checked = false;
-
-      });
-
-      updateClearButton();
-
-    });
-
-    updateClearButton();
-
-  });
-
 
   /* ============================================================
      CONDITIONAL FIELD VISIBILITY
@@ -610,9 +563,32 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
   /* ============================================================
-     INITIAL FORM STATE
-     ============================================================ */
+    INITIAL FORM STATE
+    ============================================================ */
 
+  // Require demographic responses
+  form.querySelectorAll(
+    'input[name="gender"], input[name="hispanic_or_latino"], input[name="disability"]'
+  ).forEach((input) => {
+
+    input.required = true;
+
+  });
+
+  // Require race and veteran responses
+  raceInput.required = true;
+  veteranInput.required = true;
+
+  // Require all authorization and agreement checkboxes
+  informationConfirmedInput.required = true;
+  applicationAuthorizedInput.required = true;
+  termsAcceptedInput.required = true;
+  privacyAcknowledgedInput.required = true;
+
+  // Additional professional information remains optional
+  extraProfessionalInformationInput.required = false;
+
+  // Initialize conditional questions
   updateMultipleRacesField();
 
 
@@ -646,7 +622,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     });
 
-    // Validate required agreements
+    // Validate all required questions and agreements
     if (!form.reportValidity()) return;
 
     const detailsInformation =
@@ -684,10 +660,12 @@ document.addEventListener("DOMContentLoaded", () => {
         window.location.href = "complete.html";
 
       } else {
+        const errorText = await response.text();
 
         console.error(
           "Details form request failed:",
-          response.status
+          response.status,
+          errorText
         );
 
         showFormError(

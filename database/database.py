@@ -2,8 +2,6 @@ import sqlalchemy
 from sqlalchemy import create_engine, Column, Integer, String, Boolean, Text, DateTime, func, ForeignKey, Date
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import sessionmaker, declarative_base
-from typing import Literal
-from pydantic import BaseModel, model_validator
 import uuid
 from uuid import uuid4
 from dotenv import load_dotenv
@@ -37,6 +35,7 @@ class Users(Base):
     user_id = Column(String, primary_key=True, nullable=False, default=gen_random_id)
     google_sub = Column(String, nullable=False, unique=True)
     email = Column(String, unique=True, nullable=False, index=True)
+    application_email = Column(Text, nullable=True)
     profile_photo_url = Column(String, nullable=True)
 
     # ── Personal Information ────────────────────────
@@ -82,7 +81,7 @@ class Users(Base):
     # ── Availability ────────────────────────────────
     available_start_date = Column(Date, nullable=True)
 
-    # ── Relocation and Travel ───────────────────────
+    # ── Relocation and Travel ────────────────────────
     willing_to_relocate = Column(Boolean, nullable=True)
     willing_to_travel = Column(Boolean, nullable=True)
     travel_percentage = Column(Integer, nullable=True)
@@ -105,7 +104,7 @@ class Users(Base):
     willing_drug_screening = Column(Boolean, nullable=True)
     willing_fingerprinting = Column(Boolean, nullable=True)
 
-    # ── Government Employment ───────────────────────
+    # ── Government Employment ────────────────────────
     interested_government_employment = Column(Boolean, nullable=True)
     government_employee = Column(Boolean, nullable=True)
     government_contractor = Column(Boolean, nullable=True)
@@ -123,14 +122,34 @@ class Users(Base):
     has_non_compete = Column(Boolean, nullable=True)
     non_compete_explanation = Column(Text, nullable=True)
 
-    # ── Additional Security Information ──────────────
+    # ── Additional Security Information ─────────────
     extra_security_information = Column(Text, nullable=True)
 
     # ── Demographic Information ─────────────────────
-    disability = Column(Text, nullable=True)
-    veteran = Column(Text, nullable=True)
-    gender = Column(Text, nullable=True)
-    ethnicity = Column(JSONB, nullable=True, server_default="'[]'::jsonb")
+    disability = Column(JSONB, nullable=True)
+    veteran = Column(JSONB, nullable=True)
+    gender = Column(JSONB, nullable=True)
+    ethnicity = Column(JSONB, nullable=True)
+
+    # ── Additional Professional Information ─────────
+    extra_professional_information = Column(Text, nullable=True)
+
+    # ── Authorization and Agreements ────────────────
+    information_confirmed = Column(
+        Boolean, nullable=True, default=False, server_default="false"
+    )
+
+    application_authorized = Column(
+        Boolean, nullable=True, default=False, server_default="false"
+    )
+
+    terms_accepted = Column(
+        Boolean, nullable=True, default=False, server_default="false"
+    )
+
+    privacy_acknowledged = Column(
+        Boolean, nullable=True, default=False, server_default="false"
+    )
 
 class RefreshToken(Base):
     __tablename__ = "refresh_tokens"

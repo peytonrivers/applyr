@@ -93,7 +93,8 @@
               <p>
                 Provide demographic information that may be
                 requested on employment applications.
-                All questions in this section are optional.
+                Please select a response for each question. You may
+                decline to disclose your demographic information.
               </p>
 
             </div>
@@ -112,6 +113,7 @@
                     type="radio"
                     name="gender"
                     value="male"
+                    required
                   />
                   <span>Male</span>
                 </label>
@@ -121,20 +123,23 @@
                     type="radio"
                     name="gender"
                     value="female"
+                    required
                   />
                   <span>Female</span>
                 </label>
 
+                <label class="radio-option">
+                  <input
+                    type="radio"
+                    name="gender"
+                    value="decline_to_answer"
+                    required
+                  />
+                  <span>I do not wish to answer</span>
+                </label>
+
               </div>
 
-              <button
-                class="clear-answer"
-                type="button"
-                data-clear-radio="gender"
-                hidden
-              >
-                Clear answer
-              </button>
 
             </fieldset>
 
@@ -152,6 +157,7 @@
                     type="radio"
                     name="hispanic_or_latino"
                     value="yes"
+                    required
                   />
                   <span>Yes</span>
                 </label>
@@ -161,20 +167,23 @@
                     type="radio"
                     name="hispanic_or_latino"
                     value="no"
+                    required
                   />
                   <span>No</span>
                 </label>
 
+                <label class="radio-option">
+                  <input
+                    type="radio"
+                    name="hispanic_or_latino"
+                    value="decline_to_answer"
+                    required
+                  />
+                  <span>I do not wish to answer</span>
+                </label>
+
               </div>
 
-              <button
-                class="clear-answer"
-                type="button"
-                data-clear-radio="hispanic_or_latino"
-                hidden
-              >
-                Clear answer
-              </button>
 
             </fieldset>
 
@@ -189,9 +198,10 @@
                 class="field-input"
                 id="race"
                 name="race"
+                required
               >
 
-                <option value="">
+                <option value="" disabled selected>
                   Select your race
                 </option>
 
@@ -221,6 +231,10 @@
 
                 <option value="multiple">
                   Two or more races
+                </option>
+
+                <option value="decline_to_answer">
+                  I do not wish to answer
                 </option>
 
               </select>
@@ -357,9 +371,10 @@
                 class="field-input"
                 id="veteran"
                 name="veteran"
+                required
               >
 
-                <option value="">
+                <option value="" disabled selected>
                   Select veteran status
                 </option>
 
@@ -373,6 +388,10 @@
 
                 <option value="non_protected_veteran">
                   I am a veteran but not a protected veteran
+                </option>
+
+                <option value="decline_to_answer">
+                  I do not wish to answer
                 </option>
 
               </select>
@@ -394,6 +413,7 @@
                     type="radio"
                     name="disability"
                     value="yes"
+                    required
                   />
 
                   <span>
@@ -409,6 +429,7 @@
                     type="radio"
                     name="disability"
                     value="no"
+                    required
                   />
 
                   <span>
@@ -418,16 +439,18 @@
 
                 </label>
 
+                <label class="radio-option">
+                  <input
+                    type="radio"
+                    name="disability"
+                    value="decline_to_answer"
+                    required
+                  />
+                  <span>I do not wish to answer</span>
+                </label>
+
               </div>
 
-              <button
-                class="clear-answer"
-                type="button"
-                data-clear-radio="disability"
-                hidden
-              >
-                Clear answer
-              </button>
 
             </fieldset>
 
