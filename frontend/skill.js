@@ -51,6 +51,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
   if (!form) return;
 
+  form.noValidate = true;
+
   const submitButton = document.getElementById("submitButton");
 
   // Professional links
@@ -174,28 +176,19 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function validateDates() {
 
-      if (startInput.value) {
-        endInput.min = startInput.value;
-      } else {
-        endInput.removeAttribute("min");
-      }
+      endInput.setCustomValidity("");
 
       if (
         !endInput.disabled &&
         startInput.value &&
         endInput.value &&
-        endInput.value < startInput.value
+        endInput.valueAsNumber < startInput.valueAsNumber
       ) {
         endInput.setCustomValidity(
           "End date cannot be before the start date."
         );
-      } else {
-        endInput.setCustomValidity("");
       }
     }
-
-    startInput.addEventListener("change", validateDates);
-    endInput.addEventListener("change", validateDates);
 
     return validateDates;
   }
@@ -367,8 +360,6 @@ document.addEventListener("DOMContentLoaded", () => {
       '[name="currently_working"]'
     );
 
-    const validateDates = setupDateValidation(startDate, endDate);
-
     currentlyWorking.addEventListener("change", () => {
 
       if (currentlyWorking.checked) {
@@ -384,7 +375,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
       }
 
-      validateDates();
     });
 
     card.querySelector(".remove-entry").addEventListener("click", () => {
@@ -470,7 +460,7 @@ document.addEventListener("DOMContentLoaded", () => {
           id="school-${id}"
           name="school"
           class="field-input"
-          placeholder="UNC Charlotte"
+          placeholder="The University of North Carolina at Charlotte (Exact Name!!)"
           required
         />
 
@@ -904,6 +894,23 @@ document.addEventListener("DOMContentLoaded", () => {
       input.value = input.value.trim();
 
     }
+
+    // Validate dates only after the user presses Submit
+    form.querySelectorAll(".work-card, .education-card").forEach((card) => {
+
+      const startInput = card.querySelector(
+        '[name="work_start_date"], [name="school_start_date"]'
+      );
+
+      const endInput = card.querySelector(
+        '[name="work_end_date"], [name="school_end_date"]'
+      );
+
+      if (startInput && endInput) {
+        setupDateValidation(startInput, endInput)();
+      }
+
+    });
 
     if (!form.reportValidity()) return;
 
